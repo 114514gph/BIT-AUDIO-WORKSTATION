@@ -10,6 +10,7 @@
 
 <!-- STABLE 1.5 新增：Dither 抖动（替换快捷键功能）；STABLE 1.2 新增：声像调节（PAN）；STABLE 1.1 修复：内联 libflac .mem -->
 
+
 </head>
 <body>
 <div class="app">
@@ -243,6 +244,7 @@
           <button class="btn crop-btn" id="cropMuteBtn" disabled>&#128263; MUTE 静音</button>
           <button class="btn crop-btn" id="cropRevBtn" disabled>&#8646; REV 选区反向</button>
           <button class="btn crop-btn" id="cropGainBtn" disabled>&#128266; GAIN 选区增益</button>
+          <button class="btn crop-btn norm" id="cropNormBtn" disabled title="按导出归一化目标调整当前选区">&#8776; NORM 选区</button>
           <button class="btn crop-btn" id="cropClearBtn" disabled>&#8634; CLEAR</button>
         </div>
         <div class="crop-adjust" id="cropAdjust">
@@ -521,6 +523,12 @@
             <button class="fade-curve-btn" data-curve="s" data-target="out">S</button>
           </div>
         </div>
+        <div class="fade-apply-row">
+          <span class="fade-apply-note">选区边缘</span>
+          <label class="sel-fade-field">IN <input type="number" class="sel-fade-input" id="selFadeIn" min="0" max="10" step="0.01" value="0.02">s</label>
+          <label class="sel-fade-field">OUT <input type="number" class="sel-fade-input" id="selFadeOut" min="0" max="10" step="0.01" value="0.02">s</label>
+          <button class="fade-apply-btn" id="fadeSelBtn" disabled title="按当前曲线和选区边缘时长处理">APPLY 选区</button>
+        </div>
       </div>
 
       <!-- 预设系统 -->
@@ -601,7 +609,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.58 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.59 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -643,6 +651,7 @@
     <div class="export-hint" id="exportModalHint"></div>
   </div>
 </div>
+
 
   <script src="script.js"></script>
 </body>

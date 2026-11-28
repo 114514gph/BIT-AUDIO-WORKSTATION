@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.58"><img src="https://img.shields.io/badge/STABLE-1.58-00ff88?style=flat-square" alt="Version STABLE 1.58"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.59"><img src="https://img.shields.io/badge/STABLE-1.59-00ff88?style=flat-square" alt="Version STABLE 1.59"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -114,6 +114,8 @@ python3 -m http.server 8080
 | 选区反向 | 把拖选的片段原位逐声道反转，整体时长不变 |
 | 烘焙增益 | 把当前 GAIN 增益永久写入音频，超出峰值的样本自动削波保护 |
 | 选区增益 | 只对拖选的片段按当前 GAIN 电平永久调整，选区外保持不变 |
+| 选区归一化 | 按导出栏的峰值或 RMS 目标调整选区电平，选区外保持原样，并受峰值上限保护 |
+| 选区淡入淡出 | 选区边缘可单独设置 IN/OUT 时长，按当前曲线只处理选区，适合接缝、切点和粘贴后的过渡 |
 | AB 循环 | 选定区域内循环播放；裁剪栏的 LOOP 选区按钮可以一键开播 |
 | 波形缩放 | 1x~8x，滚轮缩放 + Shift 拖拽平移；FIT 一键缩放到当前选区 |
 | 播放跟随 | 放大波形播放时视口自动跟着播放头走，到边缘自动翻屏；手动拖动视图后暂停跟随，重新播放时恢复 |
@@ -128,7 +130,7 @@ python3 -m http.server 8080
 | 多格式导出 | WAV（16/24-bit）/ MP3（64~320kbps 可调）/ OGG / FLAC |
 | 导出选择 | 导出原曲或录制版；选区可单独导出为片段，不改动原音频 |
 | 导出整理 | 可选自动去掉头尾静音，也可用标签里的艺术家与标题拼文件名 |
-| 撤销与重做 | 裁剪、删除、去静音最多退三步，退多了还能 REDO 重做回来 |
+| 撤销与重做 | 裁剪、删除、去静音、选区归一化、选区淡入淡出都可撤销与重做，最多退三步 |
 | MP3 标签 | 导出时写入标题、艺术家、专辑、年份、流派（ID3v2.3），载入 MP3 时自动读取已有标签 |
 | 随机示例音乐 | 10 调式 × 40 和弦 × 25 鼓点 × 6 编曲风格 |
 
@@ -217,7 +219,17 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.58</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.59</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.59
+- 新增选区归一化：按导出栏的峰值或 RMS 目标调整选区电平，选区外保持原样；增益过大时自动受峰值上限保护，处理完可继续微调或撤销
+- 新增选区淡入淡出：淡入淡出面板里可以单独给选区设置 IN/OUT 时长，按当前曲线只处理选区边缘，适合接缝、切点和粘贴后的过渡
+- 选区归一化和选区淡入淡出都会保留选区，处理结果立即刷新波形，并计入撤销与重做
+- 1.58 的选区剪贴板、WAV 24-bit 导出、插入标记顺延保持原样
+</details>
+
+<details>
+<summary><b>STABLE 1.58</b></summary>
 
 ### STABLE 1.58
 - 新增选区剪贴板：COPY 选区把当前片段暂存到内存，PASTE 在播放头位置插入；跨采样率、声道数的片段会自动对齐，插入后自动选中新片段

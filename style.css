@@ -729,6 +729,13 @@ input[type=range]::-moz-range-thumb{
 .fade-curve-btn{font-family:var(--pixel);font-size:8px;color:var(--muted);background:var(--panel2);border:1px solid var(--border);padding:3px 5px;cursor:pointer;letter-spacing:1px;transition:all 0.15s}
 .fade-curve-btn:hover{color:var(--green);border-color:var(--green)}
 .fade-curve-btn.active{color:var(--bg);background:var(--green);border-color:var(--green)}
+.fade-apply-row{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:10px;padding-top:10px;border-top:1px solid var(--border);flex-wrap:wrap}
+.fade-apply-note{font-size:9px;color:var(--muted);letter-spacing:.5px;line-height:1.4}
+.sel-fade-field{display:flex;align-items:center;gap:3px;font-family:var(--pixel);font-size:8px;color:var(--muted);letter-spacing:.5px}
+.sel-fade-input{width:54px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:var(--mono);font-size:11px;padding:4px 5px;text-align:right}
+.fade-apply-btn{font-family:var(--pixel);font-size:9px;color:var(--green);background:var(--panel2);border:1px solid var(--border);padding:6px 9px;cursor:pointer;letter-spacing:1px;transition:all .15s}
+.fade-apply-btn:hover:not(:disabled){color:var(--bg);background:var(--green);border-color:var(--green)}
+.fade-apply-btn:disabled{opacity:.35;cursor:not-allowed}
 
 /* ============ 预设系统 ============ */
 .preset-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
@@ -867,12 +874,13 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
 .help-row .desc{font-family:var(--mono);font-size:13px;color:var(--fg);text-align:right}
 #helpCloseBtn{margin-top:4px}
 
-/* STABLE 1.58：选区剪贴板 + WAV 24-bit 导出 */
+/* STABLE 1.58：选区剪贴板 + WAV 24-bit 导出；STABLE 1.59：选区归一化与淡入淡出 */
 .wav-depth-select{display:flex;align-items:center;gap:6px}
 .wav-depth-select.hidden{display:none}
 .wav-depth-select .br-btn:hover{border-color:var(--cyan,#00e5ff);color:var(--text)}
 .wav-depth-select .br-btn.active{border-color:var(--cyan,#00e5ff);color:var(--cyan,#00e5ff);background:linear-gradient(rgba(0,229,255,0.18),rgba(0,229,255,0.18)),var(--panel2);box-shadow:0 0 6px rgba(0,229,255,0.24)}
 .crop-btn.copy{color:var(--cyan,#00e5ff);border-color:rgba(0,229,255,0.55)}
+.crop-btn.norm{color:var(--amber,#ffaa00);border-color:rgba(255,170,0,0.55)}
 
 /* ============ RESPONSIVE ============ */
 @media(max-width:600px){

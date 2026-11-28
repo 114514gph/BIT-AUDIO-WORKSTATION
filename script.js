@@ -638,6 +638,10 @@ const pasteClipBtn = $('pasteClipBtn');
 const cropMuteBtn = $('cropMuteBtn');
 const cropRevBtn = $('cropRevBtn');
 const cropGainBtn = $('cropGainBtn');
+const cropNormBtn = $('cropNormBtn');
+const fadeSelBtn = $('fadeSelBtn');
+const selFadeIn = $('selFadeIn');
+const selFadeOut = $('selFadeOut');
 const cropClearBtn = $('cropClearBtn');
 const selStartInput = $('selStartInput');
 const selEndInput = $('selEndInput');
@@ -4606,6 +4610,8 @@ function clearSelection(){
   cropMuteBtn.disabled = true;
   cropRevBtn.disabled = true;
   cropGainBtn.disabled = true;
+  if(cropNormBtn) cropNormBtn.disabled = true;
+  if(fadeSelBtn) fadeSelBtn.disabled = true;
   cropClearBtn.disabled = true;
   cropBar.classList.add('hidden');
 }
@@ -4706,6 +4712,8 @@ function updateSelectionUI(){
   cropMuteBtn.disabled = false;
   cropRevBtn.disabled = false;
   cropGainBtn.disabled = false;
+  if(cropNormBtn) cropNormBtn.disabled = false;
+  if(fadeSelBtn) fadeSelBtn.disabled = false;
   cropClearBtn.disabled = false;
   cropBar.classList.remove('hidden');
 }
@@ -5323,6 +5331,134 @@ cropGainBtn.addEventListener('click', async ()=>{
   }else{
     showToast(`选区已调整 ${db.toFixed(1)}dB`);
   }
+});
+
+/* STABLE 1.59：选区归一化与选区淡入淡出 */
+function getNormalizeTargetInfo(mode){
+  if(mode === 'rms18') return { targetDb: -18, label: 'RMS -18dB' };
+  if(mode === 'rms20') return { targetDb: -20, label: 'RMS -20dB' };
+  if(mode === 'rms23') return { targetDb: -23, label: 'RMS -23dB' };
+  return { peak: 0.99, label: '峰值 -0.1dB' };
+}
+
+function measurePeakRmsInRange(buffer, a, b){
+  let peak = 0, sumSq = 0, total = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const d = buffer.getChannelData(c);
+    for(let i = a; i < b; i++){
+      const v = d[i];
+      const abs = v < 0 ? -v : v;
+      if(abs > peak) peak = abs;
+      sumSq += v * v;
+      total++;
+    }
+  }
+  return { peak, rms: total ? Math.sqrt(sumSq / total) : 0 };
+}
+
+async function normalizeSelectionToTarget(){
+  if(!originalBuffer || selStart < 0 || selEnd < 0){ showToast('请先设置选区', true); return; }
+  const s = Math.min(selStart, selEnd), e = Math.max(selStart, selEnd);
+  const sr = originalBuffer.sampleRate, ch = originalBuffer.numberOfChannels;
+  const a = Math.max(0, Math.floor(s * sr));
+  const b = Math.min(originalBuffer.length, Math.floor(e * sr));
+  if(b - a <= 1){ showToast('选区为空', true); return; }
+  const stats = measurePeakRmsInRange(originalBuffer, a, b);
+  if(stats.peak < 0.001){ showToast('选区电平太低，无法归一化', true); return; }
+  const mode = normalizeModeSelect ? normalizeModeSelect.value : 'peak';
+  const info = getNormalizeTargetInfo(mode);
+  let gain = info.peak ? info.peak / stats.peak : Math.pow(10, info.targetDb / 20) / Math.max(0.0001, stats.rms);
+  let limited = false;
+  if(stats.peak * gain > 0.99){
+    gain = 0.99 / stats.peak;
+    limited = true;
+  }
+  if(!isFinite(gain) || gain <= 0){ showToast('无法计算归一化增益', true); return; }
+  if(Math.abs(gain - 1) < 1e-6){ showToast('选区电平已经接近 ' + info.label); return; }
+  stop();
+  pushEditHistory('选区归一化 ' + info.label + ' ' + fmtTime(e - s));
+  const ctx = ensureCtx();
+  const nb = ctx.createBuffer(ch, originalBuffer.length, sr);
+  for(let c = 0; c < ch; c++){
+    const src = originalBuffer.getChannelData(c), dst = nb.getChannelData(c);
+    dst.set(src);
+    for(let i = a; i < b; i++) dst[i] = Math.max(-1, Math.min(1, src[i] * gain));
+  }
+  originalBuffer = nb;
+  resetBeatInfo();
+  await afterCrop();
+  selStart = s; selEnd = e;
+  updateSelectionUI();
+  showToast('选区已归一化到 ' + info.label + (limited ? '（受峰值 0.99 限制）' : ''));
+}
+
+function fadeCurveSample(type, t, isFadeIn){
+  t = Math.max(0, Math.min(1, t));
+  if(type === 'exp') return isFadeIn ? Math.pow(t, 2.5) : Math.pow(1 - t, 2.5);
+  if(type === 'log') return isFadeIn ? Math.pow(t, 0.4) : Math.pow(1 - t, 0.4);
+  if(type === 's'){
+    return isFadeIn ? (t < 0.5 ? 2*t*t : 1 - Math.pow(-2*t+2, 2)/2)
+                    : (t < 0.5 ? 1 - 2*t*t : Math.pow(-2*t+2, 2)/2);
+  }
+  return isFadeIn ? t : 1 - t;
+}
+
+async function applyFadeToSelection(){
+  if(!originalBuffer || selStart < 0 || selEnd < 0){ showToast('请先设置选区', true); return; }
+  const fadeIn = Math.max(0, parseFloat(selFadeIn ? selFadeIn.value : 0) || 0);
+  const fadeOut = Math.max(0, parseFloat(selFadeOut ? selFadeOut.value : 0) || 0);
+  if(fadeIn <= 0 && fadeOut <= 0){ showToast('把选区 IN 或 OUT 设成大于 0', true); return; }
+  const s = Math.min(selStart, selEnd), e = Math.max(selStart, selEnd);
+  const sr = originalBuffer.sampleRate, ch = originalBuffer.numberOfChannels;
+  const a = Math.max(0, Math.floor(s * sr));
+  const b = Math.min(originalBuffer.length, Math.floor(e * sr));
+  const len = b - a;
+  if(len <= 1){ showToast('选区为空', true); return; }
+  let inSamples = Math.min(len, Math.round(fadeIn * sr));
+  let outSamples = Math.min(len, Math.round(fadeOut * sr));
+  if(inSamples + outSamples > len){
+    const scale = len / (inSamples + outSamples);
+    inSamples = Math.floor(inSamples * scale);
+    outSamples = Math.floor(outSamples * scale);
+  }
+  if(inSamples === 0 && fadeIn > 0) inSamples = 1;
+  if(outSamples === 0 && fadeOut > 0) outSamples = 1;
+  if(inSamples + outSamples > len) outSamples = Math.max(0, len - inSamples);
+  stop();
+  pushEditHistory('选区淡入淡出 ' + fadeIn.toFixed(1) + 's/' + fadeOut.toFixed(1) + 's ' + fmtTime(e - s));
+  const ctx = ensureCtx();
+  const nb = ctx.createBuffer(ch, originalBuffer.length, sr);
+  for(let c = 0; c < ch; c++){
+    const src = originalBuffer.getChannelData(c), dst = nb.getChannelData(c);
+    dst.set(src);
+    for(let i = 0; i < len; i++){
+      let gain = 1;
+      if(inSamples > 0 && i < inSamples){
+        const t = inSamples === 1 ? 0.5 : i / (inSamples - 1);
+        gain *= fadeCurveSample(fadeInCurve, t, true);
+      }
+      if(outSamples > 0 && i >= len - outSamples){
+        const t = outSamples === 1 ? 0.5 : (i - (len - outSamples)) / (outSamples - 1);
+        gain *= fadeCurveSample(fadeOutCurve, t, false);
+      }
+      dst[a + i] = src[a + i] * gain;
+    }
+  }
+  originalBuffer = nb;
+  resetBeatInfo();
+  await afterCrop();
+  selStart = s; selEnd = e;
+  updateSelectionUI();
+  showToast('已对选区应用淡入 ' + fadeIn.toFixed(1) + 's / 淡出 ' + fadeOut.toFixed(1) + 's');
+}
+
+cropNormBtn.addEventListener('click', e=>{
+  e.stopPropagation();
+  normalizeSelectionToTarget();
+});
+fadeSelBtn.addEventListener('click', e=>{
+  e.stopPropagation();
+  applyFadeToSelection();
 });
 
 /* ============ STABLE 1.43：插入静音 / 追加音频 ============ */
