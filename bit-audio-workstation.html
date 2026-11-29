@@ -888,6 +888,9 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
 .wav-depth-select .br-btn.active{border-color:var(--cyan,#00e5ff);color:var(--cyan,#00e5ff);background:linear-gradient(rgba(0,229,255,0.18),rgba(0,229,255,0.18)),var(--panel2);box-shadow:0 0 6px rgba(0,229,255,0.24)}
 .crop-btn.copy{color:var(--cyan,#00e5ff);border-color:rgba(0,229,255,0.55)}
 .crop-btn.norm{color:var(--amber,#ffaa00);border-color:rgba(255,170,0,0.55)}
+.crop-btn.cut{color:var(--pink);border-color:rgba(255,45,149,0.55)}
+.crop-btn.selch{color:var(--green);border-color:rgba(0,255,136,0.5)}
+.crop-btn.phase{color:var(--yellow);border-color:rgba(255,204,0,0.5)}
 
 /* ============ RESPONSIVE ============ */
 @media(max-width:600px){
@@ -909,6 +912,7 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
   .crop-bar{flex-direction:column;align-items:stretch}
   .crop-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
   .crop-btn{padding:9px 6px}
+  #cropClearBtn{grid-column:1 / -1}
   .crop-adjust{justify-content:center}
   .nudge-btn{padding:7px 8px;min-height:32px}
   .crop-readout{width:100%;min-width:0}
@@ -1525,10 +1529,13 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <button class="btn crop-btn" id="cropDeleteBtn" disabled>&#10005; DELETE 删除</button>
           <button class="btn crop-btn" id="cropDupBtn" disabled>&#8635; DUP 复制</button>
           <button class="btn crop-btn copy" id="cropCopyBtn" disabled title="复制当前选区到剪贴板">&#128203; COPY 选区</button>
+          <button class="btn crop-btn cut" id="cropCutBtn" disabled title="复制当前选区并删除它">&#9986; CUT 选区</button>
           <button class="btn crop-btn" id="cropMuteBtn" disabled>&#128263; MUTE 静音</button>
           <button class="btn crop-btn" id="cropRevBtn" disabled>&#8646; REV 选区反向</button>
           <button class="btn crop-btn" id="cropGainBtn" disabled>&#128266; GAIN 选区增益</button>
           <button class="btn crop-btn norm" id="cropNormBtn" disabled title="按导出归一化目标调整当前选区">&#8776; NORM 选区</button>
+          <button class="btn crop-btn selch" id="cropSwapBtn" disabled title="只交换选区内左右声道">&#8644; CH SWAP</button>
+          <button class="btn crop-btn phase" id="cropPhaseBtn" disabled title="只反转选区内所有声道的相位">PHASE 选区</button>
           <button class="btn crop-btn" id="cropClearBtn" disabled>&#8634; CLEAR</button>
         </div>
         <div class="crop-adjust" id="cropAdjust">
@@ -1893,7 +1900,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.59 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.60 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -2211,6 +2218,9 @@ const cropMuteBtn = $('cropMuteBtn');
 const cropRevBtn = $('cropRevBtn');
 const cropGainBtn = $('cropGainBtn');
 const cropNormBtn = $('cropNormBtn');
+const cropCutBtn = $('cropCutBtn');
+const cropSwapBtn = $('cropSwapBtn');
+const cropPhaseBtn = $('cropPhaseBtn');
 const fadeSelBtn = $('fadeSelBtn');
 const selFadeIn = $('selFadeIn');
 const selFadeOut = $('selFadeOut');
@@ -6183,6 +6193,9 @@ function clearSelection(){
   cropRevBtn.disabled = true;
   cropGainBtn.disabled = true;
   if(cropNormBtn) cropNormBtn.disabled = true;
+  if(cropCutBtn) cropCutBtn.disabled = true;
+  if(cropSwapBtn) cropSwapBtn.disabled = true;
+  if(cropPhaseBtn) cropPhaseBtn.disabled = true;
   if(fadeSelBtn) fadeSelBtn.disabled = true;
   cropClearBtn.disabled = true;
   cropBar.classList.add('hidden');
@@ -6285,6 +6298,9 @@ function updateSelectionUI(){
   cropRevBtn.disabled = false;
   cropGainBtn.disabled = false;
   if(cropNormBtn) cropNormBtn.disabled = false;
+  if(cropCutBtn) cropCutBtn.disabled = false;
+  if(cropSwapBtn) cropSwapBtn.disabled = !originalBuffer || originalBuffer.numberOfChannels < 2;
+  if(cropPhaseBtn) cropPhaseBtn.disabled = false;
   if(fadeSelBtn) fadeSelBtn.disabled = false;
   cropClearBtn.disabled = false;
   cropBar.classList.remove('hidden');
@@ -6763,7 +6779,9 @@ cropDeleteBtn.addEventListener('click', async ()=>{
   else nb = concatBuffers(sliceBuffer(originalBuffer, 0, s), sliceBuffer(originalBuffer, e, dur));
   originalBuffer = nb;
     resetBeatInfo();
+  const shifted = adjustMarkersForDelete(s, e);
   await afterCrop();
+  if(shifted) showToast('裁剪完成，' + shifted + ' 个标记已前移');
 });
 
 cropClearBtn.addEventListener('click', clearSelection);
@@ -7031,6 +7049,101 @@ cropNormBtn.addEventListener('click', e=>{
 fadeSelBtn.addEventListener('click', e=>{
   e.stopPropagation();
   applyFadeToSelection();
+});
+
+/* ============ STABLE 1.60：选区剪切 / 声道处理 ============ */
+function adjustMarkersForDelete(startSec, endSec){
+  if(!markers || markers.length === 0) return 0;
+  const s = Math.max(0, startSec);
+  const e = Math.max(s, endSec);
+  const delta = e - s;
+  if(delta <= 0.0005) return 0;
+  const before = markers.length;
+  markers = markers.filter(m => m.time < s - 0.0005 || m.time > e + 0.0005);
+  let shifted = 0;
+  for(const m of markers){
+    if(m.time > e + 0.0005){
+      m.time = Math.max(0, m.time - delta);
+      shifted++;
+    }
+  }
+  if(before !== markers.length || shifted){
+    markers.sort((a, b) => a.time - b.time);
+    renderMarkers();
+    updateMarkerCount();
+    if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+  }
+  return shifted;
+}
+
+async function cutSelection(){
+  if(!originalBuffer || selStart < 0 || selEnd < 0){ showToast('请先设置选区', true); return; }
+  const s = Math.min(selStart, selEnd), e = Math.max(selStart, selEnd);
+  const dur = originalBuffer.duration;
+  if(e - s <= 0.001){ showToast('选区为空', true); return; }
+  if(e - s >= dur - 0.01){ showToast('不能剪切全部音频', true); return; }
+  stop();
+  clipboardBuffer = sliceBuffer(originalBuffer, s, e);
+  updateClipboardButtons();
+  pushEditHistory('剪切选区 ' + fmtTime(e - s));
+  let nb;
+  if(s <= 0.001) nb = sliceBuffer(originalBuffer, e, dur);
+  else if(e >= dur - 0.001) nb = sliceBuffer(originalBuffer, 0, s);
+  else nb = concatBuffers(sliceBuffer(originalBuffer, 0, s), sliceBuffer(originalBuffer, e, dur));
+  originalBuffer = nb;
+  resetBeatInfo();
+  const shifted = adjustMarkersForDelete(s, e);
+  await afterCrop();
+  showToast('已剪切选区 ' + fmtTime(e - s) + '，PASTE 可插入到播放头' + (shifted ? '，' + shifted + ' 个标记已前移' : ''));
+}
+
+async function transformSelectionChannels(mode){
+  if(!originalBuffer || selStart < 0 || selEnd < 0){ showToast('请先设置选区', true); return; }
+  const ch = originalBuffer.numberOfChannels;
+  if(mode === 'swap' && ch < 2){ showToast('单声道无法交换左右声道', true); return; }
+  const s = Math.min(selStart, selEnd), e = Math.max(selStart, selEnd);
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(s * sr));
+  const b = Math.min(originalBuffer.length, Math.floor(e * sr));
+  if(b - a <= 1){ showToast('选区为空', true); return; }
+  stop();
+  const label = mode === 'swap' ? '选区声道交换 ' : '选区相位反转 ';
+  pushEditHistory(label + fmtTime(e - s));
+  const ctx = ensureCtx();
+  const nb = ctx.createBuffer(ch, originalBuffer.length, sr);
+  for(let c = 0; c < ch; c++) nb.getChannelData(c).set(originalBuffer.getChannelData(c));
+  if(mode === 'swap'){
+    const L = originalBuffer.getChannelData(0), R = originalBuffer.getChannelData(1);
+    const nL = nb.getChannelData(0), nR = nb.getChannelData(1);
+    for(let i = a; i < b; i++){
+      nL[i] = R[i];
+      nR[i] = L[i];
+    }
+  }else{
+    for(let c = 0; c < ch; c++){
+      const src = originalBuffer.getChannelData(c), dst = nb.getChannelData(c);
+      for(let i = a; i < b; i++) dst[i] = -src[i];
+    }
+  }
+  originalBuffer = nb;
+  resetBeatInfo();
+  await afterCrop();
+  selStart = s; selEnd = e;
+  updateSelectionUI();
+  showToast(mode === 'swap' ? '已交换选区内左右声道' : '已反转选区内相位');
+}
+
+if(cropCutBtn) cropCutBtn.addEventListener('click', e=>{
+  e.stopPropagation();
+  cutSelection();
+});
+if(cropSwapBtn) cropSwapBtn.addEventListener('click', e=>{
+  e.stopPropagation();
+  transformSelectionChannels('swap');
+});
+if(cropPhaseBtn) cropPhaseBtn.addEventListener('click', e=>{
+  e.stopPropagation();
+  transformSelectionChannels('phase');
 });
 
 /* ============ STABLE 1.43：插入静音 / 追加音频 ============ */

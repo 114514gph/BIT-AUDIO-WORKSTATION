@@ -881,6 +881,9 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
 .wav-depth-select .br-btn.active{border-color:var(--cyan,#00e5ff);color:var(--cyan,#00e5ff);background:linear-gradient(rgba(0,229,255,0.18),rgba(0,229,255,0.18)),var(--panel2);box-shadow:0 0 6px rgba(0,229,255,0.24)}
 .crop-btn.copy{color:var(--cyan,#00e5ff);border-color:rgba(0,229,255,0.55)}
 .crop-btn.norm{color:var(--amber,#ffaa00);border-color:rgba(255,170,0,0.55)}
+.crop-btn.cut{color:var(--pink);border-color:rgba(255,45,149,0.55)}
+.crop-btn.selch{color:var(--green);border-color:rgba(0,255,136,0.5)}
+.crop-btn.phase{color:var(--yellow);border-color:rgba(255,204,0,0.5)}
 
 /* ============ RESPONSIVE ============ */
 @media(max-width:600px){
@@ -902,6 +905,7 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
   .crop-bar{flex-direction:column;align-items:stretch}
   .crop-btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;width:100%}
   .crop-btn{padding:9px 6px}
+  #cropClearBtn{grid-column:1 / -1}
   .crop-adjust{justify-content:center}
   .nudge-btn{padding:7px 8px;min-height:32px}
   .crop-readout{width:100%;min-width:0}
