@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.61"><img src="https://img.shields.io/badge/STABLE-1.61-00ff88?style=flat-square" alt="Version STABLE 1.61"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.62"><img src="https://img.shields.io/badge/STABLE-1.62-00ff88?style=flat-square" alt="Version STABLE 1.62"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -75,7 +75,7 @@ python3 -m http.server 8080
 | 功能 | 说明 |
 |:----:|------|
 | 8-bit 降采样 | 1~8 bit 量化 + 1~64x 降采样，复古芯片音质 |
-| Dither 抖动 | TPDF 噪声，低比特量化时减少量化失真 |
+| Dither 抖动 | TPDF 噪声，低比特实时量化时减少量化失真；WAV 16/24-bit 导出另有独立导出抖动 |
 | 降噪 | 自适应噪声门 + 高频嘶声压制 |
 | 三段均衡器 | LOW / MID / HIGH ±15dB，垂直滑块调节 |
 | 压缩器 | 动态范围压缩，防止削波失真 |
@@ -83,13 +83,14 @@ python3 -m http.server 8080
 | 延迟 | 带反馈的延迟效果器 |
 | 声像调节 | PAN 左右声道平衡控制 |
 | 淡入淡出 | 可调节时长，平滑过渡 |
+| LUFS 计量 | 按 ITU-R BS.1770 思路做 K 加权积分响度，详情面板显示整首 LUFS，选区统计同时显示峰值、RMS 和 LUFS |
 
 ### 编辑功能
 
 | 功能 | 说明 |
 |:----:|------|
 | 音频裁剪 | 波形拖拽选区，支持多段反复裁剪，选区也可直接另存为片段 |
-| 选区分析 | 拖选后在裁剪栏显示选区长度、峰值与 RMS 电平，按当前显示的波形计算 |
+| 选区分析 | 拖选后在裁剪栏显示选区长度、峰值、RMS 和 LUFS，按当前显示的波形计算 |
 | 音高检测 | PITCH 会对选区或播放头附近的一段音频做基频检测，显示频率、音名、音分偏差与置信度，调音时不用再开别的软件 |
 | 时间刻度 | 波形下方自适应时间刻度尺，缩放时自动换档；点击或拖动刻度尺可直接定位播放头 |
 | 选区精调 | 起点和终点可直接输入秒数，也可按 10ms 微调；ZERO 和 MARK 按钮把边界吸附到最近的零交叉或标记点，LOOP 选区一键设为 AB 循环并开始播放；FIT 把波形缩放到当前选区 |
@@ -97,8 +98,8 @@ python3 -m http.server 8080
 | 节拍吸附 | 先检测节拍，再把选区起止吸附到最近的节拍点，按拍裁切和做循环时不用靠耳朵找位置 |
 | 节拍器 | 40~240 BPM，拍号 2/4~6/8；TAP 连点测速，可设 1~16 小节自动停止，菜单里直接启停 |
 | 反向播放 | 一键反转音频方向 |
-| 倍速播放 | 0.25~5x 实时变速不变调 |
-| 音量归一化 | 导出时可选择峰值 -0.1dB 或 RMS -18/-20/-23dB，并自动限制峰值，避免归一化后削波 |
+| 倍速播放 | 0.25~5x 实时变速，播放速率改变时音高会同步变化 |
+| 音量归一化 | 导出时可选择峰值 -0.1dB、RMS -18/-20/-23dB 或 LUFS -14/-16/-23；所有模式都会限制最终峰值，避免归一化后削波 |
 | 削波指示 | 实时削波检测与警告 LED |
 | 标记点 | 双击添加、双击重命名、拖动调整位置、点击跳转、右键删除，播放头处也能一键打点；标记可以吸附到零交叉，切段更干净 |
 | 标记列表 | 按时间排序，支持按名称或时间搜索；点一下跳转，行内可改名、删除，或把当前标记到下一标记设为选区 |
@@ -114,7 +115,7 @@ python3 -m http.server 8080
 | 选区反向 | 把拖选的片段原位逐声道反转，整体时长不变 |
 | 烘焙增益 | 把当前 GAIN 增益永久写入音频，超出峰值的样本自动削波保护 |
 | 选区增益 | 只对拖选的片段按当前 GAIN 电平永久调整，选区外保持不变 |
-| 选区归一化 | 按导出栏的峰值或 RMS 目标调整选区电平，选区外保持原样，并受峰值上限保护 |
+| 选区归一化 | 按导出栏的峰值、RMS 或 LUFS 目标调整选区电平，选区外保持原样，并受峰值上限保护 |
 | 选区淡入淡出 | 选区边缘可单独设置 IN/OUT 时长，按当前曲线只处理选区，适合接缝、切点和粘贴后的过渡 |
 | 选区剪切 | CUT 选区把当前片段复制到剪贴板后删除，之后可在播放头 PASTE；选区外保持不变，适合快速挪动段落 |
 | 选区声道处理 | CH SWAP 只交换选区内左右声道，PHASE 只反转选区内相位；单声道时 CH SWAP 自动禁用 |
@@ -131,6 +132,7 @@ python3 -m http.server 8080
 | 麦克风录音 | 上传区或播放控制栏的 MIC 按钮可直接录人声、乐器，结束后作为新曲目进入播放列表；最长 10 分钟，录音只在本地解码，不上传（浏览器需 HTTPS 或 localhost 授权） |
 | DJ 实时录制 | 播放时的调音一并录制，暂停可继续录制 |
 | 多格式导出 | WAV（16/24-bit/32f）/ MP3（64~320kbps 可调）/ OGG / FLAC |
+| 导出抖动 | WAV 16/24-bit 导出可开启 TPDF 量化抖动，减少低位量化台阶；32f 自动禁用，设置会记住 |
 | 导出声道 | 主导出可选择立体声、单声道、左声道、右声道或 Side；导出文件会自动带声道后缀，设置会记住 |
 | 导出选择 | 导出原曲或录制版；选区可单独导出为片段，不改动原音频 |
 | 导出整理 | 可选自动去掉头尾静音，也可用标签里的艺术家与标题拼文件名 |
@@ -145,7 +147,7 @@ python3 -m http.server 8080
 - 预设系统 — 保存和加载处理参数组合
 - 循环播放 — 单曲循环
 - 加载取消 — 加载过程中可取消（防误触设计）
-- 音频信息详情 — 峰值/RMS/直流偏移/动态范围等技术参数
+- 音频信息详情 — 峰值/RMS/LUFS/直流偏移/动态范围等技术参数
 
 ---
 
@@ -223,7 +225,19 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.61</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.62</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.62
+- 新增 LUFS 计量：详情面板显示整首音频的积分响度，选区统计也会同时给出 LUFS；用的是 ITU-R BS.1770 的 K 加权和门限思路，结果和 ffmpeg 的 ebur128 对得上
+- 音量归一化新增 LUFS -14（流媒体）、LUFS -16（播客）和 LUFS -23（广播）三档；导出和选区归一化都能用，仍然保留峰值上限，响度目标会尽量贴近，峰值顶到 0.99 时会标注“峰值受限”；短于 0.4 秒的片段会明确提示跳过，而不是悄悄不改
+- WAV 16/24-bit 导出新增 TPDF 量化抖动开关，设置会记住；导出栏、列表原档导出和按标记切段都会跟随，32-bit float 下自动禁用
+- 导出提示栏会同时显示当前归一化目标与 DITHER 状态，调整声道、位深或归一化模式后立即更新
+- 快速切换或连续编辑音频时，详情统计会丢弃过期的计算结果，不会把上一段音频的 LUFS、峰值写到新波形上
+- README 里的倍速说明改成如实描述：当前 SPEED 改变播放速率时，音高会同步变化
+</details>
+
+<details>
+<summary><b>STABLE 1.61</b></summary>
 
 ### STABLE 1.61
 - 新增导出声道模式：EXPORT 旁的导出设置可选立体声、单声道、左声道、右声道和 Side；单声道是左右声道混音，Side 取左右差值，适合检查相位或提取侧向内容

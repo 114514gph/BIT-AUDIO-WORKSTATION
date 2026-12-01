@@ -51,6 +51,7 @@
           <div class="detail-item"><span class="detail-label">采样数</span><span class="detail-value" id="detailSamples">--</span></div>
           <div class="detail-item"><span class="detail-label">峰值电平</span><span class="detail-value" id="detailPeak">--</span></div>
           <div class="detail-item"><span class="detail-label">RMS 电平</span><span class="detail-value" id="detailRMS">--</span></div>
+          <div class="detail-item"><span class="detail-label">LUFS 响度</span><span class="detail-value" id="detailLUFS">--</span></div>
           <div class="detail-item"><span class="detail-label">直流偏移</span><span class="detail-value" id="detailDC">--</span></div>
           <div class="detail-item"><span class="detail-label">动态范围</span><span class="detail-value" id="detailDR">--</span></div>
         </div>
@@ -349,6 +350,7 @@
               <button class="br-btn active" data-wav-bps="16">16</button>
               <button class="br-btn" data-wav-bps="24">24</button>
               <button class="br-btn" data-wav-bps="32">32F</button>
+              <button class="br-btn" id="exportDitherBtn" title="16/24-bit WAV 导出时加入 TPDF 抖动">DITHER</button>
             </div>
           </div>
         </div>
@@ -573,6 +575,9 @@
           <option value="rms18">RMS -18dB</option>
           <option value="rms20">RMS -20dB</option>
           <option value="rms23">RMS -23dB</option>
+          <option value="lufs14">LUFS -14 流媒体</option>
+          <option value="lufs16">LUFS -16 播客</option>
+          <option value="lufs23">LUFS -23 广播</option>
         </select>
         <select id="exportChannelMode" class="normalize-mode" title="导出声道模式" aria-label="导出声道模式">
           <option value="stereo">导出声道：立体声</option>
@@ -620,7 +625,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.61 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.62 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -664,6 +669,6 @@
 </div>
 
 
-  <script src="script.js"></script>
+<script src="script.js"></script>
 </body>
 </html>

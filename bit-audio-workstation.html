@@ -886,6 +886,7 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
 .wav-depth-select.hidden{display:none}
 .wav-depth-select .br-btn:hover{border-color:var(--cyan,#00e5ff);color:var(--text)}
 .wav-depth-select .br-btn.active{border-color:var(--cyan,#00e5ff);color:var(--cyan,#00e5ff);background:linear-gradient(rgba(0,229,255,0.18),rgba(0,229,255,0.18)),var(--panel2);box-shadow:0 0 6px rgba(0,229,255,0.24)}
+.wav-depth-select .br-btn:disabled{opacity:0.35;cursor:not-allowed;box-shadow:none}
 .crop-btn.copy{color:var(--cyan,#00e5ff);border-color:rgba(0,229,255,0.55)}
 .crop-btn.norm{color:var(--amber,#ffaa00);border-color:rgba(255,170,0,0.55)}
 .crop-btn.cut{color:var(--pink);border-color:rgba(255,45,149,0.55)}
@@ -1339,6 +1340,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <div class="detail-item"><span class="detail-label">采样数</span><span class="detail-value" id="detailSamples">--</span></div>
           <div class="detail-item"><span class="detail-label">峰值电平</span><span class="detail-value" id="detailPeak">--</span></div>
           <div class="detail-item"><span class="detail-label">RMS 电平</span><span class="detail-value" id="detailRMS">--</span></div>
+          <div class="detail-item"><span class="detail-label">LUFS 响度</span><span class="detail-value" id="detailLUFS">--</span></div>
           <div class="detail-item"><span class="detail-label">直流偏移</span><span class="detail-value" id="detailDC">--</span></div>
           <div class="detail-item"><span class="detail-label">动态范围</span><span class="detail-value" id="detailDR">--</span></div>
         </div>
@@ -1637,6 +1639,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
               <button class="br-btn active" data-wav-bps="16">16</button>
               <button class="br-btn" data-wav-bps="24">24</button>
               <button class="br-btn" data-wav-bps="32">32F</button>
+              <button class="br-btn" id="exportDitherBtn" title="16/24-bit WAV 导出时加入 TPDF 抖动">DITHER</button>
             </div>
           </div>
         </div>
@@ -1861,6 +1864,9 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <option value="rms18">RMS -18dB</option>
           <option value="rms20">RMS -20dB</option>
           <option value="rms23">RMS -23dB</option>
+          <option value="lufs14">LUFS -14 流媒体</option>
+          <option value="lufs16">LUFS -16 播客</option>
+          <option value="lufs23">LUFS -23 广播</option>
         </select>
         <select id="exportChannelMode" class="normalize-mode" title="导出声道模式" aria-label="导出声道模式">
           <option value="stereo">导出声道：立体声</option>
@@ -1908,7 +1914,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.61 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.62 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -1996,6 +2002,7 @@ let rafId = null;
 let processTimer = null;
 let currentFileName = 'audio';
 let isProcessing = false;
+let audioStatsToken = 0;
 // 选区状态
 let selStart = -1, selEnd = -1;  // 秒
 let selStatsTimer = null, selStatsToken = 0;
@@ -2008,6 +2015,7 @@ let wavBitDepth = parseInt(localStorage.getItem('wavBitDepth')) || 16;
 if(![16, 24, 32].includes(wavBitDepth)) wavBitDepth = 16;
 let exportChannelMode = localStorage.getItem('exportChannelMode') || 'stereo';
 if(!['stereo', 'mono', 'left', 'right', 'side'].includes(exportChannelMode)) exportChannelMode = 'stereo';
+let exportDither = localStorage.getItem('exportDither') === 'true';
 let recMode = false;
 let mediaRecorder = null;
 let recordedChunks = [];
@@ -2574,6 +2582,7 @@ function renderTimeRuler(){
 /* 计算音频统计信息用于详情面板（分块异步，避免大音频卡顿） */
 async function computeAudioStats(buffer){
   if(!buffer) return;
+  const token = ++audioStatsToken;
   const ch = buffer.numberOfChannels;
   const STATS_CHUNK = 524288; // 每块 512k 样本
   let peak = 0, sumSq = 0, sum = 0, totalSamples = 0;
@@ -2592,7 +2601,10 @@ async function computeAudioStats(buffer){
         totalSamples++;
       }
       // 每块后让出主线程
-      if(end < len) await new Promise(r => setTimeout(r, 0));
+      if(end < len){
+        await new Promise(r => setTimeout(r, 0));
+        if(token !== audioStatsToken || buffer !== originalBuffer) return;
+      }
     }
   }
 
@@ -2602,6 +2614,9 @@ async function computeAudioStats(buffer){
   const peakDb = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
   const rmsDb = rms > 0 ? 20 * Math.log10(rms) : -Infinity;
   const dcDb = dc !== 0 ? 20 * Math.log10(dc < 0 ? -dc : dc) : -Infinity;
+  await new Promise(r => setTimeout(r, 0));
+  if(token !== audioStatsToken || buffer !== originalBuffer) return;
+  const lufs = measureLufs(buffer);
 
   const set = (id, val) => { const el = document.getElementById(id); if(el) el.textContent = val; };
   set('detailDuration', fmtTime(buffer.duration));
@@ -2610,6 +2625,7 @@ async function computeAudioStats(buffer){
   set('detailSamples', buffer.length.toLocaleString());
   set('detailPeak', isFinite(peakDb) ? peakDb.toFixed(1) + ' dB' : '-inf');
   set('detailRMS', isFinite(rmsDb) ? rmsDb.toFixed(1) + ' dB' : '-inf');
+  set('detailLUFS', lufs && isFinite(lufs.integrated) ? lufs.integrated.toFixed(1) + ' LUFS' : '--');
   set('detailDC', isFinite(dcDb) ? dcDb.toFixed(1) + ' dB' : '0 dB');
   set('detailDR', isFinite(dr) ? dr.toFixed(1) + ' dB' : '--');
 }
@@ -2747,7 +2763,7 @@ async function exportPlaylistWavZip(){
       const item = playlist[i];
       updateProgress((i / total) * 100);
       const base = (item.name || 'track').replace(/\.[^.]+$/, '');
-      const blob = encodeWav(item.buffer, wavBitDepth);
+      const blob = encodeWav(item.buffer, wavBitDepth, exportDither);
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const idx = String(i + 1).padStart(2, '0');
       files.push({name: idx + '_' + sanitizeFilename(base) + '.wav', data: bytes});
@@ -4797,7 +4813,7 @@ async function exportSegmentsByMarkers(){
     for(let i = 0; i < segs.length; i++){
       const seg = segs[i];
       const part = sliceBuffer(originalBuffer, seg.start, seg.end);
-      const blob = encodeWav(part, wavBitDepth);
+      const blob = encodeWav(part, wavBitDepth, exportDither);
       const bytes = new Uint8Array(await blob.arrayBuffer());
       const idx = String(i + 1).padStart(2, '0');
       const label = (cutNames[i] || '').replace(/[\\/:*?"<>|]/g, '_').slice(0, 24);
@@ -5911,6 +5927,12 @@ function updateExportHint(){
   if(exportFormat === 'wav') hint += ' / WAV ' + (wavBitDepth === 32 ? '32f' : wavBitDepth + 'bit');
   else hint += ' / ' + exportFormat.toUpperCase();
   hint += ' / CH ' + channelModeTag(exportChannelMode);
+  if(normalizeToggleEl && normalizeToggleEl.checked){
+    const mode = normalizeModeSelect ? normalizeModeSelect.value : 'peak';
+    const short = {peak:'-0.1dB', rms18:'RMS-18', rms20:'RMS-20', rms23:'RMS-23', lufs14:'LUFS-14', lufs16:'LUFS-16', lufs23:'LUFS-23'};
+    hint += ' / NORM ' + (short[mode] || short.peak);
+  }
+  if(exportFormat === 'wav' && exportDither && wavBitDepth !== 32) hint += ' / DITHER';
   if(recMode) hint += ' / 播放即录';
   exportHint.textContent = hint;
 }
@@ -6631,7 +6653,9 @@ async function computeSelectionStats(s, e, token){
   const peakDb = peak > 0 ? 20 * Math.log10(peak) : -Infinity;
   const rmsDb = (total > 0 && sumSq > 0) ? 20 * Math.log10(Math.sqrt(sumSq / total)) : -Infinity;
   const fmtDb = v => isFinite(v) ? v.toFixed(1) + ' dB' : '-∞';
-  if(cropStats) cropStats.textContent = '峰值 ' + fmtDb(peakDb) + ' · RMS ' + fmtDb(rmsDb);
+  const lufs = measureLufs(buf, start, end);
+  const lufsText = lufs && isFinite(lufs.integrated) ? ' · LUFS ' + lufs.integrated.toFixed(1) : '';
+  if(cropStats) cropStats.textContent = '峰值 ' + fmtDb(peakDb) + ' · RMS ' + fmtDb(rmsDb) + lufsText;
 }
 
 /* ============ STABLE 1.48.3：缩放视图坐标统一 ============ */
@@ -6963,6 +6987,9 @@ function getNormalizeTargetInfo(mode){
   if(mode === 'rms18') return { targetDb: -18, label: 'RMS -18dB' };
   if(mode === 'rms20') return { targetDb: -20, label: 'RMS -20dB' };
   if(mode === 'rms23') return { targetDb: -23, label: 'RMS -23dB' };
+  if(mode === 'lufs14') return { lufsTarget: -14, label: 'LUFS -14' };
+  if(mode === 'lufs16') return { lufsTarget: -16, label: 'LUFS -16' };
+  if(mode === 'lufs23') return { lufsTarget: -23, label: 'LUFS -23' };
   return { peak: 0.99, label: '峰值 -0.1dB' };
 }
 
@@ -6989,10 +7016,19 @@ async function normalizeSelectionToTarget(){
   const b = Math.min(originalBuffer.length, Math.floor(e * sr));
   if(b - a <= 1){ showToast('选区为空', true); return; }
   const stats = measurePeakRmsInRange(originalBuffer, a, b);
-  if(stats.peak < 0.001){ showToast('选区电平太低，无法归一化', true); return; }
   const mode = normalizeModeSelect ? normalizeModeSelect.value : 'peak';
   const info = getNormalizeTargetInfo(mode);
-  let gain = info.peak ? info.peak / stats.peak : Math.pow(10, info.targetDb / 20) / Math.max(0.0001, stats.rms);
+  if(info.lufsTarget == null && stats.peak < 0.001){ showToast('选区电平太低，无法归一化', true); return; }
+  let gain;
+  if(info.lufsTarget != null){
+    const lu = measureLufs(originalBuffer, a, b);
+    if(!lu || !isFinite(lu.integrated)){ showToast('选区太短或电平太低，无法测量 LUFS', true); return; }
+    gain = Math.pow(10, (info.lufsTarget - lu.integrated) / 20);
+  }else if(info.peak){
+    gain = info.peak / stats.peak;
+  }else{
+    gain = Math.pow(10, info.targetDb / 20) / Math.max(0.0001, stats.rms);
+  }
   let limited = false;
   if(stats.peak * gain > 0.99){
     gain = 0.99 / stats.peak;
@@ -7728,11 +7764,12 @@ function writeStr(view, offset, str){
   for(let i = 0; i < str.length; i++) view.setUint8(offset+i, str.charCodeAt(i));
 }
 
-function encodeWav(buffer, bitDepth = 16){
+function encodeWav(buffer, bitDepth = 16, dither = false){
   const numCh = buffer.numberOfChannels;
   const sr = buffer.sampleRate;
   const len = buffer.length;
   const isFloat = bitDepth === 32;
+  const useDither = !!dither && !isFloat;
   const bps = isFloat ? 32 : (bitDepth === 24 ? 24 : 16);
   const blockAlign = numCh * bps / 8;
   const dataSize = len * blockAlign;
@@ -7774,7 +7811,9 @@ function encodeWav(buffer, bitDepth = 16){
       for(let c = 0; c < numCh; c++){
         let v = channels[c][i];
         v = v > 1 ? 1 : v < -1 ? -1 : v;
-        i16[i * numCh + c] = Math.round(v * 32767);
+        const noise = useDither ? (Math.random() - Math.random()) : 0;
+        const q = Math.max(-32768, Math.min(32767, Math.round(v * 32767 + noise)));
+        i16[i * numCh + c] = q;
       }
     }
     new Int16Array(ab, 44).set(i16);
@@ -7786,7 +7825,8 @@ function encodeWav(buffer, bitDepth = 16){
       for(let c = 0; c < numCh; c++){
         let v = channels[c][i];
         v = v > 1 ? 1 : v < -1 ? -1 : v;
-        let q = Math.round(v * 8388607);
+        const noise = useDither ? (Math.random() - Math.random()) : 0;
+        let q = Math.max(-8388608, Math.min(8388607, Math.round(v * 8388607 + noise)));
         if(q < 0) q += 0x1000000;
         bytes[off++] = q & 255;
         bytes[off++] = (q >> 8) & 255;
@@ -8140,11 +8180,11 @@ async function encodeFlac(buffer){
 
 /* ============ 统一编码 ============ */
 async function encodeAudio(buffer, format){
-  if(format === 'wav') return {blob: encodeWav(buffer, wavBitDepth), ext: 'wav'};
+  if(format === 'wav') return {blob: encodeWav(buffer, wavBitDepth, exportDither), ext: 'wav'};
   if(format === 'mp3') return {blob: await encodeMp3(buffer), ext: 'mp3'};
   if(format === 'ogg') return await encodeOgg(buffer);
   if(format === 'flac') return {blob: await encodeFlac(buffer), ext: 'flac'};
-  return {blob: encodeWav(buffer, wavBitDepth), ext: 'wav'};
+  return {blob: encodeWav(buffer, wavBitDepth, exportDither), ext: 'wav'};
 }
 
 /* ============ DJ 实时录制（播放即录，无弹窗） ============ */
@@ -8231,6 +8271,24 @@ function updateWavDepthHint(){
   if(hint) hint.textContent = wavBitDepth === 32 ? '32f' : wavBitDepth + '-bit';
   document.querySelectorAll('[data-wav-bps]').forEach(btn => {
     btn.classList.toggle('active', parseInt(btn.dataset.wavBps, 10) === wavBitDepth);
+  });
+  const ditherBtn = $('exportDitherBtn');
+  if(ditherBtn){
+    const disabled = wavBitDepth === 32;
+    ditherBtn.disabled = disabled;
+    ditherBtn.classList.toggle('active', exportDither && !disabled);
+    ditherBtn.title = disabled ? '32-bit float 不需要量化抖动' : (exportDither ? '16/24-bit WAV 导出抖动已开启' : '16/24-bit WAV 导出时加入 TPDF 抖动');
+  }
+}
+const exportDitherBtn = $('exportDitherBtn');
+if(exportDitherBtn){
+  exportDitherBtn.addEventListener('click', e=>{
+    e.stopPropagation();
+    if(wavBitDepth === 32){ showToast('32-bit float 不需要量化抖动', true); return; }
+    exportDither = !exportDither;
+    try{ localStorage.setItem('exportDither', exportDither ? 'true' : 'false'); }catch(e){}
+    updateWavDepthHint();
+    updateExportHint();
   });
 }
 document.querySelectorAll('[data-wav-bps]').forEach(btn => {
@@ -8333,13 +8391,17 @@ function updateNormalizeModeState(){
 }
 if(normalizeModeSelect){
   const saved = localStorage.getItem(NORMALIZE_MODE_KEY);
-  if(['peak','rms18','rms20','rms23'].includes(saved)) normalizeModeSelect.value = saved;
+  if(['peak','rms18','rms20','rms23','lufs14','lufs16','lufs23'].includes(saved)) normalizeModeSelect.value = saved;
   normalizeModeSelect.addEventListener('change', ()=>{
     localStorage.setItem(NORMALIZE_MODE_KEY, normalizeModeSelect.value);
+    updateExportHint();
   });
 }
 if(normalizeToggleEl){
-  normalizeToggleEl.addEventListener('change', updateNormalizeModeState);
+  normalizeToggleEl.addEventListener('change', ()=>{
+    updateNormalizeModeState();
+    updateExportHint();
+  });
 }
 updateNormalizeModeState();
 
@@ -8363,6 +8425,7 @@ async function doExportOriginal(range){
   let silenceTrimmed = false;
   let normalizeInfo = '';
   let channelInfo = '';
+  const normReport = {};
   try{
     showProgress(isPart ? '导出选区中…' : '导出中…', 0);
     const srcBuf = bypassToggle.checked ? originalBuffer : processedBuffer;
@@ -8405,9 +8468,19 @@ async function doExportOriginal(range){
     if(normalizeToggleEl && normalizeToggleEl.checked){
       updateProgress(60);
       const normMode = normalizeModeSelect ? normalizeModeSelect.value : 'peak';
-      finalBuf = normalizeBuffer(finalBuf, normMode);
-      const normLabels = {peak:'峰值 -0.1dB', rms18:'RMS -18dB', rms20:'RMS -20dB', rms23:'RMS -23dB'};
-      normalizeInfo = ' · 归一化 ' + (normLabels[normMode] || normLabels.peak);
+      finalBuf = normalizeBuffer(finalBuf, normMode, normReport);
+      const normLabels = {peak:'峰值 -0.1dB', rms18:'RMS -18dB', rms20:'RMS -20dB', rms23:'RMS -23dB', lufs14:'LUFS -14', lufs16:'LUFS -16', lufs23:'LUFS -23'};
+      if(normReport.silentSkipped){
+        normalizeInfo = ' · 归一化已跳过（音频接近静音）';
+      }else if(normReport.lufsSkipped){
+        normalizeInfo = ' · 归一化 LUFS 已跳过（片段短于 0.4 秒）';
+      }else{
+        normalizeInfo = ' · 归一化 ' + (normLabels[normMode] || normLabels.peak);
+        if(normReport.lufsTarget != null && normReport.lufsBefore != null){
+          normalizeInfo += '（原 ' + normReport.lufsBefore.toFixed(1) + '）';
+        }
+        if(normReport.peakLimited) normalizeInfo += '（峰值受限）';
+      }
     }
     updateProgress(70);
     const result = await encodeAudio(finalBuf, exportFormat);
@@ -9096,8 +9169,103 @@ presetImportFile.addEventListener('change', (e)=>{
 
 refreshPresetList();
 
-/* --- 音量归一化（STABLE 1.56：峰值 / RMS 目标） --- */
-function normalizeBuffer(buffer, mode = 'peak'){
+/* --- STABLE 1.62：ITU-R BS.1770 风格 LUFS 计量 --- */
+function lufsFilterCoefficients(sampleRate){
+  const shelfF = 1681.974450955533;
+  const shelfG = 3.999843853973347;
+  const shelfQ = 0.7071752369554196;
+  const k1 = Math.tan(Math.PI * shelfF / sampleRate);
+  const vh = Math.pow(10, shelfG / 20);
+  const vb = Math.pow(vh, 0.4996667741545416);
+  const a0 = 1 + k1 / shelfQ + k1 * k1;
+  const shelf = {
+    b0: (vh + vb * k1 / shelfQ + k1 * k1) / a0,
+    b1: 2 * (k1 * k1 - vh) / a0,
+    b2: (vh - vb * k1 / shelfQ + k1 * k1) / a0,
+    a1: 2 * (k1 * k1 - 1) / a0,
+    a2: (1 - k1 / shelfQ + k1 * k1) / a0
+  };
+  const hpF = 38.13547087602444;
+  const hpQ = 0.5003270373238773;
+  const k2 = Math.tan(Math.PI * hpF / sampleRate);
+  const a02 = 1 + k2 / hpQ + k2 * k2;
+  const highpass = {
+    b0: 1 / a02,
+    b1: -2 / a02,
+    b2: 1 / a02,
+    a1: 2 * (k2 * k2 - 1) / a02,
+    a2: (1 - k2 / hpQ + k2 * k2) / a02
+  };
+  return {shelf, highpass};
+}
+
+function measureLufs(buffer, start, end){
+  if(!buffer) return null;
+  const sr = buffer.sampleRate;
+  const from = Math.max(0, Math.floor(start == null ? 0 : start));
+  const to = Math.min(buffer.length, Math.ceil(end == null ? buffer.length : end));
+  const len = to - from;
+  const blockSize = Math.max(1, Math.round(sr * 0.4));
+  if(len < blockSize) return null;
+  const hopSize = Math.max(1, Math.round(sr * 0.1));
+  const blockCount = 1 + Math.floor((len - blockSize) / hopSize);
+  const ch = buffer.numberOfChannels;
+  const sums = new Float64Array(blockCount);
+  const coef = lufsFilterCoefficients(sr);
+
+  for(let c = 0; c < ch; c++){
+    const data = buffer.getChannelData(c);
+    const ring = new Float32Array(blockSize);
+    const s = coef.shelf, h = coef.highpass;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    let z1 = 0, z2 = 0, w1 = 0, w2 = 0;
+    let ringPos = 0, rolling = 0, seen = 0, blockIndex = 0;
+    for(let i = 0; i < len; i++){
+      const x = data[from + i] || 0;
+      const y = s.b0 * x + s.b1 * x1 + s.b2 * x2 - s.a1 * y1 - s.a2 * y2;
+      x2 = x1; x1 = x; y2 = y1; y1 = y;
+      const z = h.b0 * y + h.b1 * z1 + h.b2 * z2 - h.a1 * w1 - h.a2 * w2;
+      z2 = z1; z1 = y; w2 = w1; w1 = z;
+      const e = z * z;
+      rolling += e - ring[ringPos];
+      ring[ringPos] = e;
+      ringPos = (ringPos + 1) % blockSize;
+      seen++;
+      if(seen >= blockSize && ((seen - blockSize) % hopSize === 0) && blockIndex < blockCount){
+        sums[blockIndex] += rolling / blockSize;
+        blockIndex++;
+      }
+    }
+  }
+  const absBlocks = [];
+  let maxBlock = -Infinity;
+  for(let b = 0; b < blockCount; b++){
+    const e = sums[b];
+    if(e <= 0) continue;
+    const l = -0.691 + 10 * Math.log10(e);
+    if(l > maxBlock) maxBlock = l;
+    if(l > -70) absBlocks.push(e);
+  }
+  if(absBlocks.length === 0) return null;
+  const absMean = absBlocks.reduce((a, v) => a + v, 0) / absBlocks.length;
+  const relGate = absMean / 10;
+  let sum = 0, count = 0;
+  for(let b = 0; b < blockCount; b++){
+    const e = sums[b];
+    if(e <= 0) continue;
+    const l = -0.691 + 10 * Math.log10(e);
+    if(l > -70 && e >= relGate){
+      sum += e;
+      count++;
+    }
+  }
+  if(count === 0) return null;
+  const integrated = -0.691 + 10 * Math.log10(sum / count);
+  return {integrated, blockCount, maxBlock};
+}
+
+/* --- 音量归一化（STABLE 1.56：峰值 / RMS；1.62：LUFS） --- */
+function normalizeBuffer(buffer, mode = 'peak', report){
   if(!buffer) return buffer;
   const ch = buffer.numberOfChannels;
   let peak = 0, sumSq = 0, total = 0;
@@ -9111,17 +9279,37 @@ function normalizeBuffer(buffer, mode = 'peak'){
     }
     total += d.length;
   }
-  if(peak < 0.001) return buffer;
+  if(peak < 0.001){
+    if(report) report.silentSkipped = true;
+    return buffer;
+  }
   let gain = 0.991 / peak;
+  const lufsTargets = {lufs14:-14, lufs16:-16, lufs23:-23};
   if(mode === 'rms18' || mode === 'rms20' || mode === 'rms23'){
     const rms = total > 0 ? Math.sqrt(sumSq / total) : 0;
-    if(rms < 0.001) return buffer;
+    if(rms < 0.001){
+      if(report) report.silentSkipped = true;
+      return buffer;
+    }
     const targetDb = mode === 'rms18' ? -18 : (mode === 'rms20' ? -20 : -23);
     gain = Math.pow(10, targetDb / 20) / rms;
+  }else if(mode in lufsTargets){
+    const lu = measureLufs(buffer);
+    if(!lu || !isFinite(lu.integrated)){
+      if(report) report.lufsSkipped = true;
+      return buffer;
+    }
+    const target = lufsTargets[mode];
+    gain = Math.pow(10, (target - lu.integrated) / 20);
+    if(report){ report.lufsBefore = lu.integrated; report.lufsTarget = target; }
   }
   if(!isFinite(gain) || gain <= 0) return buffer;
   // 任何模式下都不把峰值推到 0dBFS 以上
-  if(peak * gain > 0.99) gain = 0.99 / peak;
+  if(peak * gain > 0.99){
+    gain = 0.99 / peak;
+    if(report) report.peakLimited = true;
+  }
+  if(report) report.gainDb = 20 * Math.log10(gain);
   if(Math.abs(gain - 1) < 1e-6) return buffer;
   const ctx = ensureCtx();
   const nb = ctx.createBuffer(ch, buffer.length, buffer.sampleRate);
