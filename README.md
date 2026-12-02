@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.62"><img src="https://img.shields.io/badge/STABLE-1.62-00ff88?style=flat-square" alt="Version STABLE 1.62"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.63"><img src="https://img.shields.io/badge/STABLE-1.63-00ff88?style=flat-square" alt="Version STABLE 1.63"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -30,7 +30,7 @@
 - **复古像素风** — CRT 扫描线效果 + 霓虹配色 + 像素字体，沉浸式复古体验
 - **实时音频链** — AudioWorklet 驱动，所有参数拖动即时生效，零延迟
 - **完整效果链** — bitcrush / noise gate / EQ / compressor / reverb / delay / pan / dither
-- **多格式导出** — WAV（16/24-bit/32f）/ MP3（可调比特率）/ OGG / FLAC，编码库内置
+- **多格式导出** — WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue 标记）/ MP3（可调比特率，可带 ID3v2.3）/ OGG / FLAC，编码库内置
 - **响应式布局** — 电脑端多栏布局，移动端自动适配，手机也能流畅使用
 
 ---
@@ -131,13 +131,14 @@ python3 -m http.server 8080
 |:----:|------|
 | 麦克风录音 | 上传区或播放控制栏的 MIC 按钮可直接录人声、乐器，结束后作为新曲目进入播放列表；最长 10 分钟，录音只在本地解码，不上传（浏览器需 HTTPS 或 localhost 授权） |
 | DJ 实时录制 | 播放时的调音一并录制，暂停可继续录制 |
-| 多格式导出 | WAV（16/24-bit/32f）/ MP3（64~320kbps 可调）/ OGG / FLAC |
+| 多格式导出 | WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue/adtl 标记）/ MP3（64~320kbps 可调，可带 ID3v2.3）/ OGG / FLAC |
+| WAV 标记点 | 整曲导出 WAV 时把标记点写成 cue/adtl 并保留名称；载入 WAV 时恢复标记点，选区、裁静音和变速导出不会写入错位的时间点 |
 | 导出抖动 | WAV 16/24-bit 导出可开启 TPDF 量化抖动，减少低位量化台阶；32f 自动禁用，设置会记住 |
 | 导出声道 | 主导出可选择立体声、单声道、左声道、右声道或 Side；导出文件会自动带声道后缀，设置会记住 |
 | 导出选择 | 导出原曲或录制版；选区可单独导出为片段，不改动原音频 |
 | 导出整理 | 可选自动去掉头尾静音，也可用标签里的艺术家与标题拼文件名 |
 | 撤销与重做 | 裁剪、删除、去静音、选区剪切、选区声道处理、选区归一化、选区淡入淡出都可撤销与重做，最多退三步 |
-| MP3 标签 | 导出时写入标题、艺术家、专辑、年份、流派（ID3v2.3），载入 MP3 时自动读取已有标签 |
+| 音频标签 | 导出 WAV 写入 RIFF LIST/INFO，导出 MP3 写入 ID3v2.3；载入 WAV 或 MP3 时自动读取标题、艺术家、专辑、年份、流派 |
 | 随机示例音乐 | 10 调式 × 40 和弦 × 25 鼓点 × 6 编曲风格 |
 
 ### 其他功能
@@ -225,7 +226,18 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.62</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.63</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.63
+- 新增 WAV LIST/INFO 标签：导出 WAV 时把标题、艺术家、专辑、年份、流派写进 RIFF INFO，并带上 `ISFT` 软件标识；载入 WAV 时自动回填，WAV 和 MP3 共用同一组标签输入，OGG/FLAC 仍保持置灰
+- WAV 导出新增标记点交付：整曲导出会把标记点写成 cue/adtl，标记名称一起保留；重新载入 WAV 时自动恢复标记点，导出提示栏会显示 CUE 数量
+- 选区导出、去头尾静音导出和变速导出不会写入 cue，避免标记时间与最终音频错位；全曲导出会按当前速度换算 cue 时间
+- 32-bit float WAV 带标签和 cue 的导出路径一并回归通过，16/24-bit 的 TPDF 抖动设置保持不变
+- 载入 WAV 时也会识别文件中的 `id3 ` chunk，标签与标记点可以一起恢复
+</details>
+
+<details>
+<summary><b>STABLE 1.62</b></summary>
 
 ### STABLE 1.62
 - 新增 LUFS 计量：详情面板显示整首音频的积分响度，选区统计也会同时给出 LUFS；用的是 ITU-R BS.1770 的 K 加权和门限思路，结果和 ffmpeg 的 ebur128 对得上
@@ -550,7 +562,7 @@ BIT-AUDIO-WORKSTATION/
 - 去首尾静音：录音开头结尾那段空场会自动裁掉，阈值和最短静音时长沿用 SILENCE 面板的设置
 - 整首静音的音频不会被裁成空文件，仍然完整导出
 - 去静音发生在编码之前，所以任何格式、任何采样率都生效，选区导出同样适用
-- 用标签命名：勾选后文件名自动变成 `艺术家 - 标题`，标签来自 MP3 标签栏或载入时读到的标签
+- 用标签命名：勾选后文件名自动变成 `艺术家 - 标题`，标签来自“音频标签”栏或载入时读到的标签
 - 标题为空时自动回退到自定义文件名或原文件名，不会出现无名文件
 - 两个开关都会记住状态，下次打开还是上次的选择
 

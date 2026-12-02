@@ -1887,9 +1887,9 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <span class="sr-label">文件名</span>
           <input type="text" id="exportFilename" placeholder="自动" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:var(--pixel);font-size:12px;border-radius:4px;width:140px;">
         </div>
-        <!-- STABLE 1.36 新增：MP3 标签 -->
-        <div class="id3-row" id="id3Row">
-          <span class="sr-label">MP3 标签</span>
+        <!-- STABLE 1.63：MP3 ID3 / WAV LIST-INFO 标签 -->
+        <div class="id3-row" id="id3Row" title="MP3 写入 ID3v2.3；WAV 写入 LIST/INFO">
+          <span class="sr-label">音频标签</span>
           <input type="text" class="id3-input" id="id3Title" placeholder="标题（留空用文件名）" maxlength="120">
           <input type="text" class="id3-input" id="id3Artist" placeholder="艺术家" maxlength="80">
           <input type="text" class="id3-input" id="id3Album" placeholder="专辑" maxlength="80">
@@ -1914,7 +1914,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.62 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.63 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -2919,9 +2919,11 @@ async function loadFile(file){
   try{
     const ctx = ensureCtx();
     const ab = await file.arrayBuffer();
-    // 先把 MP3 自带标签读出来，等解码成功后回填
-    const embeddedTags = (/\.mp3$/i.test(file.name) || file.type === 'audio/mpeg')
-      ? readId3v2FromBuffer(ab) : null;
+    // 先把内嵌标签和 WAV 标记读出来，等解码成功后回填
+    const isMp3 = /\.mp3$/i.test(file.name) || file.type === 'audio/mpeg';
+    const isWav = /\.wav$/i.test(file.name) || /audio\/(x-)?wav/i.test(file.type);
+    const embeddedTags = isMp3 ? readId3v2FromBuffer(ab) : (isWav ? readWavInfoFromBuffer(ab) : null);
+    const embeddedCues = isWav ? readWavCuePointsFromBuffer(ab) : null;
     if(loadCancelled) return;
     updateProgress(95);
     clearEditHistory();
@@ -2929,6 +2931,17 @@ async function loadFile(file){
     originalChannelBuffer = null;
         resetBeatInfo();
     clearMarkers();
+    let importedCues = 0;
+    if(embeddedCues && embeddedCues.length && originalBuffer){
+      markers = embeddedCues
+        .filter(c=>Number.isFinite(c.time) && c.time >= 0 && c.time <= originalBuffer.duration + 0.01)
+        .map((c, idx)=>({time: Math.min(originalBuffer.duration, c.time), name: c.name || ('M' + (idx + 1)), customName: true}));
+      markers.sort((a, b)=>a.time - b.time);
+      importedCues = markers.length;
+      renderMarkers();
+      updateMarkerCount();
+      if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+    }
     if(loadCancelled) return;
     currentFileName = file.name.replace(/\.[^.]+$/, '');
     currentFileSize = file.size;
@@ -2946,7 +2959,10 @@ async function loadFile(file){
     await processAudio();
     drawWaveform();
     hideProgress();
-    showToast(embeddedTags ? '加载完成 · 已读取 MP3 标签' : '加载完成');
+    let loadedMsg = '加载完成';
+    if(embeddedTags) loadedMsg += ' · 已读取音频标签';
+    if(importedCues) loadedMsg += ' · 导入 ' + importedCues + ' 个标记';
+    showToast(loadedMsg);
   }catch(err){
     if(loadCancelled){ hideProgress(); return; }
     console.error(err);
@@ -3044,8 +3060,12 @@ async function loadFromUrl(url){
       let off = 0;
       for(const c of chunks){ ab.set(c, off); off += c.length; }
       if(loadCancelled) return;
-      // 先把 MP3 自带标签读出来
-      const embeddedTags = (/\.mp3(\?|$)/i.test(url.split('?')[0])) ? readId3v2FromBuffer(ab.buffer) : null;
+      // 先把内嵌标签和 WAV 标记读出来
+      const cleanUrl = url.split('?')[0];
+      const isMp3 = /\.mp3$/i.test(cleanUrl);
+      const isWav = /\.wav$/i.test(cleanUrl);
+      const embeddedTags = isMp3 ? readId3v2FromBuffer(ab.buffer) : (isWav ? readWavInfoFromBuffer(ab.buffer) : null);
+      const embeddedCues = isWav ? readWavCuePointsFromBuffer(ab.buffer) : null;
       // 解码
       startFakeProgress('解码中…', true);
       const ctx = ensureCtx();
@@ -3054,6 +3074,17 @@ async function loadFromUrl(url){
       originalChannelBuffer = null;
             resetBeatInfo();
       clearMarkers();
+      let importedCues = 0;
+      if(embeddedCues && embeddedCues.length && originalBuffer){
+        markers = embeddedCues
+          .filter(c=>Number.isFinite(c.time) && c.time >= 0 && c.time <= originalBuffer.duration + 0.01)
+          .map((c, idx)=>({time: Math.min(originalBuffer.duration, c.time), name: c.name || ('M' + (idx + 1)), customName: true}));
+        markers.sort((a, b)=>a.time - b.time);
+        importedCues = markers.length;
+        renderMarkers();
+        updateMarkerCount();
+        if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+      }
       if(loadCancelled) return;
       const name = url.split('/').pop().split('?')[0] || 'stream';
       currentFileName = name.replace(/\.[^.]+$/, '') || 'audio';
@@ -3070,7 +3101,10 @@ async function loadFromUrl(url){
       await processAudio();
       drawWaveform();
       hideProgress();
-      showToast(embeddedTags ? '加载完成 · 已读取 MP3 标签' : '加载完成');
+      let loadedMsg = '加载完成';
+      if(embeddedTags) loadedMsg += ' · 已读取音频标签';
+      if(importedCues) loadedMsg += ' · 导入 ' + importedCues + ' 个标记';
+      showToast(loadedMsg);
       return;
     }catch(err){
       if(loadCancelled || err.name === 'AbortError'){ hideProgress(); return; }
@@ -5933,6 +5967,7 @@ function updateExportHint(){
     hint += ' / NORM ' + (short[mode] || short.peak);
   }
   if(exportFormat === 'wav' && exportDither && wavBitDepth !== 32) hint += ' / DITHER';
+  if(exportFormat === 'wav' && markers && markers.length) hint += ' / CUE ' + markers.length;
   if(recMode) hint += ' / 播放即录';
   exportHint.textContent = hint;
 }
@@ -6230,6 +6265,7 @@ function clearMarkers(){
   markers = [];
   if(markerContainer !== null && typeof markerContainer !== 'undefined') markerContainer.innerHTML = '';
   updateMarkerCount();
+  updateExportHint();
   if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
 }
 function clearSelection(){
@@ -7699,6 +7735,7 @@ function addMarker(time, name, customName){
   markers.sort((a,b)=>a.time - b.time);
   renderMarkers();
   updateMarkerCount();
+  updateExportHint();
   if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
   return m;
 }
@@ -7764,7 +7801,85 @@ function writeStr(view, offset, str){
   for(let i = 0; i < str.length; i++) view.setUint8(offset+i, str.charCodeAt(i));
 }
 
-function encodeWav(buffer, bitDepth = 16, dither = false){
+/* STABLE 1.63：WAV LIST/INFO 标签、cue/adtl 标记点 */
+function buildRiffChunk(id, body){
+  const size = body.length;
+  const out = new Uint8Array(8 + size + (size & 1));
+  const view = new DataView(out.buffer);
+  writeStr(view, 0, id);
+  view.setUint32(4, size, true);
+  out.set(body, 8);
+  return out;
+}
+
+function buildWavInfoChunk(tags){
+  if(!tags) return new Uint8Array(0);
+  const parts = [];
+  const addText = (id, value)=>{
+    const text = String(value == null ? '' : value).replace(/\0/g, '').trim();
+    if(!text) return;
+    const bytes = new TextEncoder().encode(text);
+    const body = new Uint8Array(bytes.length + 1);
+    body.set(bytes);
+    parts.push(buildRiffChunk(id, body));
+  };
+  addText('INAM', tags.title);
+  addText('IART', tags.artist);
+  addText('IPRD', tags.album);
+  addText('ICRD', tags.year);
+  addText('IGNR', tags.genre);
+  addText('ISFT', 'BIT AUDIO WORKSTATION');
+  if(!parts.length) return new Uint8Array(0);
+  const total = parts.reduce((sum, p)=>sum + p.length, 4);
+  const body = new Uint8Array(total);
+  body.set(new TextEncoder().encode('INFO'), 0);
+  let off = 4;
+  parts.forEach(p=>{ body.set(p, off); off += p.length; });
+  return buildRiffChunk('LIST', body);
+}
+
+function buildWavCueChunks(cues, sampleRate, totalFrames){
+  if(!Array.isArray(cues) || !cues.length || !sampleRate || !totalFrames) return [];
+  const valid = cues
+    .map(c=>({time: Number(c && c.time), name: String((c && c.name) || '').replace(/\0/g, '').slice(0, 64)}))
+    .filter(c=>Number.isFinite(c.time) && c.time >= 0)
+    .map(c=>({time: c.time, name: c.name, frame: Math.max(0, Math.min(totalFrames - 1, Math.round(c.time * sampleRate)))}));
+  if(!valid.length) return [];
+  const cueBody = new Uint8Array(4 + valid.length * 24);
+  const cueView = new DataView(cueBody.buffer);
+  cueView.setUint32(0, valid.length, true);
+  valid.forEach((c, i)=>{
+    const o = 4 + i * 24;
+    cueView.setUint32(o, i + 1, true);
+    cueView.setUint32(o + 4, c.frame, true);
+    writeStr(cueView, o + 8, 'data');
+    cueView.setUint32(o + 12, 0, true);
+    cueView.setUint32(o + 16, 0, true);
+    cueView.setUint32(o + 20, c.frame, true);
+  });
+  const chunks = [buildRiffChunk('cue ', cueBody)];
+  const labelChunks = [];
+  valid.forEach((c, i)=>{
+    if(!c.name) return;
+    const bytes = new TextEncoder().encode(c.name);
+    const body = new Uint8Array(4 + bytes.length + 1);
+    const view = new DataView(body.buffer);
+    view.setUint32(0, i + 1, true);
+    body.set(bytes, 4);
+    labelChunks.push(buildRiffChunk('labl', body));
+  });
+  if(labelChunks.length){
+    const total = labelChunks.reduce((sum, p)=>sum + p.length, 4);
+    const body = new Uint8Array(total);
+    body.set(new TextEncoder().encode('adtl'), 0);
+    let off = 4;
+    labelChunks.forEach(p=>{ body.set(p, off); off += p.length; });
+    chunks.push(buildRiffChunk('LIST', body));
+  }
+  return chunks;
+}
+
+function encodeWav(buffer, bitDepth = 16, dither = false, options = {}){
   const numCh = buffer.numberOfChannels;
   const sr = buffer.sampleRate;
   const len = buffer.length;
@@ -7773,11 +7888,15 @@ function encodeWav(buffer, bitDepth = 16, dither = false){
   const bps = isFloat ? 32 : (bitDepth === 24 ? 24 : 16);
   const blockAlign = numCh * bps / 8;
   const dataSize = len * blockAlign;
-  const ab = new ArrayBuffer(44 + dataSize);
+  const dataPad = dataSize & 1;
+  const infoChunk = buildWavInfoChunk(options.tags || null);
+  const cueChunks = buildWavCueChunks(options.cues || [], sr, len);
+  const extraSize = infoChunk.length + cueChunks.reduce((sum, c)=>sum + c.length, 0);
+  const ab = new ArrayBuffer(44 + dataSize + dataPad + extraSize);
   const view = new DataView(ab);
 
   writeStr(view, 0, 'RIFF');
-  view.setUint32(4, 36 + dataSize, true);
+  view.setUint32(4, 36 + dataSize + dataPad + extraSize, true);
   writeStr(view, 8, 'WAVE');
   writeStr(view, 12, 'fmt ');
   view.setUint32(16, 16, true);
@@ -7803,7 +7922,7 @@ function encodeWav(buffer, bitDepth = 16, dither = false){
         f32[k++] = v > 1 ? 1 : v < -1 ? -1 : v;
       }
     }
-    new Float32Array(ab, 44).set(f32);
+    new Float32Array(ab, 44, len * numCh).set(f32);
   }else if(bps === 16){
     // Int16 批量写入，性能和取整都更稳
     const i16 = new Int16Array(len * numCh);
@@ -7816,7 +7935,7 @@ function encodeWav(buffer, bitDepth = 16, dither = false){
         i16[i * numCh + c] = q;
       }
     }
-    new Int16Array(ab, 44).set(i16);
+    new Int16Array(ab, 44, len * numCh).set(i16);
   }else{
     // 24-bit PCM 小端写入：每声道 3 字节
     const bytes = new Uint8Array(ab, 44, dataSize);
@@ -7834,6 +7953,15 @@ function encodeWav(buffer, bitDepth = 16, dither = false){
       }
     }
   }
+  let extraOff = 44 + dataSize + dataPad;
+  if(infoChunk.length){
+    new Uint8Array(ab, extraOff, infoChunk.length).set(infoChunk);
+    extraOff += infoChunk.length;
+  }
+  cueChunks.forEach(chunk=>{
+    new Uint8Array(ab, extraOff, chunk.length).set(chunk);
+    extraOff += chunk.length;
+  });
   return new Blob([ab], {type: 'audio/wav'});
 }
 
@@ -8017,6 +8145,119 @@ function readId3v2FromBuffer(buffer){
   }
 }
 
+/* STABLE 1.63：读取 WAV 的 LIST/INFO 标签与 cue/adtl 标记点 */
+function decodeRiffText(bytes){
+  let end = bytes.length;
+  for(let i = 0; i < bytes.length; i++){
+    if(bytes[i] === 0){ end = i; break; }
+  }
+  const body = bytes.subarray(0, end);
+  try{
+    return new TextDecoder('utf-8', {fatal: true}).decode(body).trim();
+  }catch(e){
+    return new TextDecoder('iso-8859-1').decode(body).trim();
+  }
+}
+
+function readWavInfoFromBuffer(buffer){
+  try{
+    const u = new Uint8Array(buffer);
+    if(u.length < 12 || u[0] !== 0x52 || u[1] !== 0x49 || u[2] !== 0x46 || u[3] !== 0x46) return null;
+    if(u[8] !== 0x57 || u[9] !== 0x41 || u[10] !== 0x56 || u[11] !== 0x45) return null;
+    const tags = {};
+    let id3Tags = null;
+    let p = 12;
+    while(p + 8 <= u.length){
+      const id = String.fromCharCode(u[p], u[p+1], u[p+2], u[p+3]);
+      const size = (u[p+4] | (u[p+5] << 8) | (u[p+6] << 16) | (u[p+7] << 24)) >>> 0;
+      const dataStart = p + 8;
+      if(dataStart + size > u.length) break;
+      if(id === 'LIST' && size >= 4){
+        const listType = String.fromCharCode(u[dataStart], u[dataStart+1], u[dataStart+2], u[dataStart+3]);
+        if(listType === 'INFO'){
+          let q = dataStart + 4;
+          const end = dataStart + size;
+          while(q + 8 <= end){
+            const sid = String.fromCharCode(u[q], u[q+1], u[q+2], u[q+3]);
+            const ssize = (u[q+4] | (u[q+5] << 8) | (u[q+6] << 16) | (u[q+7] << 24)) >>> 0;
+            const sdata = q + 8;
+            if(sdata + ssize > end) break;
+            const text = decodeRiffText(u.subarray(sdata, sdata + ssize));
+            if(sid === 'INAM') tags.title = text;
+            else if(sid === 'IART') tags.artist = text;
+            else if(sid === 'IPRD') tags.album = text;
+            else if(sid === 'ICRD') tags.year = text.slice(0, 4);
+            else if(sid === 'IGNR') tags.genre = text;
+            q += 8 + ssize + (ssize & 1);
+          }
+        }
+      }else if(id === 'id3 ' && size > 0){
+        const fromChunk = readId3v2FromBuffer(buffer.slice(dataStart, dataStart + size));
+        if(fromChunk) id3Tags = fromChunk;
+      }
+      p += 8 + size + (size & 1);
+    }
+    if(id3Tags) Object.assign(tags, id3Tags);
+    if(!tags.title && !tags.artist && !tags.album && !tags.year && !tags.genre) return null;
+    if(!/^\d{4}$/.test(tags.year || '')) tags.year = '';
+    return tags;
+  }catch(e){
+    return null;
+  }
+}
+
+function readWavCuePointsFromBuffer(buffer){
+  try{
+    const u = new Uint8Array(buffer);
+    if(u.length < 12 || u[0] !== 0x52 || u[1] !== 0x49 || u[2] !== 0x46 || u[3] !== 0x46) return null;
+    let p = 12, sampleRate = 0, cueData = null;
+    const labels = {};
+    while(p + 8 <= u.length){
+      const id = String.fromCharCode(u[p], u[p+1], u[p+2], u[p+3]);
+      const size = (u[p+4] | (u[p+5] << 8) | (u[p+6] << 16) | (u[p+7] << 24)) >>> 0;
+      const dataStart = p + 8;
+      if(dataStart + size > u.length) break;
+      if(id === 'fmt ' && size >= 16){
+        sampleRate = (u[dataStart+4] | (u[dataStart+5] << 8) | (u[dataStart+6] << 16) | (u[dataStart+7] << 24)) >>> 0;
+      }else if(id === 'cue ' && size >= 4){
+        cueData = u.subarray(dataStart, dataStart + size);
+      }else if(id === 'LIST' && size >= 4){
+        const listType = String.fromCharCode(u[dataStart], u[dataStart+1], u[dataStart+2], u[dataStart+3]);
+        if(listType === 'adtl'){
+          let q = dataStart + 4;
+          const end = dataStart + size;
+          while(q + 8 <= end){
+            const sid = String.fromCharCode(u[q], u[q+1], u[q+2], u[q+3]);
+            const ssize = (u[q+4] | (u[q+5] << 8) | (u[q+6] << 16) | (u[q+7] << 24)) >>> 0;
+            const sdata = q + 8;
+            if(sdata + ssize > end) break;
+            if(sid === 'labl' && ssize >= 5){
+              const cueId = (u[sdata] | (u[sdata+1] << 8) | (u[sdata+2] << 16) | (u[sdata+3] << 24)) >>> 0;
+              labels[cueId] = decodeRiffText(u.subarray(sdata + 4, sdata + ssize));
+            }
+            q += 8 + ssize + (ssize & 1);
+          }
+        }
+      }
+      p += 8 + size + (size & 1);
+    }
+    if(!sampleRate || !cueData || cueData.length < 4) return null;
+    const view = new DataView(cueData.buffer, cueData.byteOffset, cueData.byteLength);
+    const count = Math.min(view.getUint32(0, true), 512);
+    const cues = [];
+    for(let i = 0; i < count; i++){
+      const o = 4 + i * 24;
+      if(o + 24 > cueData.length) break;
+      const cueId = view.getUint32(o, true);
+      const frame = view.getUint32(o + 20, true) || view.getUint32(o + 4, true);
+      cues.push({time: frame / sampleRate, name: labels[cueId] || ('M' + (i + 1))});
+    }
+    return cues.length ? cues : null;
+  }catch(e){
+    return null;
+  }
+}
+
 /* 把读到的标签回填到导出面板，缺失字段一并清空，避免带上上一首歌的信息 */
 function applyEmbeddedTags(tags){
   const map = [['id3Title','title'],['id3Artist','artist'],['id3Album','album'],['id3Year','year'],['id3Genre','genre']];
@@ -8034,7 +8275,7 @@ function applyEmbeddedTags(tags){
 function updateId3Availability(){
   const row = $('id3Row');
   if(!row) return;
-  if(exportFormat === 'mp3') row.classList.remove('disabled');
+  if(exportFormat === 'mp3' || exportFormat === 'wav') row.classList.remove('disabled');
   else row.classList.add('disabled');
 }
 
@@ -8179,12 +8420,12 @@ async function encodeFlac(buffer){
 }
 
 /* ============ 统一编码 ============ */
-async function encodeAudio(buffer, format){
-  if(format === 'wav') return {blob: encodeWav(buffer, wavBitDepth, exportDither), ext: 'wav'};
+async function encodeAudio(buffer, format, options = {}){
+  if(format === 'wav') return {blob: encodeWav(buffer, wavBitDepth, exportDither, options), ext: 'wav'};
   if(format === 'mp3') return {blob: await encodeMp3(buffer), ext: 'mp3'};
   if(format === 'ogg') return await encodeOgg(buffer);
   if(format === 'flac') return {blob: await encodeFlac(buffer), ext: 'flac'};
-  return {blob: encodeWav(buffer, wavBitDepth, exportDither), ext: 'wav'};
+  return {blob: encodeWav(buffer, wavBitDepth, exportDither, options), ext: 'wav'};
 }
 
 /* ============ DJ 实时录制（播放即录，无弹窗） ============ */
@@ -8425,6 +8666,7 @@ async function doExportOriginal(range){
   let silenceTrimmed = false;
   let normalizeInfo = '';
   let channelInfo = '';
+  let wavMetaInfo = '';
   const normReport = {};
   try{
     showProgress(isPart ? '导出选区中…' : '导出中…', 0);
@@ -8483,7 +8725,22 @@ async function doExportOriginal(range){
       }
     }
     updateProgress(70);
-    const result = await encodeAudio(finalBuf, exportFormat);
+    // STABLE 1.63：WAV 导出带上标签与整曲标记点
+    let wavOptions = null;
+    if(exportFormat === 'wav'){
+      const tags = readId3Tags();
+      let cues = null;
+      if(!isPart && !silenceTrimmed && markers && markers.length){
+        const speed = Math.max(0.25, parseFloat(speedSlider.value));
+        cues = markers
+          .map(m=>({time: m.time / speed, name: m.name}))
+          .filter(c=>Number.isFinite(c.time) && c.time >= 0 && c.time <= finalBuf.duration);
+      }
+      wavOptions = {tags, cues};
+      wavMetaInfo = ' · WAV INFO';
+      if(cues && cues.length) wavMetaInfo += ' + ' + cues.length + ' 个标记';
+    }
+    const result = await encodeAudio(finalBuf, exportFormat, wavOptions || {});
     updateProgress(100);
     hideProgress();
     const url = URL.createObjectURL(result.blob);
@@ -8500,7 +8757,7 @@ async function doExportOriginal(range){
     a.download = baseName + suffix + channelModeFileSuffix(exportChannelMode) + (isPart ? '_part' : '') + '.' + result.ext;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(()=> URL.revokeObjectURL(url), 1000);
-    showToast((isPart ? '已导出选区' + partInfo + ' · ' : '已导出 ') + (result.blob.size/1024/1024).toFixed(2) + 'MB (' + result.ext.toUpperCase() + ')' + channelInfo + normalizeInfo + (silenceTrimmed ? ' · 已去静音' : ''));
+    showToast((isPart ? '已导出选区' + partInfo + ' · ' : '已导出 ') + (result.blob.size/1024/1024).toFixed(2) + 'MB (' + result.ext.toUpperCase() + ')' + channelInfo + normalizeInfo + wavMetaInfo + (silenceTrimmed ? ' · 已去静音' : ''));
   }catch(e){
     console.error(e);
     hideProgress();
