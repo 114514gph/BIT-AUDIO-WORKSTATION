@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.63"><img src="https://img.shields.io/badge/STABLE-1.63-00ff88?style=flat-square" alt="Version STABLE 1.63"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.64"><img src="https://img.shields.io/badge/STABLE-1.64-00ff88?style=flat-square" alt="Version STABLE 1.64"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -103,6 +103,7 @@ python3 -m http.server 8080
 | 削波指示 | 实时削波检测与警告 LED |
 | 标记点 | 双击添加、双击重命名、拖动调整位置、点击跳转、右键删除，播放头处也能一键打点；标记可以吸附到零交叉，切段更干净 |
 | 标记列表 | 按时间排序，支持按名称或时间搜索；点一下跳转，行内可改名、删除，或把当前标记到下一标记设为选区 |
+| 标记互操作 | 标记点可以导出为 CSV、SRT 字幕、Audacity 标签或 CUE 表；CSV、SRT、CUE 和 Audacity 标签也能重新导入，跨剪辑软件搬章节时不用重打点 |
 | 切段导出 | 按标记点把音频切成多段 WAV，一次打包成 ZIP 下载；自定义命名的标记会出现在文件名里；也可导出 CUE 表供播放器分轨 |
 | 列表原档导出 | 把播放列表里的音频逐首转成 WAV，再打包成一个 ZIP；位深跟随导出栏的 16/24-bit/32f 设置，不套用当前效果链，保留各自的采样率和声道，超过 80MB 会提示分批 |
 | 只裁首尾静音 | 只去掉开头和结尾的静音，中间停顿原样保留；裁切前会记入撤销栈，裁错了可以退回来 |
@@ -226,7 +227,17 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.63</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.64</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.64
+- 新增标记点互操作：除了原有的 CSV，标记还可以导出为 SRT 字幕和 Audacity 标签；SRT 会按当前标记到下一标记的时间段生成条目，最后一项收在音频末尾，拿到视频剪辑或字幕工具里可以直接用
+- 导入入口现在能识别 CSV、SRT、CUE 表和 Audacity 标签；导入时会统一转换成编辑器里的标记点，重复项和超出音频长度的项会被跳过，不会悄悄产生一堆重复点
+- CUE 表也支持反向导入，手里已有的分轨文件可以直接还原成标记，不用再听一遍定位
+- 标记菜单加了滚动上限，移动端点开长菜单时不会被屏幕裁掉
+</details>
+
+<details>
+<summary><b>STABLE 1.63</b></summary>
 
 ### STABLE 1.63
 - 新增 WAV LIST/INFO 标签：导出 WAV 时把标题、艺术家、专辑、年份、流派写进 RIFF INFO，并带上 `ISFT` 软件标识；载入 WAV 时自动回填，WAV 和 MP3 共用同一组标签输入，OGG/FLAC 仍保持置灰

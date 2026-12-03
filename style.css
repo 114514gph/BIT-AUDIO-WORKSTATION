@@ -681,6 +681,12 @@ input[type=range]::-moz-range-thumb{
 }
 .dropdown-item:last-child{border-bottom:none}
 .dropdown-item:hover{background:var(--panel2);color:var(--cyan)}
+#markerMenu{
+  position:fixed;left:50%!important;right:auto!important;top:50%!important;bottom:auto!important;
+  transform:translate(-50%,-50%)!important;margin:0!important;
+  width:auto;min-width:min(300px,92vw);max-width:min(92vw,340px);
+  max-height:80vh;overflow-y:auto;z-index:900;
+}
 .dropdown-item.active{color:var(--cyan);background:rgba(0,229,255,0.08)}
 .dropdown-item.active::before{content:'> ';color:var(--cyan)}
 .df-hint{color:var(--muted);font-size:14px}

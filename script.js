@@ -2980,6 +2980,189 @@ if(markerListModal) markerListModal.addEventListener('click', e=>{
   if(e.target === markerListModal) closeMarkerList();
 });
 
+
+/* STABLE 1.64：标记点与字幕 / DAW 标签互操作 */
+function markerBaseName(){
+  return sanitizeFilename((currentFileName || 'audio').replace(/\.[^.]+$/, ''));
+}
+function cleanMarkerName(value){
+  return String(value == null ? '' : value).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 24);
+}
+function srtTime(t){
+  t = Math.max(0, Number(t) || 0);
+  const total = Math.round(t * 1000);
+  const ms = total % 1000;
+  const totalSec = Math.floor(total / 1000);
+  const sec = totalSec % 60;
+  const min = Math.floor(totalSec / 60) % 60;
+  const hour = Math.floor(totalSec / 3600);
+  return String(hour).padStart(2,'0') + ':' + String(min).padStart(2,'0') + ':' + String(sec).padStart(2,'0') + ',' + String(ms).padStart(3,'0');
+}
+function markerRegionEnd(list, i, dur, forSrt){
+  const start = list[i].time;
+  let end = i + 1 < list.length ? list[i + 1].time : dur;
+  if(!Number.isFinite(end)) end = start + 0.5;
+  if(end <= start + 0.01){
+    end = forSrt ? start + 0.5 : start + 0.001;
+  }
+  if(!forSrt) end = Math.min(dur, end);
+  return end;
+}
+function exportMarkerSrt(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  if(!markers || markers.length === 0){ showToast('没有标记点可导出', true); return; }
+  const sorted = markers.slice().sort((a,b)=>a.time-b.time);
+  const dur = originalBuffer.duration;
+  let srt = '\uFEFF';
+  sorted.forEach((m, i)=>{
+    const end = markerRegionEnd(sorted, i, dur, true);
+    srt += String(i + 1) + '\n' + srtTime(m.time) + ' --> ' + srtTime(end) + '\n' + cleanMarkerName(m.name) + '\n\n';
+  });
+  const blob = new Blob([srt], {type:'application/x-subrip;charset=utf-8'});
+  const link = document.createElement('a');
+  link.download = markerBaseName() + '_markers.srt';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
+  showToast('已导出 SRT：' + sorted.length + ' 个章节');
+}
+function exportMarkerAudacity(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  if(!markers || markers.length === 0){ showToast('没有标记点可导出', true); return; }
+  const sorted = markers.slice().sort((a,b)=>a.time-b.time);
+  const dur = originalBuffer.duration;
+  let labels = '';
+  sorted.forEach((m, i)=>{
+    const end = markerRegionEnd(sorted, i, dur, false);
+    labels += Number(m.time).toFixed(6) + '\t' + Number(end).toFixed(6) + '\t' + cleanMarkerName(m.name) + '\n';
+  });
+  const blob = new Blob([labels], {type:'text/tab-separated-values;charset=utf-8'});
+  const link = document.createElement('a');
+  link.download = markerBaseName() + '_labels.txt';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
+  showToast('已导出 Audacity 标签：' + sorted.length + ' 个区间');
+}
+function parseMarkerSeconds(value){
+  const text = String(value == null ? '' : value).trim().replace(',', '.');
+  if(/^\d+(?::\d+){1,2}(?:\.\d+)?$/.test(text)){
+    const parts = text.split(':');
+    let sec = 0;
+    for(const part of parts) sec = sec * 60 + (parseFloat(part) || 0);
+    return sec;
+  }
+  const n = parseFloat(text);
+  return Number.isFinite(n) ? n : NaN;
+}
+function parseSrtMarkers(text){
+  const normalized = String(text || '').replace(/\r/g, '').replace(/^\uFEFF/, '');
+  const blocks = normalized.split(/\n{2,}/);
+  const entries = [];
+  for(const block of blocks){
+    const lines = block.split('\n');
+    const timing = lines.find(line => line.includes('-->'));
+    if(!timing) continue;
+    const m = timing.match(/(\d{1,3}):(\d{2}):(\d{2})[,.](\d{1,3})/);
+    if(!m) continue;
+    const hour = parseInt(m[1], 10);
+    const min = parseInt(m[2], 10);
+    const sec = parseInt(m[3], 10);
+    const ms = parseInt(m[4].padEnd(3, '0'), 10);
+    const start = hour * 3600 + min * 60 + sec + ms / 1000;
+    const name = lines.slice(lines.indexOf(timing) + 1)
+      .join(' ').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
+    entries.push({time: start, name: name});
+  }
+  return entries;
+}
+function parseCueMarkers(text){
+  const lines = String(text || '').replace(/\r/g, '').replace(/^\uFEFF/, '').split('\n');
+  const entries = [];
+  let inTrack = false, trackNo = 0, trackTitle = '';
+  for(const raw of lines){
+    const line = raw.trim();
+    const track = line.match(/^TRACK\s+(\d+)/i);
+    if(track){
+      inTrack = true;
+      trackNo = parseInt(track[1], 10);
+      trackTitle = '';
+      continue;
+    }
+    if(!inTrack) continue;
+    const title = line.match(/^TITLE\s+(?:"([^"]*)"|(.+))$/i);
+    if(title){
+      trackTitle = (title[1] || title[2] || '').trim();
+      continue;
+    }
+    const index = line.match(/^INDEX\s+01\s+(\d{1,3}):(\d{2}):(\d{2})$/i);
+    if(index){
+      const mm = parseInt(index[1], 10);
+      const ss = parseInt(index[2], 10);
+      const ff = parseInt(index[3], 10);
+      entries.push({time: mm * 60 + ss + ff / 75, name: trackTitle || ('Track ' + String(trackNo).padStart(2, '0'))});
+    }
+  }
+  return entries;
+}
+function parseAudacityMarkers(text){
+  const lines = String(text || '').replace(/\r/g, '').replace(/^\uFEFF/, '').split('\n');
+  const entries = [];
+  for(const line of lines){
+    if(!line.trim()) continue;
+    const parts = line.split('\t');
+    if(parts.length < 2) continue;
+    const start = parseFloat(parts[0]);
+    if(!Number.isFinite(start)) continue;
+    entries.push({time: start, name: (parts[2] || '').trim()});
+  }
+  return entries;
+}
+function parseCsvMarkers(text){
+  const lines = String(text || '').replace(/\r/g, '').replace(/^\uFEFF/, '').split('\n').filter(line => line.trim());
+  const entries = [];
+  for(let i = 0; i < lines.length; i++){
+    if(i === 0 && lines[i].toLowerCase().includes('time')) continue;
+    const parts = parseCsvLine(lines[i]);
+    const start = parseMarkerSeconds(parts[0]);
+    if(!Number.isFinite(start) || start < 0) continue;
+    entries.push({time: start, name: (parts[1] || '').trim()});
+  }
+  return entries;
+}
+function parseMarkerImport(text, filename){
+  const name = String(filename || '').toLowerCase();
+  if(name.endsWith('.srt') || String(text).includes('-->')) return parseSrtMarkers(text);
+  if(name.endsWith('.cue') || /^\s*(REM|FILE|TRACK|INDEX)\b/im.test(String(text))) return parseCueMarkers(text);
+  if(name.endsWith('.tsv') || name.endsWith('.labels') || name.endsWith('.lab') || String(text).includes('\t')) return parseAudacityMarkers(text);
+  return parseCsvMarkers(text);
+}
+function importMarkerEntries(entries){
+  if(!originalBuffer){ showToast('请先载入音频', true); return {imported:0, skipped:entries.length}; }
+  const dur = originalBuffer.duration;
+  const seen = new Set(markers.map(m => m.time.toFixed(3) + '\u0000' + m.name));
+  let imported = 0, skipped = 0;
+  for(const entry of entries){
+    let t = parseMarkerSeconds(entry.time);
+    if(!Number.isFinite(t) || t < 0 || t > dur + 0.001){ skipped++; continue; }
+    t = Math.max(0, Math.min(dur, t));
+    let name = cleanMarkerName(entry.name);
+    if(seen.has(t.toFixed(3) + '\u0000' + name)){ skipped++; continue; }
+    if(!name) name = nextMarkerName();
+    markers.push({time:t, name:name, customName: !!name && !/^M\d+$/.test(name)});
+    seen.add(t.toFixed(3) + '\u0000' + name);
+    imported++;
+  }
+  if(imported > 0){
+    markers.sort((a,b)=>a.time-b.time);
+    renderMarkers();
+    updateMarkerCount();
+    updateExportHint();
+    if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+  }
+  return {imported, skipped};
+}
+
 if(markerBtn && markerMenu){
   markerBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
@@ -3012,6 +3195,12 @@ if(markerBtn && markerMenu){
       link.click();
       setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
       showToast('已导出 ' + markers.length + ' 个标记点');
+    }
+    else if(action === 'export-srt'){
+      exportMarkerSrt();
+    }
+    else if(action === 'export-audacity'){
+      exportMarkerAudacity();
     }
     else if(action === 'import'){
       markerFileInput.click();
@@ -3064,32 +3253,26 @@ if(markerFileInput){
   markerFileInput.addEventListener('change', (e)=>{
     const file = e.target.files[0];
     if(!file) return;
+    if(!originalBuffer){ showToast('请先载入音频再导入标记点', true); markerFileInput.value = ''; return; }
     const reader = new FileReader();
     reader.onload = (ev)=>{
+      let result = null;
       try{
-        const text = ev.target.result;
-        const lines = text.split(/\r?\n/).filter(l => l.trim());
-        let imported = 0;
-        for(let i = 0; i < lines.length; i++){
-          // 跳过表头
-          if(i === 0 && lines[i].toLowerCase().includes('time')) continue;
-          const parts = parseCsvLine(lines[i]);
-          const time = parseFloat(parts[0]);
-          if(!isNaN(time) && time >= 0){
-            const rawName = parts[1] ? parts[1].trim() : '';
-            const name = rawName || nextMarkerName();
-            addMarker(time, name, !!rawName && !/^M\d+$/.test(rawName));
-            imported++;
-          }
-        }
-        updateMarkerCount();
-        showToast('已导入 ' + imported + ' 个标记点');
+        const entries = parseMarkerImport(ev.target.result, file.name);
+        result = importMarkerEntries(entries);
       }catch(err){
         showToast('导入失败：文件格式错误', true);
       }
+      markerFileInput.value = '';
+      if(!result) return;
+      if(result.imported === 0 && result.skipped === 0){
+        showToast('文件里没有识别到可用的标记点', true);
+      }else{
+        showToast('已导入 ' + result.imported + ' 个标记点' + (result.skipped ? '，跳过 ' + result.skipped + ' 个重复或无效项' : ''));
+      }
     };
+    reader.onerror = ()=>{ showToast('读取文件失败', true); markerFileInput.value = ''; };
     reader.readAsText(file);
-    markerFileInput.value = '';
   });
 }
 
