@@ -370,6 +370,7 @@ header .blink{
 .marker-row-btn:hover{border-color:var(--amber);color:var(--amber)}
 .marker-row-btn.del:hover{border-color:var(--pink);color:var(--pink)}
 .marker-row-btn.sel:hover{border-color:var(--cyan);color:var(--cyan)}
+.marker-row-btn.loop:hover{border-color:var(--green);color:var(--green)}
 .marker-list-search{
   width:100%;background:var(--bg);border:1px solid rgba(255,170,0,0.42);
   color:var(--text);font-family:var(--mono);font-size:12px;padding:7px 9px;

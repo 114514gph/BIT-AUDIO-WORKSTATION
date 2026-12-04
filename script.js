@@ -2937,6 +2937,24 @@ function renderMarkerList(){
     });
     row.appendChild(select);
 
+    const loop = document.createElement('button');
+    loop.className = 'marker-row-btn loop';
+    loop.textContent = '循环';
+    loop.title = '循环当前标记到下一标记的区间';
+    loop.addEventListener('click', e=>{
+      e.stopPropagation();
+      if(!originalBuffer){ showToast('请先载入音频', true); return; }
+      const start = m.time;
+      const end = fullIndex + 1 < sorted.length ? sorted[fullIndex+1].time : originalBuffer.duration;
+      if(end - start < 0.02){ showToast('这个标记后面没有足够长的区间', true); return; }
+      selStart = Math.min(start, end);
+      selEnd = Math.max(start, end);
+      updateSelectionUI();
+      closeMarkerList();
+      loopSelection();
+    });
+    row.appendChild(loop);
+
     const rename = document.createElement('button');
     rename.className = 'marker-row-btn';
     rename.textContent = '改名';
@@ -3163,6 +3181,77 @@ function importMarkerEntries(entries){
   return {imported, skipped};
 }
 
+/* STABLE 1.65：标记批量整理 */
+function generateIntervalMarkers(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  if(!markers) markers = [];
+  const raw = prompt('每隔多少秒生成一个标记？\n（至少 0.5 秒，第一个从 0:00 开始）', '60');
+  if(raw === null) return;
+  const gap = parseFloat(String(raw).trim().replace(',', '.'));
+  if(!Number.isFinite(gap) || gap < 0.5){
+    showToast('间隔至少 0.5 秒', true);
+    return;
+  }
+  const dur = originalBuffer.duration;
+  const estimated = Math.floor(dur / gap) + 1;
+  if(estimated > 600){
+    showToast('间隔太密，会生成超过 600 个标记，请输入更大的间隔', true);
+    return;
+  }
+  let added = 0, skipped = 0, seq = 1;
+  for(let i = 0; i < estimated; i++){
+    const t = i * gap;
+    if(t > dur - 0.01) break;
+    if(markers.some(m => Math.abs(m.time - t) < 0.02)){ skipped++; continue; }
+    markers.push({time: t, name: '段落 ' + String(seq).padStart(2, '0'), customName: false});
+    added++;
+    seq++;
+  }
+  if(added === 0){
+    showToast('没有新增标记：间隔内已有标记点', true);
+    return;
+  }
+  markers.sort((a,b)=>a.time-b.time);
+  renderMarkers();
+  updateMarkerCount();
+  updateExportHint();
+  if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+  showToast('已生成 ' + added + ' 个间隔标记' + (skipped ? '，跳过 ' + skipped + ' 个已有位置' : ''));
+}
+
+function offsetAllMarkers(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  if(!markers || markers.length === 0){ showToast('还没有标记点', true); return; }
+  const raw = prompt('整体偏移秒数（负值向前，正值向后）', '0');
+  if(raw === null) return;
+  const delta = parseFloat(String(raw).trim().replace(',', '.'));
+  if(!Number.isFinite(delta) || Math.abs(delta) < 0.001){
+    showToast('请输入不为 0 的偏移秒数', true);
+    return;
+  }
+  const dur = originalBuffer.duration;
+  const next = [];
+  let moved = 0, dropped = 0;
+  for(const m of markers){
+    const t = m.time + delta;
+    if(t < -0.001 || t > dur + 0.001){ dropped++; continue; }
+    m.time = Math.max(0, Math.min(dur, t));
+    next.push(m);
+    moved++;
+  }
+  if(moved === 0){
+    showToast('所有标记都会移出音频范围', true);
+    return;
+  }
+  markers = next;
+  markers.sort((a,b)=>a.time-b.time);
+  renderMarkers();
+  updateMarkerCount();
+  updateExportHint();
+  if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+  showToast('已偏移 ' + moved + ' 个标记' + (dropped ? '，移除 ' + dropped + ' 个超出范围的标记' : '') + '：' + (delta > 0 ? '+' : '') + delta.toFixed(3) + 's');
+}
+
 if(markerBtn && markerMenu){
   markerBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
@@ -3204,6 +3293,12 @@ if(markerBtn && markerMenu){
     }
     else if(action === 'import'){
       markerFileInput.click();
+    }
+    else if(action === 'interval'){
+      generateIntervalMarkers();
+    }
+    else if(action === 'offset'){
+      offsetAllMarkers();
     }
     else if(action === 'splitzip'){
       exportSegmentsByMarkers();

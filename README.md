@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.64"><img src="https://img.shields.io/badge/STABLE-1.64-00ff88?style=flat-square" alt="Version STABLE 1.64"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.65"><img src="https://img.shields.io/badge/STABLE-1.65-00ff88?style=flat-square" alt="Version STABLE 1.65"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -102,7 +102,8 @@ python3 -m http.server 8080
 | 音量归一化 | 导出时可选择峰值 -0.1dB、RMS -18/-20/-23dB 或 LUFS -14/-16/-23；所有模式都会限制最终峰值，避免归一化后削波 |
 | 削波指示 | 实时削波检测与警告 LED |
 | 标记点 | 双击添加、双击重命名、拖动调整位置、点击跳转、右键删除，播放头处也能一键打点；标记可以吸附到零交叉，切段更干净 |
-| 标记列表 | 按时间排序，支持按名称或时间搜索；点一下跳转，行内可改名、删除，或把当前标记到下一标记设为选区 |
+| 标记列表 | 按时间排序，支持按名称或时间搜索；点一下跳转，行内可改名、删除，或把当前标记到下一标记设为选区；新增循环按钮，直接把这段标记区间设为 AB 循环并开始播放 |
+| 标记批量整理 | 标记可以整体前后偏移，适合修正导入字幕或标签的常量时间误差；也能按固定间隔批量生成段落标记，长录音快速打章节点时不用一个个手点 |
 | 标记互操作 | 标记点可以导出为 CSV、SRT 字幕、Audacity 标签或 CUE 表；CSV、SRT、CUE 和 Audacity 标签也能重新导入，跨剪辑软件搬章节时不用重打点 |
 | 切段导出 | 按标记点把音频切成多段 WAV，一次打包成 ZIP 下载；自定义命名的标记会出现在文件名里；也可导出 CUE 表供播放器分轨 |
 | 列表原档导出 | 把播放列表里的音频逐首转成 WAV，再打包成一个 ZIP；位深跟随导出栏的 16/24-bit/32f 设置，不套用当前效果链，保留各自的采样率和声道，超过 80MB 会提示分批 |
@@ -227,7 +228,18 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.64</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.65</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.65
+- 新增标记整体偏移：输入正负秒数，所有标记一起前移或后移，适合修正导入 SRT、CUE 或 Audacity 标签时碰到的固定时间误差；移出音频范围的标记会被移除，并给出数量提示
+- 新增按间隔生成标记：输入间隔秒数后从 0:00 开始批量打点，长录音做章节或分段检查时不用再一个个手点；已有标记的位置会自动跳过，间隔太密时会先提示，避免一次生成过多标记
+- 标记列表新增循环按钮：直接把当前标记到下一标记的区间设为 AB 循环并开始播放，检查某一段落时不用先手动拉选区
+- 间隔生成和整体偏移都会刷新标记数、导出提示栏和标记列表；移动端的标记菜单与列表仍保持可滚动，不会被屏幕裁掉
+
+</details>
+
+<details>
+<summary><b>STABLE 1.64</b></summary>
 
 ### STABLE 1.64
 - 新增标记点互操作：除了原有的 CSV，标记还可以导出为 SRT 字幕和 Audacity 标签；SRT 会按当前标记到下一标记的时间段生成条目，最后一项收在音频末尾，拿到视频剪辑或字幕工具里可以直接用
