@@ -594,6 +594,7 @@ const playlistItems = $('playlistItems');
 const playlistCount = $('playlistCount');
 const playlistTotal = $('playlistTotal');
 const playlistZipBtn = $('playlistZipBtn');
+const playlistMergeBtn = $('playlistMergeBtn');
 const bitSlider = $('bitSlider');
 const downSlider = $('downSlider');
 const noiseSlider = $('noiseSlider');
@@ -1195,6 +1196,59 @@ async function exportPlaylistWavZip(){
 }
 
 if(playlistZipBtn) playlistZipBtn.addEventListener('click', exportPlaylistWavZip);
+
+async function mergePlaylistToWav(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  const input = prompt('曲目之间的间隔秒数（0~10）', '0');
+  if(input === null) return;
+  const gap = parseFloat(input);
+  if(!isFinite(gap) || gap < 0 || gap > 10){
+    showToast('间隔需要在 0~10 秒之间', true);
+    return;
+  }
+  const sr = ensureCtx().sampleRate;
+  const totalDur = playlist.reduce((sum, p) => sum + p.buffer.duration, 0) + gap * (playlist.length - 1);
+  const wavBytes = Math.ceil(totalDur * sr) * 2 * (wavBitDepth === 32 ? 4 : wavBitDepth === 24 ? 3 : 2);
+  const maxBytes = 80 * 1024 * 1024;
+  if(wavBytes > maxBytes){
+    showToast('合并结果约 ' + (wavBytes / 1024 / 1024).toFixed(0) + 'MB，超过 80MB 上限，请缩短列表或减少间隔', true);
+    return;
+  }
+  showProgress('合并播放列表…', 0);
+  try{
+    const offline = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.max(1, Math.ceil(totalDur * sr)), sr);
+    let offset = 0;
+    for(let i = 0; i < playlist.length; i++){
+      const item = playlist[i];
+      const source = offline.createBufferSource();
+      source.buffer = item.buffer;
+      source.connect(offline.destination);
+      source.start(Math.max(0, offset));
+      offset += item.buffer.duration + gap;
+      updateProgress((i / playlist.length) * 30);
+      if(i % 4 === 3) await new Promise(r => setTimeout(r, 0));
+    }
+    const rendered = await offline.startRendering();
+    updateProgress(70);
+    const blob = encodeWav(rendered, wavBitDepth, exportDither);
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'BIT-AUDIO-MIX_' + stamp + '.wav';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    updateProgress(100);
+    hideProgress();
+    showToast('已合并 ' + playlist.length + ' 首，时长 ' + fmtTime(rendered.duration));
+  }catch(e){
+    console.error('playlist merge error:', e);
+    hideProgress();
+    showToast('合并失败: ' + (e.message || '未知错误'), true);
+  }
+}
+
+if(playlistMergeBtn) playlistMergeBtn.addEventListener('click', mergePlaylistToWav);
 
 function switchPlaylistItem(idx){
   if(idx < 0 || idx >= playlist.length) return;
@@ -2297,6 +2351,86 @@ function removeSilence(buffer, regions){
   return newBuf;
 }
 
+// STABLE 1.66：静音分段导出
+function getNonSilentSegments(buffer, regions){
+  const sr = buffer.sampleRate;
+  const minSamples = Math.max(1, Math.floor(sr * 0.05));
+  const keep = [];
+  let lastEnd = 0;
+  for(const r of regions){
+    const start = Math.max(0, Math.min(buffer.length, Math.floor(r.start * sr)));
+    const end = Math.max(0, Math.min(buffer.length, Math.floor(r.end * sr)));
+    if(start > lastEnd) keep.push({start: lastEnd, end: start});
+    lastEnd = Math.max(lastEnd, end);
+  }
+  if(lastEnd < buffer.length) keep.push({start: lastEnd, end: buffer.length});
+  return keep.filter(r => r.end - r.start >= minSamples);
+}
+
+function segmentName(startSec, idx){
+  const m = Math.floor(startSec / 60);
+  const s = Math.floor(startSec % 60);
+  return 'segment_' + String(idx).padStart(2, '0') + '_' + m + 'm' + String(s).padStart(2, '0') + 's.wav';
+}
+
+async function exportSilenceSegmentsByZip(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  if(originalBuffer.duration > 1800){ showToast('音频太长，分段导出容易吃满内存，建议先裁剪到 30 分钟内', true); return; }
+  try{
+    const result = detectSilence(originalBuffer,
+      parseInt(silenceThreshold.value),
+      parseInt(silenceMinDur.value));
+    silenceRegions = result.regions;
+    silenceStats = result;
+    drawWaveform();
+    if(result.regions.length === 0){
+      showToast('未检测到静音，无法分段', true);
+      return;
+    }
+    const segments = getNonSilentSegments(originalBuffer, result.regions);
+    if(segments.length === 0){
+      showToast('没有可导出的非静音片段', true);
+      return;
+    }
+    if(segments.length > 200){
+      showToast('非静音片段超过 200 段，建议提高静音阈值或延长最小时长', true);
+      return;
+    }
+    const bytesPerSample = originalBuffer.numberOfChannels * (wavBitDepth === 32 ? 4 : wavBitDepth === 24 ? 3 : 2);
+    const estimatedBytes = segments.reduce((sum, r) => sum + (r.end - r.start) * bytesPerSample, 0);
+    if(estimatedBytes > 80 * 1024 * 1024){
+      showToast('分段原档约 ' + (estimatedBytes / 1024 / 1024).toFixed(0) + 'MB，超过 80MB 上限，请先裁剪音频', true);
+      return;
+    }
+    startFakeProgress('按静音分段导出…', false);
+    const files = [];
+    for(let i = 0; i < segments.length; i++){
+      const r = segments[i];
+      const part = sliceBuffer(originalBuffer, r.start / originalBuffer.sampleRate, r.end / originalBuffer.sampleRate);
+      const blob = encodeWav(part, wavBitDepth, exportDither);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      files.push({name: segmentName(r.start / originalBuffer.sampleRate, i + 1), data: bytes});
+      updateProgress((i + 1) / segments.length * 100);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    const zipBlob = buildStoreZip(files);
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const base = (currentFileName || 'audio').replace(/\.[^.]+$/, '');
+    const link = document.createElement('a');
+    link.href = URL.createObjectURL(zipBlob);
+    link.download = sanitizeFilename(base) + '_segments_' + stamp + '.zip';
+    document.body.appendChild(link); link.click(); document.body.removeChild(link);
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    hideProgress();
+    showToast('已按静音切成 ' + files.length + ' 段，打包为 ZIP');
+  }catch(e){
+    console.error('silence split zip error:', e);
+    hideProgress();
+    showToast('分段导出失败：' + (e.message || '内存不足'), true);
+  }
+}
+
 function trimEdgeSilence(buffer, thresholdDb, minDurationMs){
   const stats = detectSilence(buffer, thresholdDb, minDurationMs);
   let trimStart = 0;
@@ -2451,6 +2585,8 @@ document.querySelectorAll('.dropdown-item[data-silence]').forEach(item=>{
           showToast('去除静音失败', true);
         }
       }, 100);
+    }else if(action === 'splitzip'){
+      exportSilenceSegmentsByZip();
     }else if(action === 'clear'){
       silenceRegions = [];
       silenceStats = null;

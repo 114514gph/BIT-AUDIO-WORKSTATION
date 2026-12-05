@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.65"><img src="https://img.shields.io/badge/STABLE-1.65-00ff88?style=flat-square" alt="Version STABLE 1.65"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.66"><img src="https://img.shields.io/badge/STABLE-1.66-00ff88?style=flat-square" alt="Version STABLE 1.66"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -107,6 +107,8 @@ python3 -m http.server 8080
 | 标记互操作 | 标记点可以导出为 CSV、SRT 字幕、Audacity 标签或 CUE 表；CSV、SRT、CUE 和 Audacity 标签也能重新导入，跨剪辑软件搬章节时不用重打点 |
 | 切段导出 | 按标记点把音频切成多段 WAV，一次打包成 ZIP 下载；自定义命名的标记会出现在文件名里；也可导出 CUE 表供播放器分轨 |
 | 列表原档导出 | 把播放列表里的音频逐首转成 WAV，再打包成一个 ZIP；位深跟随导出栏的 16/24-bit/32f 设置，不套用当前效果链，保留各自的采样率和声道，超过 80MB 会提示分批 |
+| 静音分段导出 | 先按当前阈值检测静音，再把每个非静音片段单独编码为 WAV 并打包成 ZIP；片段时间写进文件名，最多 200 段、80MB，长录音可以快速拆成可用的段落 |
+| 播放列表合并 | 按当前顺序把播放列表合成一首 WAV，可设 0~10 秒曲目间隔；渲染时按播放列表顺序拼接并自动对齐采样率，结果受 80MB 上限保护 |
 | 只裁首尾静音 | 只去掉开头和结尾的静音，中间停顿原样保留；裁切前会记入撤销栈，裁错了可以退回来 |
 | 插入静音 | 在播放头位置插入指定时长的静音段，可撤销 |
 | 追加音频 | 把另一段音频接到末尾，自动对齐采样率与声道 |
@@ -228,7 +230,17 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.65</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.66</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.66
+- 新增按静音分段导出：先按当前阈值检测静音，再把每个非静音片段单独编码为 WAV 并打包成 ZIP；适合采访、现场录音和多段练习，回来不用再手动一段段裁
+- 分段文件用起始时间命名，超过 200 段或 80MB 会提前提示，避免一次生成过多文件或吃满内存；检测结果会同步画在波形上
+- 播放列表新增合并为单曲：按当前排序拼成一首 WAV，可设 0~10 秒曲目间隔；不同采样率的曲目会自动对齐，合并结果受 80MB 上限保护
+
+</details>
+
+<details>
+<summary><b>STABLE 1.65</b></summary>
 
 ### STABLE 1.65
 - 新增标记整体偏移：输入正负秒数，所有标记一起前移或后移，适合修正导入 SRT、CUE 或 Audacity 标签时碰到的固定时间误差；移出音频范围的标记会被移除，并给出数量提示

@@ -5,12 +5,15 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BIT AUDIO WORKSTATION · 音频处理工作站</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2300ff88'/><text x='8' y='12' font-size='10' text-anchor='middle' fill='%23000' font-family='monospace'>8</text></svg>">
-<link rel="stylesheet" href="style.css">
+
 <!-- 内置 MP3/FLAC 编码库 -->
-<script src="script.js" defer></script>
+
 <!-- STABLE 1.5 新增：Dither 抖动（替换快捷键功能）；STABLE 1.2 新增：声像调节（PAN）；STABLE 1.1 修复：内联 libflac .mem -->
 
 
+<link rel="stylesheet" href="style.css">
+<!-- 内置 MP3/FLAC 编码库 -->
+<script src="script.js" defer></script>
 </head>
 <body>
 <div class="app">
@@ -69,7 +72,10 @@
         </div>
         <div class="playlist-subbar">
           <span class="playlist-total" id="playlistTotal">--</span>
-          <button class="pl-ctrl-btn" id="playlistZipBtn" title="批量导出播放列表原音频为 WAV，打包成 ZIP">WAV ZIP</button>
+          <div class="playlist-actions">
+            <button class="pl-ctrl-btn" id="playlistZipBtn" title="批量导出播放列表原音频为 WAV，打包成 ZIP">WAV ZIP</button>
+            <button class="pl-ctrl-btn" id="playlistMergeBtn" title="按当前顺序合并为一首 WAV">MERGE</button>
+          </div>
         </div>
         <div class="playlist-items" id="playlistItems"></div>
       </div>
@@ -89,6 +95,7 @@
           <div class="dropdown-item" data-silence="detect">检测静音</div>
           <div class="dropdown-item" data-silence="trimedges">只裁首尾静音</div>
           <div class="dropdown-item" data-silence="remove">去除静音</div>
+          <div class="dropdown-item" data-silence="splitzip">按静音分段导出 (WAV ZIP)</div>
           <div class="dropdown-item" data-silence="clear">清除标记</div>
           <div class="dropdown-divider"></div>
           <div class="silence-threshold-row">
@@ -631,7 +638,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.65 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.66 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
