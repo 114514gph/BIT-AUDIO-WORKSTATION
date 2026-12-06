@@ -1368,6 +1368,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <span class="playlist-total" id="playlistTotal">--</span>
           <div class="playlist-actions">
             <button class="pl-ctrl-btn" id="playlistZipBtn" title="批量导出播放列表原音频为 WAV，打包成 ZIP">WAV ZIP</button>
+            <button class="pl-ctrl-btn" id="playlistFxZipBtn" title="按当前效果链逐首渲染，打包成 WAV ZIP">FX ZIP</button>
             <button class="pl-ctrl-btn" id="playlistMergeBtn" title="按当前顺序合并为一首 WAV">MERGE</button>
           </div>
         </div>
@@ -1390,6 +1391,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <div class="dropdown-item" data-silence="trimedges">只裁首尾静音</div>
           <div class="dropdown-item" data-silence="remove">去除静音</div>
           <div class="dropdown-item" data-silence="splitzip">按静音分段导出 (WAV ZIP)</div>
+          <div class="dropdown-item" data-silence="markers">按静音段生成标记 (SEG)</div>
           <div class="dropdown-item" data-silence="clear">清除标记</div>
           <div class="dropdown-divider"></div>
           <div class="silence-threshold-row">
@@ -1932,7 +1934,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.66 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.67 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -2205,6 +2207,7 @@ const playlistItems = $('playlistItems');
 const playlistCount = $('playlistCount');
 const playlistTotal = $('playlistTotal');
 const playlistZipBtn = $('playlistZipBtn');
+const playlistFxZipBtn = $('playlistFxZipBtn');
 const playlistMergeBtn = $('playlistMergeBtn');
 const bitSlider = $('bitSlider');
 const downSlider = $('downSlider');
@@ -2807,6 +2810,123 @@ async function exportPlaylistWavZip(){
 }
 
 if(playlistZipBtn) playlistZipBtn.addEventListener('click', exportPlaylistWavZip);
+
+/* STABLE 1.67：播放列表效果链批量导出 */
+async function processBufferWithSettings(buffer, onProgress){
+  const bits = Math.round(parseFloat(bitSlider.value));
+  const down = parseInt(downSlider.value, 10);
+  const noisePct = parseInt(noiseSlider.value, 10);
+  const threshold = noisePct / 100 * 0.05;
+  const ch = buffer.numberOfChannels;
+  const len = buffer.length;
+  const sr = buffer.sampleRate;
+  const CHUNK = 262144;
+  const ctx = ensureCtx();
+  const gated = ctx.createBuffer(ch, len, sr);
+  for(let c = 0; c < ch; c++){
+    const src = buffer.getChannelData(c);
+    const dst = gated.getChannelData(c);
+    for(let start = 0; start < len; start += CHUNK){
+      const end = Math.min(start + CHUNK, len);
+      applyNoiseGate(src.subarray(start, end), dst.subarray(start, end), end - start, threshold);
+      if(len > CHUNK * 2) await new Promise(r => setTimeout(r, 0));
+    }
+    if(onProgress) onProgress((c + 0.6) / ch * 0.45);
+  }
+  const out = ctx.createBuffer(ch, len, sr);
+  const step = bits > 1 ? 1 / Math.pow(2, bits - 1) : 0;
+  for(let c = 0; c < ch; c++){
+    const input = gated.getChannelData(c);
+    const output = out.getChannelData(c);
+    let hold = 0;
+    let counter = 0;
+    for(let start = 0; start < len; start += CHUNK){
+      const end = Math.min(start + CHUNK, len);
+      for(let i = start; i < end; i++){
+        if(counter % down === 0){
+          const s = input[i];
+          if(bits === 1){
+            hold = s >= 0 ? 0.8 : -0.8;
+          }else{
+            hold = Math.round(s / step) * step;
+            if(hold > 1) hold = 1;
+            else if(hold < -1) hold = -1;
+          }
+        }
+        output[i] = hold;
+        counter++;
+      }
+      if(len > CHUNK * 2) await new Promise(r => setTimeout(r, 0));
+    }
+    if(onProgress) onProgress(0.45 + (c + 1) / ch * 0.55);
+  }
+  return out;
+}
+
+async function exportPlaylistFxZip(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  const speed = Math.max(0.25, parseFloat(speedSlider.value));
+  const sr = exportSampleRate || ensureCtx().sampleRate;
+  const bytesPerSample = (wavBitDepth === 32 ? 4 : wavBitDepth === 24 ? 3 : 2);
+  const outCh = exportChannelMode === 'stereo' ? 2 : 1;
+  const estimatedBytes = playlist.reduce((sum, p) => {
+    const frames = Math.ceil((p.buffer.duration / speed) * sr);
+    return sum + 44 + frames * outCh * bytesPerSample;
+  }, 0);
+  const maxBytes = 80 * 1024 * 1024;
+  if(estimatedBytes > maxBytes){
+    showToast('效果链导出约 ' + (estimatedBytes / 1024 / 1024).toFixed(0) + 'MB，超过 80MB 上限，请缩短列表或降低导出采样率', true);
+    return;
+  }
+  showProgress('按效果链渲染播放列表…', 0);
+  try{
+    const files = [];
+    let totalBytes = 0;
+    const total = playlist.length;
+    for(let i = 0; i < total; i++){
+      const item = playlist[i];
+      const base = (item.name || 'track').replace(/\.[^.]+$/, '');
+      let src = item.buffer;
+      if(!bypassToggle.checked){
+        src = await processBufferWithSettings(item.buffer, frac => {
+          updateProgress(((i + frac * 0.35) / total) * 100);
+        });
+      }
+      updateProgress(((i + 0.4) / total) * 100);
+      let finalBuf = await renderFullFX(src, exportSampleRate);
+      finalBuf = applyExportChannelMode(finalBuf, exportChannelMode);
+      if(normalizeToggleEl && normalizeToggleEl.checked){
+        finalBuf = normalizeBuffer(finalBuf, normalizeModeSelect ? normalizeModeSelect.value : 'peak');
+      }
+      updateProgress(((i + 0.85) / total) * 100);
+      const blob = encodeWav(finalBuf, wavBitDepth, exportDither);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      totalBytes += bytes.length;
+      if(totalBytes > maxBytes) throw new Error('生成结果超过 80MB，请分批导出');
+      const idx = String(i + 1).padStart(2, '0');
+      files.push({name: idx + '_' + sanitizeFilename(base) + '_FX' + channelModeFileSuffix(exportChannelMode) + '.wav', data: bytes});
+      updateProgress(((i + 1) / total) * 100);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    const zipBlob = buildStoreZip(files);
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = 'BIT-AUDIO-PLAYLIST_FX_' + stamp + '.zip';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    updateProgress(100);
+    hideProgress();
+    showToast('已按当前效果链导出 ' + files.length + ' 首，' + (zipBlob.size / 1024 / 1024).toFixed(1) + 'MB');
+  }catch(e){
+    console.error('playlist fx zip error:', e);
+    hideProgress();
+    showToast('效果链导出失败: ' + (e.message || '未知错误'), true);
+  }
+}
+
+if(playlistFxZipBtn) playlistFxZipBtn.addEventListener('click', exportPlaylistFxZip);
 
 async function mergePlaylistToWav(){
   if(playlist.length === 0){ showToast('播放列表为空', true); return; }
@@ -4042,6 +4162,59 @@ async function exportSilenceSegmentsByZip(){
   }
 }
 
+/* STABLE 1.67：把静音切出来的非静音段变成可编辑的章节标记 */
+function createSilenceSegmentMarkers(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  if(originalBuffer.duration > 1800){ showToast('音频太长，建议先裁剪到 30 分钟内再生成段落标记', true); return; }
+  const result = detectSilence(originalBuffer,
+    parseInt(silenceThreshold.value),
+    parseInt(silenceMinDur.value));
+  silenceRegions = result.regions;
+  silenceStats = result;
+  drawWaveform();
+  if(result.regions.length === 0){
+    showToast('未检测到静音，无法生成段落标记', true);
+    return;
+  }
+  const segments = getNonSilentSegments(originalBuffer, result.regions);
+  if(segments.length === 0){
+    showToast('没有可标记的非静音片段', true);
+    return;
+  }
+  if(segments.length > 200){
+    showToast('非静音片段超过 200 段，建议提高静音阈值或延长最小时长', true);
+    return;
+  }
+  const usedNames = new Set(markers.map(m => String(m.name || '')));
+  let added = 0, skipped = 0;
+  for(const seg of segments){
+    const t = seg.start / originalBuffer.sampleRate;
+    if(markers.some(m => Math.abs(m.time - t) < 0.02)){
+      skipped++;
+      continue;
+    }
+    let n = added + 1;
+    let name = 'SEG ' + String(n).padStart(2, '0');
+    while(usedNames.has(name)){
+      n++;
+      name = 'SEG ' + String(n).padStart(2, '0');
+    }
+    usedNames.add(name);
+    markers.push({time: t, name: name, customName: true});
+    added++;
+  }
+  if(added === 0){
+    showToast('没有新增标记：这些段落起点附近已经存在标记', true);
+    return;
+  }
+  markers.sort((a, b) => a.time - b.time);
+  renderMarkers();
+  updateMarkerCount();
+  updateExportHint();
+  if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+  showToast('已生成 ' + added + ' 个段落标记' + (skipped ? '，跳过 ' + skipped + ' 个重复点' : ''));
+}
+
 function trimEdgeSilence(buffer, thresholdDb, minDurationMs){
   const stats = detectSilence(buffer, thresholdDb, minDurationMs);
   let trimStart = 0;
@@ -4198,6 +4371,8 @@ document.querySelectorAll('.dropdown-item[data-silence]').forEach(item=>{
       }, 100);
     }else if(action === 'splitzip'){
       exportSilenceSegmentsByZip();
+    }else if(action === 'markers'){
+      createSilenceSegmentMarkers();
     }else if(action === 'clear'){
       silenceRegions = [];
       silenceStats = null;

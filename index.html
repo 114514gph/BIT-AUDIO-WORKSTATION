@@ -12,7 +12,6 @@
 
 
 <link rel="stylesheet" href="style.css">
-<!-- 内置 MP3/FLAC 编码库 -->
 <script src="script.js" defer></script>
 </head>
 <body>
@@ -74,6 +73,7 @@
           <span class="playlist-total" id="playlistTotal">--</span>
           <div class="playlist-actions">
             <button class="pl-ctrl-btn" id="playlistZipBtn" title="批量导出播放列表原音频为 WAV，打包成 ZIP">WAV ZIP</button>
+            <button class="pl-ctrl-btn" id="playlistFxZipBtn" title="按当前效果链逐首渲染，打包成 WAV ZIP">FX ZIP</button>
             <button class="pl-ctrl-btn" id="playlistMergeBtn" title="按当前顺序合并为一首 WAV">MERGE</button>
           </div>
         </div>
@@ -96,6 +96,7 @@
           <div class="dropdown-item" data-silence="trimedges">只裁首尾静音</div>
           <div class="dropdown-item" data-silence="remove">去除静音</div>
           <div class="dropdown-item" data-silence="splitzip">按静音分段导出 (WAV ZIP)</div>
+          <div class="dropdown-item" data-silence="markers">按静音段生成标记 (SEG)</div>
           <div class="dropdown-item" data-silence="clear">清除标记</div>
           <div class="dropdown-divider"></div>
           <div class="silence-threshold-row">
@@ -638,7 +639,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.66 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.67 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

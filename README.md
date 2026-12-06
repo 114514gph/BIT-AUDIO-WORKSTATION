@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.66"><img src="https://img.shields.io/badge/STABLE-1.66-00ff88?style=flat-square" alt="Version STABLE 1.66"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.67"><img src="https://img.shields.io/badge/STABLE-1.67-00ff88?style=flat-square" alt="Version STABLE 1.67"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -128,6 +128,8 @@ python3 -m http.server 8080
 | 波形缩放 | 1x~8x，滚轮缩放 + Shift 拖拽平移；FIT 一键缩放到当前选区 |
 | 播放跟随 | 放大波形播放时视口自动跟着播放头走，到边缘自动翻屏；手动拖动视图后暂停跟随，重新播放时恢复 |
 | 播放列表 | 多文件队列，支持一次拖入或选择多个音频批量导入；每个条目可上移/下移排序，正在播放的曲目会跟着位置走；头部显示列表总时长，上一曲/下一曲与自动连播保持原样 |
+| 列表效果链导出 | 把播放列表里的每首音频按当前效果链重新渲染，再打包成 WAV ZIP；bitcrush、降噪、EQ、压缩、混响、延迟、宽度、声像和速度都会带入，默认套用导出归一化与声道设置，适合批量交付处理后的成品 |
+| 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
 ### 录制与导出
 
@@ -230,7 +232,18 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.66</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.67</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.67
+- 播放列表新增 FX ZIP：把队列里的每首音频按当前效果链重新渲染，再打包成 WAV ZIP；bitcrush、降噪、EQ、压缩、混响、延迟、宽度、声像和速度都会带入，批量交付处理后的成品时不用逐首导出
+- FX ZIP 会跟随导出栏的归一化目标、WAV 位深、采样率和声道模式，文件名带 `_FX` 与声道后缀；结果超过 80MB 会提前提示，避免一次生成过大压缩包
+- SILENCE 菜单新增按静音段生成标记：检测后把每个非静音段落的起点写成 SEG 01、SEG 02，已有的近似位置会自动跳过；标记沿用现有列表、切段和 CUE/SRT 导出，长录音切章节更直接
+- 移动端播放列表按钮继续自动换行，FX ZIP 在窄屏下不会挤出视口；静音菜单新增条目后仍保持自身滚动
+
+</details>
+
+<details>
+<summary><b>STABLE 1.66</b></summary>
 
 ### STABLE 1.66
 - 新增按静音分段导出：先按当前阈值检测静音，再把每个非静音片段单独编码为 WAV 并打包成 ZIP；适合采访、现场录音和多段练习，回来不用再手动一段段裁
