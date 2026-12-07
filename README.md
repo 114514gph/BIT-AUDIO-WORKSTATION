@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.67"><img src="https://img.shields.io/badge/STABLE-1.67-00ff88?style=flat-square" alt="Version STABLE 1.67"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.68"><img src="https://img.shields.io/badge/STABLE-1.68-00ff88?style=flat-square" alt="Version STABLE 1.68"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -129,6 +129,8 @@ python3 -m http.server 8080
 | 播放跟随 | 放大波形播放时视口自动跟着播放头走，到边缘自动翻屏；手动拖动视图后暂停跟随，重新播放时恢复 |
 | 播放列表 | 多文件队列，支持一次拖入或选择多个音频批量导入；每个条目可上移/下移排序，正在播放的曲目会跟着位置走；头部显示列表总时长，上一曲/下一曲与自动连播保持原样 |
 | 列表效果链导出 | 把播放列表里的每首音频按当前效果链重新渲染，再打包成 WAV ZIP；bitcrush、降噪、EQ、压缩、混响、延迟、宽度、声像和速度都会带入，默认套用导出归一化与声道设置，适合批量交付处理后的成品 |
+| 列表响度匹配 | MATCH 把播放列表各轨按导出栏的 LUFS 目标计算增益补偿（未选 LUFS 时按 -16 LUFS），安静曲目补、响曲目降；每条右侧显示 ±dB，点击可归零；播放、FX ZIP、MERGE 与 XFADE 都会带上补偿，并按峰值上限保护 |
+| 列表交叉淡化 | XFADE 把队列按顺序合并为一首 WAV，在曲目之间做等功率淡入淡出；重叠秒数可设，超过最短曲目一半会自动收窄，结果受 80MB 上限保护，适合播客、混音和长歌单串烧 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
 ### 录制与导出
@@ -232,7 +234,18 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.67</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.68</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.68
+- 播放列表新增 MATCH：逐首分析 LUFS，按导出栏的响度目标算出增益补偿；安静的曲子补上来，偏响的曲子压回去，每条右侧会显示 ±dB，点一下就能归零
+- 补偿会跟着当前曲目进入播放、FX ZIP、MERGE 和 XFADE；如果补得太多会先撞上峰值上限，避免为了对齐响度把音频推到削波
+- 新增 XFADE 交叉淡化合并：按设定的重叠秒数做等功率淡入淡出，曲目之间直接交叠，不再留硬切点；重叠超过最短曲目一半会自动收窄，结果同样受 80MB 上限保护
+- 播放列表按钮在移动端继续自动换行；WAV ZIP 仍然导出未经效果链处理的原始音频
+
+</details>
+
+<details>
+<summary><b>STABLE 1.67</b></summary>
 
 ### STABLE 1.67
 - 播放列表新增 FX ZIP：把队列里的每首音频按当前效果链重新渲染，再打包成 WAV ZIP；bitcrush、降噪、EQ、压缩、混响、延迟、宽度、声像和速度都会带入，批量交付处理后的成品时不用逐首导出

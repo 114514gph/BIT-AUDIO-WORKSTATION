@@ -595,7 +595,9 @@ const playlistCount = $('playlistCount');
 const playlistTotal = $('playlistTotal');
 const playlistZipBtn = $('playlistZipBtn');
 const playlistFxZipBtn = $('playlistFxZipBtn');
+const playlistMatchBtn = $('playlistMatchBtn');
 const playlistMergeBtn = $('playlistMergeBtn');
+const playlistXfadeBtn = $('playlistXfadeBtn');
 const bitSlider = $('bitSlider');
 const downSlider = $('downSlider');
 const noiseSlider = $('noiseSlider');
@@ -1085,6 +1087,7 @@ function addToPlaylist(name, buffer, meta){
   const exists = playlist.findIndex(p => p.name === name && Math.abs(p.buffer.duration - buffer.duration) < 0.1);
   if(exists >= 0){
     currentPlaylistIndex = exists;
+    applyPlaylistTrimGain();
     renderPlaylist();
     return;
   }
@@ -1097,10 +1100,31 @@ function addToPlaylist(name, buffer, meta){
       showToast('播放列表已满，已移除最旧项');
     }
   }
-  playlist.push({name, buffer, meta: meta || ''});
+  playlist.push({name, buffer, meta: meta || '', trimDb: 0});
   currentPlaylistIndex = playlist.length - 1;
+  applyPlaylistTrimGain();
   renderPlaylist();
   return currentPlaylistIndex;
+}
+
+function playlistTrimDb(item){
+  return item && isFinite(item.trimDb) ? item.trimDb : 0;
+}
+
+function applyPlaylistTrimGain(){
+  if(!inputGainNode) return;
+  const master = parseFloat(gainSlider && gainSlider.value) || 0;
+  const trim = playlistTrimDb(playlist[currentPlaylistIndex]);
+  inputGainNode.gain.value = Math.pow(10, (master + trim) / 20);
+}
+
+function resetPlaylistTrim(idx){
+  const item = playlist[idx];
+  if(!item) return;
+  item.trimDb = 0;
+  renderPlaylist();
+  if(idx === currentPlaylistIndex) applyPlaylistTrimGain();
+  showToast('已重置增益补偿: ' + item.name);
 }
 
 function renderPlaylist(){
@@ -1119,15 +1143,18 @@ function renderPlaylist(){
   playlist.forEach((item, idx) => {
     const div = document.createElement('div');
     div.className = 'playlist-item' + (idx === currentPlaylistIndex ? ' active' : '');
+    const trim = playlistTrimDb(item);
+    const trimText = (trim > 0 ? '+' : '') + trim.toFixed(1);
     div.innerHTML =
       '<span class="pl-index">' + (idx + 1) + '</span>' +
       '<span class="pl-name">' + escapeHtml(item.name) + '</span>' +
       '<span class="pl-dur">' + fmtTime(item.buffer.duration) + '</span>' +
+      '<span class="pl-trim' + (Math.abs(trim) < 0.05 ? ' zero' : '') + '" data-idx="' + idx + '" title="增益补偿，点击归零">' + trimText + '</span>' +
       '<span class="pl-move pl-up' + (idx === 0 ? ' off' : '') + '" data-dir="-1" title="上移">&#9650;</span>' +
       '<span class="pl-move pl-down' + (idx === playlist.length - 1 ? ' off' : '') + '" data-dir="1" title="下移">&#9660;</span>' +
       '<span class="pl-remove" data-idx="' + idx + '" title="移除">&#10005;</span>';
     div.addEventListener('click', e => {
-      if(e.target.classList.contains('pl-remove') || e.target.classList.contains('pl-move')) return;
+      if(e.target.closest('.pl-remove, .pl-move, .pl-trim')) return;
       switchPlaylistItem(idx);
     });
     div.querySelectorAll('.pl-move').forEach(el => {
@@ -1135,6 +1162,10 @@ function renderPlaylist(){
         e.stopPropagation();
         movePlaylistItem(idx, parseInt(el.dataset.dir, 10));
       });
+    });
+    div.querySelector('.pl-trim').addEventListener('click', e => {
+      e.stopPropagation();
+      resetPlaylistTrim(idx);
     });
     div.querySelector('.pl-remove').addEventListener('click', e => {
       e.stopPropagation();
@@ -1280,7 +1311,7 @@ async function exportPlaylistFxZip(){
         });
       }
       updateProgress(((i + 0.4) / total) * 100);
-      let finalBuf = await renderFullFX(src, exportSampleRate);
+      let finalBuf = await renderFullFX(src, exportSampleRate, playlistTrimDb(item));
       finalBuf = applyExportChannelMode(finalBuf, exportChannelMode);
       if(normalizeToggleEl && normalizeToggleEl.checked){
         finalBuf = normalizeBuffer(finalBuf, normalizeModeSelect ? normalizeModeSelect.value : 'peak');
@@ -1315,6 +1346,80 @@ async function exportPlaylistFxZip(){
 
 if(playlistFxZipBtn) playlistFxZipBtn.addEventListener('click', exportPlaylistFxZip);
 
+/* STABLE 1.68：播放列表响度匹配与逐轨增益补偿 */
+function bufferPeakLevel(buffer){
+  let peak = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const data = buffer.getChannelData(c);
+    for(let i = 0; i < data.length; i++){
+      const v = data[i] < 0 ? -data[i] : data[i];
+      if(v > peak) peak = v;
+    }
+  }
+  return peak;
+}
+
+function playlistLufsTarget(){
+  const mode = normalizeModeSelect ? normalizeModeSelect.value : 'peak';
+  if(mode === 'lufs14') return -14;
+  if(mode === 'lufs16') return -16;
+  if(mode === 'lufs23') return -23;
+  return -16;
+}
+
+async function matchPlaylistLoudness(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  const target = playlistLufsTarget();
+  showProgress('分析播放列表响度…', 0);
+  let matched = 0, skipped = 0, limited = 0;
+  let minTrim = Infinity, maxTrim = -Infinity;
+  try{
+    for(let i = 0; i < playlist.length; i++){
+      const item = playlist[i];
+      const lu = measureLufs(item.buffer);
+      if(!lu || !isFinite(lu.integrated)){
+        item.trimDb = 0;
+        skipped++;
+      }else{
+        let trim = target - lu.integrated;
+        const peak = bufferPeakLevel(item.buffer);
+        if(peak > 0.001){
+          const peakLimit = 20 * Math.log10(0.99 / peak);
+          if(trim > peakLimit){
+            trim = peakLimit;
+            limited++;
+          }
+        }
+        trim = Math.max(-24, Math.min(24, trim));
+        item.trimDb = Math.round(trim * 10) / 10;
+        if(item.trimDb < minTrim) minTrim = item.trimDb;
+        if(item.trimDb > maxTrim) maxTrim = item.trimDb;
+        matched++;
+      }
+      updateProgress(((i + 1) / playlist.length) * 100);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    renderPlaylist();
+    applyPlaylistTrimGain();
+    hideProgress();
+    if(matched === 0){
+      showToast('列表中没有可测量的音频，响度匹配未执行', true);
+      return;
+    }
+    let note = '已匹配 ' + matched + ' 首到 ' + target + ' LUFS，补偿 ' +
+      minTrim.toFixed(1) + ' ~ ' + maxTrim.toFixed(1) + ' dB';
+    if(limited > 0) note += '，' + limited + ' 首受峰值限制';
+    if(skipped > 0) note += '，' + skipped + ' 首静音跳过';
+    showToast(note);
+  }catch(e){
+    console.error('playlist match error:', e);
+    hideProgress();
+    showToast('响度匹配失败: ' + (e.message || '未知错误'), true);
+  }
+}
+
+if(playlistMatchBtn) playlistMatchBtn.addEventListener('click', matchPlaylistLoudness);
+
 async function mergePlaylistToWav(){
   if(playlist.length === 0){ showToast('播放列表为空', true); return; }
   const input = prompt('曲目之间的间隔秒数（0~10）', '0');
@@ -1340,7 +1445,9 @@ async function mergePlaylistToWav(){
       const item = playlist[i];
       const source = offline.createBufferSource();
       source.buffer = item.buffer;
-      source.connect(offline.destination);
+      const trimGain = offline.createGain();
+      trimGain.gain.value = Math.pow(10, playlistTrimDb(item) / 20);
+      source.connect(trimGain); trimGain.connect(offline.destination);
       source.start(Math.max(0, offset));
       offset += item.buffer.duration + gap;
       updateProgress((i / playlist.length) * 30);
@@ -1368,6 +1475,93 @@ async function mergePlaylistToWav(){
 
 if(playlistMergeBtn) playlistMergeBtn.addEventListener('click', mergePlaylistToWav);
 
+/* STABLE 1.68：等功率交叉淡化合并 */
+function scheduleCrossfadeCurve(param, start, duration, fadeIn){
+  const n = 64;
+  const curve = new Float32Array(n);
+  for(let i = 0; i < n; i++){
+    const t = i / (n - 1);
+    curve[i] = fadeIn ? Math.sin(t * Math.PI / 2) : Math.cos(t * Math.PI / 2);
+  }
+  param.setValueCurveAtTime(curve, start, Math.max(0.001, duration));
+}
+
+async function mergePlaylistWithCrossfade(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  if(playlist.length === 1){ showToast('XFADE 至少需要两首音频', true); return; }
+  const input = prompt('交叉淡化秒数（0.05~5）', '0.5');
+  if(input === null) return;
+  let xfade = parseFloat(input);
+  if(!isFinite(xfade) || xfade <= 0){
+    showToast('交叉淡化需要在 0.05~5 秒之间', true);
+    return;
+  }
+  const shortest = Math.min(...playlist.map(p => p.buffer.duration));
+  const maxXfade = Math.min(5, shortest / 2);
+  if(maxXfade < 0.05){ showToast('有曲目太短，无法做交叉淡化', true); return; }
+  if(xfade > maxXfade){
+    xfade = Math.max(0.05, Math.round(maxXfade * 100) / 100);
+    showToast('交叉时长超过最短曲目的一半，已调整为 ' + xfade.toFixed(2) + 's');
+  }
+  const sr = ensureCtx().sampleRate;
+  const totalDur = playlist.reduce((sum, p) => sum + p.buffer.duration, 0) - xfade * (playlist.length - 1);
+  if(totalDur <= 0){ showToast('交叉时长过长，无法合并', true); return; }
+  const wavBytes = Math.ceil(totalDur * sr) * 2 * (wavBitDepth === 32 ? 4 : wavBitDepth === 24 ? 3 : 2);
+  const maxBytes = 80 * 1024 * 1024;
+  if(wavBytes > maxBytes){
+    showToast('交叉合并结果约 ' + (wavBytes / 1024 / 1024).toFixed(0) + 'MB，超过 80MB 上限，请缩短列表或减少交叉时长', true);
+    return;
+  }
+  showProgress('交叉淡化合并播放列表…', 0);
+  try{
+    const offline = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.max(1, Math.ceil(totalDur * sr)), sr);
+    let offset = 0;
+    const total = playlist.length;
+    for(let i = 0; i < total; i++){
+      const item = playlist[i];
+      const source = offline.createBufferSource();
+      source.buffer = item.buffer;
+      const trimGain = offline.createGain();
+      trimGain.gain.value = Math.pow(10, playlistTrimDb(item) / 20);
+      const fadeGain = offline.createGain();
+      source.connect(trimGain); trimGain.connect(fadeGain); fadeGain.connect(offline.destination);
+      const dur = item.buffer.duration;
+      if(i > 0){
+        scheduleCrossfadeCurve(fadeGain.gain, offset, xfade, true);
+      }else{
+        fadeGain.gain.setValueAtTime(1, 0);
+      }
+      if(i < total - 1){
+        scheduleCrossfadeCurve(fadeGain.gain, offset + dur - xfade, xfade, false);
+      }
+      source.start(offset);
+      offset += dur - (i < total - 1 ? xfade : 0);
+      updateProgress((i / total) * 30);
+      if(i % 3 === 2) await new Promise(r => setTimeout(r, 0));
+    }
+    updateProgress(55);
+    const rendered = await offline.startRendering();
+    updateProgress(75);
+    const blob = encodeWav(rendered, wavBitDepth, exportDither);
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = 'BIT-AUDIO-XFADE_' + stamp + '.wav';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    updateProgress(100);
+    hideProgress();
+    showToast('已交叉合并 ' + total + ' 首，交叉 ' + xfade.toFixed(2) + 's，时长 ' + fmtTime(rendered.duration));
+  }catch(e){
+    console.error('playlist xfade error:', e);
+    hideProgress();
+    showToast('交叉合并失败: ' + (e.message || '未知错误'), true);
+  }
+}
+
+if(playlistXfadeBtn) playlistXfadeBtn.addEventListener('click', mergePlaylistWithCrossfade);
+
 function switchPlaylistItem(idx){
   if(idx < 0 || idx >= playlist.length) return;
   if(micRecording){ showToast('请先结束麦克风录音', true); return; }
@@ -1375,6 +1569,7 @@ function switchPlaylistItem(idx){
   stop();
   const item = playlist[idx];
   currentPlaylistIndex = idx;
+  applyPlaylistTrimGain();
   clearEditHistory();
   originalBuffer = item.buffer;
   originalChannelBuffer = null;
@@ -4422,7 +4617,7 @@ function createReverbIR(ctx, duration, decay){
 }
 
 /* 完整离线渲染：EQ + 压缩器 + 混响 + 延迟 + 淡入淡出 + 声像 + 速度 */
-async function renderFullFX(buffer, targetSampleRate){
+async function renderFullFX(buffer, targetSampleRate, inputTrimDb = 0){
   const low = parseFloat(eqLowSlider.value);
   const mid = parseFloat(eqMidSlider.value);
   const high = parseFloat(eqHighSlider.value);
@@ -4449,9 +4644,10 @@ async function renderFullFX(buffer, targetSampleRate){
   src.buffer = buffer;
   src.playbackRate.value = speed;
 
-  // 输入增益（STABLE 1.17）
+  // 输入增益（STABLE 1.17；1.68 支持逐轨补偿）
   const inputGain = ctx.createGain();
-  inputGain.gain.value = Math.pow(10, parseFloat(gainSlider.value) / 20);
+  const trimDb = isFinite(inputTrimDb) ? inputTrimDb : 0;
+  inputGain.gain.value = Math.pow(10, (parseFloat(gainSlider.value) + trimDb) / 20);
 
   // EQ
   const lf = ctx.createBiquadFilter();
@@ -4870,9 +5066,7 @@ const gainSlider = $('gainSlider'), gainVal = $('gainVal');
 const applyGainBtn = $('applyGainBtn');
 gainSlider.addEventListener('input', ()=>{
   gainVal.textContent = parseFloat(gainSlider.value).toFixed(1);
-  if(inputGainNode){
-    inputGainNode.gain.value = Math.pow(10, parseFloat(gainSlider.value) / 20);
-  }
+  applyPlaylistTrimGain();
 });
 
 /* ============ STABLE 1.47：烘焙增益 ============ */
@@ -5025,6 +5219,7 @@ async function play(){
     if(ctx.state === 'suspended'){ try{ await ctx.resume(); }catch(e){ console.warn('resume failed', e); } }
     // initWorklet 内部已有 1.5 秒超时保护，挂起会自动降级
     await initWorklet();
+    applyPlaylistTrimGain();
     stop(true);
     sourceNode = ctx.createBufferSource();
     // 反向播放：使用 reversedBuffer
@@ -7693,7 +7888,8 @@ async function doExportOriginal(range){
       }
     }
     updateProgress(20);
-    let finalBuf = await renderFullFX(exportSrc, exportSampleRate);
+    const currentTrim = currentPlaylistIndex >= 0 ? playlistTrimDb(playlist[currentPlaylistIndex]) : 0;
+    let finalBuf = await renderFullFX(exportSrc, exportSampleRate, currentTrim);
     finalBuf = applyExportChannelMode(finalBuf, exportChannelMode);
     if(exportChannelMode !== 'stereo'){
       const channelLabels = {mono:'单声道', left:'左声道', right:'右声道', side:'Side'};

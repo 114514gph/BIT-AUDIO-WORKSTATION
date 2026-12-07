@@ -198,6 +198,9 @@ header .blink{
 .playlist-item .pl-name{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--text)}
 .playlist-item.active .pl-name{color:var(--green)}
 .playlist-item .pl-dur{color:var(--muted);font-size:11px;white-space:nowrap}
+.playlist-item .pl-trim{color:var(--pink);font-size:10px;white-space:nowrap;min-width:36px;text-align:right;cursor:pointer;padding:0 2px;font-family:'VT323',monospace}
+.playlist-item .pl-trim.zero{color:var(--muted);opacity:0.5}
+.playlist-item .pl-trim:hover{color:var(--text);opacity:1}
 .playlist-item .pl-remove{color:var(--muted);cursor:pointer;padding:0 4px;opacity:0.5;transition:opacity 0.15s}
 .playlist-item .pl-remove:hover{color:var(--red);opacity:1}
 .playlist-empty{text-align:center;color:var(--muted);font-size:11px;padding:8px;font-family:'VT323',monospace}
