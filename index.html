@@ -5,14 +5,10 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>BIT AUDIO WORKSTATION · 音频处理工作站</title>
 <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'><rect width='16' height='16' fill='%2300ff88'/><text x='8' y='12' font-size='10' text-anchor='middle' fill='%23000' font-family='monospace'>8</text></svg>">
-
-<!-- 内置 MP3/FLAC 编码库 -->
-
-<!-- STABLE 1.5 新增：Dither 抖动（替换快捷键功能）；STABLE 1.2 新增：声像调节（PAN）；STABLE 1.1 修复：内联 libflac .mem -->
-
-
 <link rel="stylesheet" href="style.css">
 <script src="script.js" defer></script>
+<!-- 内置 MP3/FLAC 编码库 -->
+<!-- STABLE 1.5 新增：Dither 抖动（替换快捷键功能）；STABLE 1.2 新增：声像调节（PAN）；STABLE 1.1 修复：内联 libflac .mem -->
 </head>
 <body>
 <div class="app">
@@ -77,6 +73,8 @@
             <button class="pl-ctrl-btn" id="playlistMatchBtn" title="按导出栏的 LUFS 目标匹配各轨增益">MATCH</button>
             <button class="pl-ctrl-btn" id="playlistMergeBtn" title="按当前顺序合并为一首 WAV">MERGE</button>
             <button class="pl-ctrl-btn" id="playlistXfadeBtn" title="按重叠淡入淡出合并播放列表">XFADE</button>
+            <button class="pl-ctrl-btn" id="playlistSortBtn" title="按名称、时长或增益补偿重排列表">SORT</button>
+            <button class="pl-ctrl-btn" id="playlistM3uBtn" title="把未静音曲目导出为 M3U8 播放清单">M3U</button>
           </div>
         </div>
         <div class="playlist-items" id="playlistItems"></div>
@@ -125,7 +123,9 @@
         <button class="btn demo-btn" id="beatBtn">&#127928; BEAT</button>
         <div class="dropdown-menu hidden" id="beatMenu">
           <div class="dropdown-item" data-beat="detect">检测节拍</div>
-          <div class="dropdown-item" data-beat="clear">清除标记</div>
+          <div class="dropdown-item" data-beat="markbeat">按拍生成标记</div>
+          <div class="dropdown-item" data-beat="markbar">每 4 拍生成标记</div>
+          <div class="dropdown-item" data-beat="clear">清除节拍标记</div>
           <div class="dropdown-divider"></div>
           <div class="beat-info-row">
             <span class="df-hint">BPM</span>
@@ -641,7 +641,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.68 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.69 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -683,7 +683,6 @@
     <div class="export-hint" id="exportModalHint"></div>
   </div>
 </div>
-
 
 </body>
 </html>

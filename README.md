@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.68"><img src="https://img.shields.io/badge/STABLE-1.68-00ff88?style=flat-square" alt="Version STABLE 1.68"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.69"><img src="https://img.shields.io/badge/STABLE-1.69-00ff88?style=flat-square" alt="Version STABLE 1.69"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -131,6 +131,10 @@ python3 -m http.server 8080
 | 列表效果链导出 | 把播放列表里的每首音频按当前效果链重新渲染，再打包成 WAV ZIP；bitcrush、降噪、EQ、压缩、混响、延迟、宽度、声像和速度都会带入，默认套用导出归一化与声道设置，适合批量交付处理后的成品 |
 | 列表响度匹配 | MATCH 把播放列表各轨按导出栏的 LUFS 目标计算增益补偿（未选 LUFS 时按 -16 LUFS），安静曲目补、响曲目降；每条右侧显示 ±dB，点击可归零；播放、FX ZIP、MERGE 与 XFADE 都会带上补偿，并按峰值上限保护 |
 | 列表交叉淡化 | XFADE 把队列按顺序合并为一首 WAV，在曲目之间做等功率淡入淡出；重叠秒数可设，超过最短曲目一半会自动收窄，结果受 80MB 上限保护，适合播客、混音和长歌单串烧 |
+| 列表静音 | 每条音轨前的 M 是独立静音开关，静音轨不进入自动连播、MERGE、XFADE、WAV ZIP、FX ZIP 和 M3U；列表总时长旁会显示静音数量，取消静音后恢复原来的播放与导出流程 |
+| 列表排序 | SORT 支持按名称、时长或增益补偿重排队列，方式前加 `-` 可按倒序；重排时当前曲目会跟着走，正在编辑的波形不会被切走 |
+| 列表 M3U | M3U 把未静音曲目导出为 M3U8 播放清单，带 `#EXTINF` 时长与文件名，方便交给播放器、DJ 软件或其他 DAW 对轨 |
+| 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
 ### 录制与导出
@@ -234,7 +238,19 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.68</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.69</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.69
+- BEAT 新增按拍和每 4 拍生成标记：检测完节拍后直接把网格写成 BT 或 BAR 标记，重复位置自动跳过，最多生成 200 个；长录音做章节、循环段或按拍切段时不用再拿秒数手算
+- 播放列表新增逐轨静音：每条前面的 M 可以独立关掉一首，列表总时长旁显示静音数量；静音轨不进入自动连播、MERGE、XFADE、WAV ZIP、FX ZIP 和 M3U，当前曲目被静音时会先停播，取消后恢复
+- 新增 SORT：按名称、时长或增益补偿重排队列，方式前加 `-` 可按倒序；排序时当前曲目会跟着走，适合曲目多的播放列表
+- 新增 M3U 导出：把未静音曲目写成 M3U8 清单，带每首的时长和文件名，交给播放器或其他软件继续用
+- 移动端播放列表新增按钮后继续自动换行，320px 宽度下仍保持无横向溢出；静音标记和当前曲目的红色提示在窄屏下也能看清
+
+</details>
+
+<details>
+<summary><b>STABLE 1.68</b></summary>
 
 ### STABLE 1.68
 - 播放列表新增 MATCH：逐首分析 LUFS，按导出栏的响度目标算出增益补偿；安静的曲子补上来，偏响的曲子压回去，每条右侧会显示 ±dB，点一下就能归零
