@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.69"><img src="https://img.shields.io/badge/STABLE-1.69-00ff88?style=flat-square" alt="Version STABLE 1.69"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.69.1"><img src="https://img.shields.io/badge/STABLE-1.69.1-00ff88?style=flat-square" alt="Version STABLE 1.69.1 (Bugfix)"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -238,7 +238,17 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.69</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.69.1 (Bugfix)</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.69.1 (Bugfix)
+- 自查发现 BEAT 菜单的“清除节拍标记”只清空了 BPM 信息，实际上没有移除已经生成的 BT / BAR 标记；现在只清除由 BEAT 生成的标记，手写或导入的标记会保留
+- 生成 BT / BAR 标记时会避开已有标记的编号，避免在同一段音频里出现两个同名的节拍标记
+- 1.69 的播放列表静音、排序、M3U 和节拍标记功能不变
+
+</details>
+
+<details>
+<summary><b>STABLE 1.69</b></summary>
 
 ### STABLE 1.69
 - BEAT 新增按拍和每 4 拍生成标记：检测完节拍后直接把网格写成 BT 或 BAR 标记，重复位置自动跳过，最多生成 200 个；长录音做章节、循环段或按拍切段时不用再拿秒数手算

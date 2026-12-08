@@ -3292,7 +3292,8 @@ function generateBeatMarkers(step){
   const stride = Math.max(1, parseInt(step, 10) || 1);
   const cap = 200;
   const existing = new Set(markers.map(m => Math.round(m.time * 1000)));
-  let added = 0, duplicate = 0, limited = false;
+  const usedNames = new Set(markers.map(m => String(m.name || '')));
+  let added = 0, duplicate = 0, limited = false, seq = 0;
   for(let i = 0; i < beatPositions.length; i += stride){
     if(added >= cap){ limited = true; break; }
     const t = beatPositions[i];
@@ -3302,10 +3303,17 @@ function generateBeatMarkers(step){
     existing.add(ms);
     added++;
     const prefix = stride >= 4 ? 'BAR ' : 'BT ';
+    let name;
+    do {
+      seq++;
+      name = prefix + String(seq).padStart(2, '0');
+    } while(usedNames.has(name));
+    usedNames.add(name);
     markers.push({
       time: t,
-      name: prefix + String(added).padStart(2, '0'),
-      customName: true
+      name: name,
+      customName: true,
+      beatGenerated: true
     });
   }
   markers.sort((a, b) => a.time - b.time);
@@ -3321,6 +3329,19 @@ function generateBeatMarkers(step){
   if(duplicate > 0) note += '，跳过 ' + duplicate + ' 个重复位置';
   if(limited) note += '；最多生成 200 个，已截断';
   showToast(note);
+}
+
+function clearBeatGeneratedMarkers(){
+  const before = markers.length;
+  markers = markers.filter(m => !m.beatGenerated);
+  const removed = before - markers.length;
+  if(removed > 0){
+    renderMarkers();
+    updateMarkerCount();
+    updateExportHint();
+    if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+  }
+  return removed;
 }
 
 const beatBtn = $('beatBtn');
@@ -3358,9 +3379,10 @@ document.querySelectorAll('.dropdown-item[data-beat]').forEach(item=>{
     }
 
     if(action === 'clear'){
+      const removed = clearBeatGeneratedMarkers();
       resetBeatInfo();
       drawWaveform();
-      showToast('节拍标记已清除');
+      showToast(removed ? '已清除 ' + removed + ' 个节拍标记' : '节拍信息已清除');
       return;
     }
 
