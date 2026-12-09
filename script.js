@@ -600,6 +600,8 @@ const playlistMergeBtn = $('playlistMergeBtn');
 const playlistXfadeBtn = $('playlistXfadeBtn');
 const playlistSortBtn = $('playlistSortBtn');
 const playlistM3uBtn = $('playlistM3uBtn');
+const playlistDupBtn = $('playlistDupBtn');
+const playlistRenameBtn = $('playlistRenameBtn');
 const bitSlider = $('bitSlider');
 const downSlider = $('downSlider');
 const noiseSlider = $('noiseSlider');
@@ -1082,16 +1084,48 @@ function hideWorkspace(){
 }
 
 /* ============ 播放列表 ============ */
+// STABLE 1.70：逐轨标记记忆、复制/重命名与选区剪入
 const PLAYLIST_MAX = 20; // 播放列表最大项数，防止内存累积
+function createPlaylistItem(name, buffer, meta){
+  return {
+    name: name,
+    buffer: buffer,
+    meta: meta || '',
+    trimDb: 0,
+    muted: false,
+    markers: [],
+    beatInfo: null
+  };
+}
+
+function uniquePlaylistName(base){
+  const wanted = String(base || 'track').trim() || 'track';
+  const existing = new Set(playlist.map(p => p.name));
+  if(!existing.has(wanted)) return wanted;
+  let n = 2;
+  while(existing.has(wanted + ' (' + n + ')')) n++;
+  return wanted + ' (' + n + ')';
+}
+
 function addToPlaylist(name, buffer, meta){
   if(!buffer) return;
+  // 新曲目载入前，把当前曲目的标记与节拍状态留在原条目上
+  if(currentPlaylistIndex >= 0 && playlist[currentPlaylistIndex] && playlist[currentPlaylistIndex].buffer !== buffer){
+    savePlaylistItemAnnotations(currentPlaylistIndex);
+  }
   // 检查是否已存在同名同时长的项
   const exists = playlist.findIndex(p => p.name === name && Math.abs(p.buffer.duration - buffer.duration) < 0.1);
   if(exists >= 0){
-    currentPlaylistIndex = exists;
-    applyPlaylistTrimGain();
-    renderPlaylist();
-    return;
+    // 同名同时长的曲目已经在列表里，切到已有条目而不是把新 buffer 塞进去
+    if(exists !== currentPlaylistIndex && playlist[exists].buffer !== buffer){
+      currentPlaylistIndex = -1;
+      switchPlaylistItem(exists);
+    }else{
+      currentPlaylistIndex = exists;
+      applyPlaylistTrimGain();
+      renderPlaylist();
+    }
+    return exists;
   }
   // 超过上限时移除最旧的非当前播放项
   if(playlist.length >= PLAYLIST_MAX){
@@ -1102,11 +1136,49 @@ function addToPlaylist(name, buffer, meta){
       showToast('播放列表已满，已移除最旧项');
     }
   }
-  playlist.push({name, buffer, meta: meta || '', trimDb: 0, muted: false});
+  playlist.push(createPlaylistItem(name, buffer, meta));
   currentPlaylistIndex = playlist.length - 1;
   applyPlaylistTrimGain();
   renderPlaylist();
   return currentPlaylistIndex;
+}
+
+function clonePlaylistMarkers(list){
+  return (list || []).map(m => ({...m}));
+}
+
+function savePlaylistItemAnnotations(idx){
+  const item = playlist[idx];
+  if(!item) return;
+  item.markers = clonePlaylistMarkers(markers);
+  item.beatInfo = {
+    positions: Array.isArray(beatPositions) ? beatPositions.slice() : [],
+    bpm: beatBpm || 0,
+    confidence: beatConfidence || 0
+  };
+}
+
+function loadPlaylistItemAnnotations(item){
+  markers = clonePlaylistMarkers(item && item.markers);
+  const info = item && item.beatInfo;
+  beatPositions = info && Array.isArray(info.positions) ? info.positions.slice() : [];
+  beatBpm = info && Number.isFinite(info.bpm) ? info.bpm : 0;
+  beatConfidence = info && Number.isFinite(info.confidence) ? info.confidence : 0;
+  if(beatBpmVal) beatBpmVal.textContent = beatBpm > 0 ? beatBpm + ' BPM' : '--';
+  if(beatCountVal) beatCountVal.textContent = beatBpm > 0 ? beatPositions.length : '--';
+  if(beatConfVal) beatConfVal.textContent = beatBpm > 0 ? Math.round(beatConfidence * 100) + '%' : '--';
+  renderMarkers();
+  updateMarkerCount();
+  updateExportHint();
+}
+
+function syncActivePlaylistItem(){
+  if(currentPlaylistIndex < 0 || !originalBuffer) return;
+  const item = playlist[currentPlaylistIndex];
+  if(!item) return;
+  item.buffer = originalBuffer;
+  savePlaylistItemAnnotations(currentPlaylistIndex);
+  renderPlaylist();
 }
 
 function playlistTrimDb(item){
@@ -1222,6 +1294,121 @@ function movePlaylistItem(idx, dir){
   renderPlaylist();
   showToast((dir < 0 ? '已上移：' : '已下移：') + item.name);
 }
+
+function renameCurrentPlaylistItem(){
+  if(currentPlaylistIndex < 0 || !playlist[currentPlaylistIndex]){
+    showToast('请先选择一首曲目', true);
+    return;
+  }
+  const item = playlist[currentPlaylistIndex];
+  const input = prompt('曲目名称', item.name);
+  if(input === null) return;
+  const name = String(input).replace(/[\r\n\t]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 80);
+  if(!name){ showToast('名称不能为空', true); return; }
+  if(name === item.name) return;
+  item.name = uniquePlaylistName(name);
+  currentFileName = item.name.replace(/\.[^.]+$/, '');
+  fileNameEl.textContent = item.name;
+  renderPlaylist();
+  showToast('曲目已重命名: ' + item.name);
+}
+
+function duplicateCurrentPlaylistItem(){
+  if(currentPlaylistIndex < 0 || !playlist[currentPlaylistIndex]){
+    showToast('请先选择一首曲目', true);
+    return;
+  }
+  if(playlist.length >= PLAYLIST_MAX){
+    showToast('播放列表最多 ' + PLAYLIST_MAX + ' 首，先移除一首再复制', true);
+    return;
+  }
+  savePlaylistItemAnnotations(currentPlaylistIndex);
+  const src = playlist[currentPlaylistIndex];
+  const extMatch = String(src.name || '').match(/\.[^.]+$/);
+  const ext = extMatch ? extMatch[0] : '';
+  const base = String(src.name || 'track').replace(/\.[^.]+$/, '');
+  const name = uniquePlaylistName(base + ' copy' + ext);
+  const item = createPlaylistItem(name, sliceBuffer(src.buffer, 0, src.buffer.duration), '副本');
+  item.trimDb = playlistTrimDb(src);
+  item.markers = clonePlaylistMarkers(src.markers);
+  item.beatInfo = src.beatInfo ? {
+    positions: Array.isArray(src.beatInfo.positions) ? src.beatInfo.positions.slice() : [],
+    bpm: src.beatInfo.bpm || 0,
+    confidence: src.beatInfo.confidence || 0
+  } : null;
+  playlist.splice(currentPlaylistIndex + 1, 0, item);
+  if(src.muted) showToast('已复制: ' + name + '（原曲目静音，副本保持可播放）');
+  else showToast('已复制: ' + name);
+  currentPlaylistIndex = -1;
+  switchPlaylistItem(playlist.indexOf(item));
+}
+
+function playlistBaseName(){
+  const item = currentPlaylistIndex >= 0 ? playlist[currentPlaylistIndex] : null;
+  const source = (item && item.name) || currentFileName || 'audio';
+  return String(source).replace(/\.[^.]+$/, '');
+}
+
+function addSelectionToPlaylist(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  if(selStart < 0 || selEnd < 0){ showToast('请先在波形上拖选一段', true); return; }
+  if(playlist.length >= PLAYLIST_MAX){
+    showToast('播放列表最多 ' + PLAYLIST_MAX + ' 首，先移除一首再加入', true);
+    return;
+  }
+  const s = Math.min(selStart, selEnd);
+  const e = Math.max(selStart, selEnd);
+  if(e - s < 0.02){ showToast('选区太短，无法加入列表', true); return; }
+  const part = s.toFixed(1) + 's-' + e.toFixed(1) + 's';
+  const name = uniquePlaylistName(playlistBaseName() + ' ' + part + '.wav');
+  savePlaylistItemAnnotations(currentPlaylistIndex);
+  const idx = addToPlaylist(name, sliceBuffer(originalBuffer, s, e), '选区');
+  currentPlaylistIndex = -1;
+  switchPlaylistItem(idx);
+  showToast('选区已加入列表: ' + name + '（' + fmtTime(e - s) + '）');
+}
+
+function addMarkerRangesToPlaylist(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  const sorted = (markers || []).slice().sort((a, b) => a.time - b.time);
+  if(sorted.length < 1){ showToast('没有标记点可以分段', true); return; }
+  if(playlist.length >= PLAYLIST_MAX){
+    showToast('播放列表最多 ' + PLAYLIST_MAX + ' 首，先移除一首再加入', true);
+    return;
+  }
+  const dur = originalBuffer.duration;
+  const ranges = [];
+  if(sorted[0].time > 0.02){
+    ranges.push({start: 0, end: sorted[0].time, label: 'INTRO'});
+  }
+  for(let i = 0; i < sorted.length; i++){
+    const start = sorted[i].time;
+    const end = i + 1 < sorted.length ? sorted[i + 1].time : dur;
+    if(end - start < 0.02) continue;
+    ranges.push({start: start, end: end, label: cleanMarkerName(sorted[i].name) || ('PART ' + String(i + 1).padStart(2, '0'))});
+  }
+  if(ranges.length === 0){ showToast('标记之间没有足够长的区间', true); return; }
+  const capacity = PLAYLIST_MAX - playlist.length;
+  const selected = ranges.slice(0, capacity);
+  savePlaylistItemAnnotations(currentPlaylistIndex);
+  const base = playlistBaseName();
+  const created = [];
+  selected.forEach(range => {
+    const name = uniquePlaylistName(base + '_' + range.label + '.wav');
+    const item = createPlaylistItem(name, sliceBuffer(originalBuffer, range.start, range.end), '标记区间');
+    playlist.push(item);
+    created.push(playlist.length - 1);
+  });
+  renderPlaylist();
+  currentPlaylistIndex = -1;
+  switchPlaylistItem(created[0]);
+  let note = '已加入 ' + created.length + ' 段，当前切到第一段';
+  if(ranges.length > selected.length) note += '；列表上限 ' + PLAYLIST_MAX + ' 首，剩余 ' + (ranges.length - selected.length) + ' 段未加入';
+  showToast(note);
+}
+
+if(playlistDupBtn) playlistDupBtn.addEventListener('click', duplicateCurrentPlaylistItem);
+if(playlistRenameBtn) playlistRenameBtn.addEventListener('click', renameCurrentPlaylistItem);
 
 async function exportPlaylistWavZip(){
   if(playlist.length === 0){ showToast('播放列表为空', true); return; }
@@ -1666,6 +1853,7 @@ function switchPlaylistItem(idx){
   if(idx < 0 || idx >= playlist.length) return;
   if(micRecording){ showToast('请先结束麦克风录音', true); return; }
   if(idx === currentPlaylistIndex) return;
+  if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
   stop();
   const item = playlist[idx];
   currentPlaylistIndex = idx;
@@ -1674,14 +1862,13 @@ function switchPlaylistItem(idx){
   originalBuffer = item.buffer;
   originalChannelBuffer = null;
   updateClipboardButtons();
-  resetBeatInfo();
   currentFileName = item.name.replace(/\.[^.]+$/, '');
   fileNameEl.textContent = item.name;
   fileMetaEl.textContent =
     originalBuffer.numberOfChannels + 'ch · ' +
     originalBuffer.sampleRate + 'Hz · ' +
     fmtTime(originalBuffer.duration) + ' · ' + (item.meta || '播放列表');
-  clearMarkers();
+  loadPlaylistItemAnnotations(item);
   clearSelection();
   computeAudioStats(originalBuffer);
   invalidateWaveformCache();
@@ -1809,6 +1996,9 @@ async function loadFile(file){
     showToast('不支持的文件格式', true); return;
   }
   stop();
+  if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
+  const prevPlaylistIndex = currentPlaylistIndex;
+  let loadedNewItem = false;
   loadCancelled = false;
   startFakeProgress('解码中…', true);
   try{
@@ -1824,6 +2014,7 @@ async function loadFile(file){
     clearEditHistory();
     originalBuffer = await ctx.decodeAudioData(ab.slice(0));
     originalChannelBuffer = null;
+    currentPlaylistIndex = -1;
         resetBeatInfo();
     clearMarkers();
     let importedCues = 0;
@@ -1849,7 +2040,11 @@ async function loadFile(file){
     computeAudioStats(originalBuffer);
     if(embeddedTags) applyEmbeddedTags(embeddedTags);
     clearSelection();
-    addToPlaylist(file.name, originalBuffer);
+    const loadedPlaylistIdx = addToPlaylist(file.name, originalBuffer);
+    loadedNewItem = true;
+    if(loadedPlaylistIdx >= 0 && playlist[loadedPlaylistIdx] && playlist[loadedPlaylistIdx].buffer === originalBuffer){
+      savePlaylistItemAnnotations(loadedPlaylistIdx);
+    }
     showWorkspace();
     await processAudio();
     drawWaveform();
@@ -1859,7 +2054,8 @@ async function loadFile(file){
     if(importedCues) loadedMsg += ' · 导入 ' + importedCues + ' 个标记';
     showToast(loadedMsg);
   }catch(err){
-    if(loadCancelled){ hideProgress(); return; }
+    if(loadCancelled){ if(!loadedNewItem) currentPlaylistIndex = prevPlaylistIndex; hideProgress(); return; }
+    if(!loadedNewItem) currentPlaylistIndex = prevPlaylistIndex;
     console.error(err);
     hideProgress();
     showToast('解码失败：' + (err.message||'未知错误'), true);
@@ -1879,6 +2075,8 @@ async function loadFiles(files){
     showToast('一次最多导入 ' + PLAYLIST_MAX + ' 首，已取前 ' + PLAYLIST_MAX + ' 首', true);
   }
   stop();
+  if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
+  currentPlaylistIndex = -1;
   loadCancelled = false;
   const ctx = ensureCtx();
   let firstBuffer = null, loaded = 0;
@@ -1928,6 +2126,7 @@ async function loadFromUrl(url){
   url = url.trim();
   if(!url) return;
   stop();
+  if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
   loadCancelled = false;
   loadAbortController = new AbortController();
   const maxRetries = 2;
@@ -1967,6 +2166,7 @@ async function loadFromUrl(url){
       clearEditHistory();
       originalBuffer = await ctx.decodeAudioData(ab.buffer);
       originalChannelBuffer = null;
+      currentPlaylistIndex = -1;
             resetBeatInfo();
       clearMarkers();
       let importedCues = 0;
@@ -1991,7 +2191,10 @@ async function loadFromUrl(url){
       computeAudioStats(originalBuffer);
       if(embeddedTags) applyEmbeddedTags(embeddedTags);
       clearSelection();
-      addToPlaylist(name, originalBuffer);
+      const loadedPlaylistIdx = addToPlaylist(name, originalBuffer);
+      if(loadedPlaylistIdx >= 0 && playlist[loadedPlaylistIdx] && playlist[loadedPlaylistIdx].buffer === originalBuffer){
+        savePlaylistItemAnnotations(loadedPlaylistIdx);
+      }
       showWorkspace();
       await processAudio();
       drawWaveform();
@@ -2572,6 +2775,8 @@ async function generateDemoAudio(){
 
 demoBtn.addEventListener('click', ()=>{
   stop();
+  if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
+  currentPlaylistIndex = -1;
   startFakeProgress('生成随机示例中…', true);
   setTimeout(async ()=>{
     try{
@@ -2656,6 +2861,8 @@ document.querySelectorAll('.dropdown-item[data-noise]').forEach(item=>{
     const val = item.dataset.noise;
     noiseMenu.classList.add('hidden');
     stop();
+    if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
+    currentPlaylistIndex = -1;
     startFakeProgress('生成噪声中…', true);
     setTimeout(()=>{
       try{
@@ -3995,6 +4202,12 @@ if(markerBtn && markerMenu){
     else if(action === 'splitzip'){
       exportSegmentsByMarkers();
     }
+    else if(action === 'addsel'){
+      addSelectionToPlaylist();
+    }
+    else if(action === 'addranges'){
+      addMarkerRangesToPlaylist();
+    }
     else if(action === 'snapzero'){
       snapMarkersToZero();
     }
@@ -4996,6 +5209,7 @@ function applyNoiseGate(input, output, len, threshold){
 async function processAudio(){
   if(!originalBuffer || isProcessing) return;
   isProcessing = true;
+  syncActivePlaylistItem();
   try{
     const bits = Math.round(parseFloat(bitSlider.value));
     const down = parseInt(downSlider.value, 10);
@@ -5571,7 +5785,7 @@ function updateUndoButtons(){
 function snapshotState(label){
   return {
     buffer: originalBuffer,
-    markers: markers.map(m => ({ time: m.time, name: m.name })),
+    markers: markers.map(m => ({...m})),
     label: label
   };
 }
@@ -5602,7 +5816,7 @@ function clearEditHistory(){
 async function restoreSnapshot(snap, metaTail){
   stop();
   originalBuffer = snap.buffer;
-  markers = snap.markers;
+  markers = clonePlaylistMarkers(snap.markers);
     resetBeatInfo();
   clearSelection();
   invalidateWaveformCache();
@@ -5616,7 +5830,11 @@ async function restoreSnapshot(snap, metaTail){
     originalBuffer.sampleRate + 'Hz · ' +
     fmtTime(originalBuffer.duration) + ' · ' + metaTail;
   renderMarkers();
+  updateMarkerCount();
+  updateExportHint();
+  if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
   computeAudioStats(originalBuffer);
+  syncActivePlaylistItem();
   await processAudio();
   drawWaveform();
 }
@@ -6224,6 +6442,10 @@ async function afterCrop(){
     fmtTime(originalBuffer.duration) + ' · 已裁剪';
   computeAudioStats(originalBuffer);
   invalidateWaveformCache();
+  syncActivePlaylistItem();
+  updateMarkerCount();
+  updateExportHint();
+  if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
   await processAudio();
   drawWaveform();
   showToast('裁剪完成');
@@ -6236,7 +6458,10 @@ cropKeepBtn.addEventListener('click', async ()=>{
   const e = Math.max(selStart, selEnd);
   pushEditHistory('裁剪保留');
   originalBuffer = sliceBuffer(originalBuffer, s, e);
-    resetBeatInfo();
+  markers = markers
+    .filter(m => m.time >= s - 0.001 && m.time <= e + 0.001)
+    .map(m => ({...m, time: Math.max(0, m.time - s)}));
+  resetBeatInfo();
   await afterCrop();
 });
 

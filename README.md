@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.69.1"><img src="https://img.shields.io/badge/STABLE-1.69.1-00ff88?style=flat-square" alt="Version STABLE 1.69.1 (Bugfix)"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.70"><img src="https://img.shields.io/badge/STABLE-1.70-00ff88?style=flat-square" alt="Version STABLE 1.70"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -134,6 +134,10 @@ python3 -m http.server 8080
 | 列表静音 | 每条音轨前的 M 是独立静音开关，静音轨不进入自动连播、MERGE、XFADE、WAV ZIP、FX ZIP 和 M3U；列表总时长旁会显示静音数量，取消静音后恢复原来的播放与导出流程 |
 | 列表排序 | SORT 支持按名称、时长或增益补偿重排队列，方式前加 `-` 可按倒序；重排时当前曲目会跟着走，正在编辑的波形不会被切走 |
 | 列表 M3U | M3U 把未静音曲目导出为 M3U8 播放清单，带 `#EXTINF` 时长与文件名，方便交给播放器、DJ 软件或其他 DAW 对轨 |
+| 列表编辑同步 | 当前曲目裁剪、去静音、声道处理或首尾静音裁剪后，播放列表条目的时长和 buffer 一并更新；切到别的曲目再切回来，看到的还是编辑后的版本，不会出现波形变了、列表还是旧长度 |
+| 列表复制与重命名 | DUP 复制当前曲目，保留增益补偿、标记点和节拍网格；REN 重命名当前曲目，导出文件名和 M3U 会跟着变。复制出来的曲目默认取消静音，方便直接试听 |
+| 列表标记记忆 | 每首曲目有自己的标记点和节拍网格，切轨时自动保存，切回来恢复；在同一个列表里给不同章节打点，不会因为切歌把上一首的标记清空 |
+| 选区/标记加入列表 | MARKER 菜单可以把当前选区，或按标记切出的区间直接加入播放列表；按标记加入会从 0 到第一个标记补一段 INTRO，最多保留 20 首，超出时会提示还有多少段没加入 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -238,7 +242,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.69.1 (Bugfix)</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.70</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.70
+- 播放列表开始记住每首曲目的标记点和节拍网格：切换曲目时自动保存，再切回来会恢复；多轨项目里给每首打章节点或做节拍标记，不用再担心切歌后全部清空
+- 新增 DUP 和 REN：DUP 复制当前曲目，增益补偿、标记点和节拍网格一并保留，副本默认取消静音方便直接试听；REN 改掉当前曲目名后，导出文件名、WAV ZIP 和 M3U 都跟着更新
+- MARKER 菜单新增两个入口：当前选区加入列表，按标记区间加入列表。按标记加入会从 0 到第一个标记补 INTRO，再把每两个相邻标记之间切成一段；受 20 首上限保护，超出会提示剩余段数
+- 当前曲目的裁剪、去静音、声道处理、首尾静音裁剪会同步回播放列表，列表时长和后续批量导出都使用编辑后的 buffer；撤销和重做也会一起更新
+- 修复裁剪保留后标记点仍停在原时间、超出新音频范围的问题；现在只保留选区内的标记并整体前移，撤销时会恢复原标记
+- 顺手修了裁剪和撤销后标记数量显示不刷新的问题；320px、360px 和 390px 宽度下，新增的 DUP/REN 按钮会自动换行，不产生横向溢出
+
+</details>
+
+<details>
+<summary><b>STABLE 1.69.1 (Bugfix)</b></summary>
 
 ### STABLE 1.69.1 (Bugfix)
 - 自查发现 BEAT 菜单的“清除节拍标记”只清空了 BPM 信息，实际上没有移除已经生成的 BT / BAR 标记；现在只清除由 BEAT 生成的标记，手写或导入的标记会保留

@@ -75,6 +75,8 @@
             <button class="pl-ctrl-btn" id="playlistXfadeBtn" title="按重叠淡入淡出合并播放列表">XFADE</button>
             <button class="pl-ctrl-btn" id="playlistSortBtn" title="按名称、时长或增益补偿重排列表">SORT</button>
             <button class="pl-ctrl-btn" id="playlistM3uBtn" title="把未静音曲目导出为 M3U8 播放清单">M3U</button>
+            <button class="pl-ctrl-btn" id="playlistDupBtn" title="复制当前曲目，增益与标记一并保留">DUP</button>
+            <button class="pl-ctrl-btn" id="playlistRenameBtn" title="重命名当前曲目">REN</button>
           </div>
         </div>
         <div class="playlist-items" id="playlistItems"></div>
@@ -153,6 +155,8 @@
           <div class="dropdown-item" data-marker="offset">整体偏移标记</div>
           <div class="dropdown-divider"></div>
           <div class="dropdown-item" data-marker="splitzip">按标记切段导出 (ZIP)</div>
+          <div class="dropdown-item" data-marker="addsel">当前选区加入列表</div>
+          <div class="dropdown-item" data-marker="addranges">按标记区间加入列表</div>
           <div class="dropdown-item" data-marker="snapzero">标记吸附零交叉</div>
           <div class="dropdown-item" data-marker="cue">导出 CUE 表</div>
           <div class="dropdown-item" data-marker="addhere">在播放头打标记</div>
@@ -641,7 +645,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.69.1 (Bugfix) <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.70 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
