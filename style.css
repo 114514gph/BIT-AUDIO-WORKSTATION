@@ -185,6 +185,16 @@ header .blink{
 .playlist-subbar{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:-2px 0 8px;flex-wrap:wrap}
 .playlist-actions{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
 .playlist-total{font-size:11px;color:var(--muted);font-family:'VT323',monospace;letter-spacing:1px}
+/* STABLE 1.71：合并参数条 */
+.playlist-mixbar{display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin:0 0 8px;padding:5px 8px;background:var(--bg);border:1px dashed var(--border);font-family:'VT323',monospace;font-size:11px;color:var(--muted);letter-spacing:1px}
+.mix-label{font-size:10px;color:var(--muted)}
+.mix-input{width:48px;padding:2px 4px;background:var(--panel,var(--bg));border:1px solid var(--border);color:var(--text);font-family:'VT323',monospace;font-size:12px;text-align:right}
+.mix-input:focus{outline:none;border-color:var(--green)}
+.mix-unit{font-size:10px;color:var(--muted);margin-right:3px}
+.mix-select{padding:2px 4px;background:var(--bg);border:1px solid var(--border);color:var(--text);font-family:'VT323',monospace;font-size:11px;letter-spacing:1px}
+.mix-select:focus{outline:none;border-color:var(--green)}
+.mix-est{margin-left:auto;font-size:10px;color:var(--green);opacity:0.75;white-space:nowrap}
+.playlist-item .pl-mark{color:var(--yellow,#ffd166);font-size:10px;opacity:0.85;white-space:nowrap;cursor:default}
 .playlist-item .pl-move{color:var(--muted);cursor:pointer;padding:0 2px;font-size:10px;opacity:0.55;transition:all 0.15s;user-select:none}
 .playlist-item .pl-move:hover{color:var(--green);opacity:1}
 .playlist-item .pl-move.off{opacity:0.18;pointer-events:none}

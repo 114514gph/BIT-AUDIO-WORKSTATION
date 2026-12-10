@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.70"><img src="https://img.shields.io/badge/STABLE-1.70-00ff88?style=flat-square" alt="Version STABLE 1.70"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.71"><img src="https://img.shields.io/badge/STABLE-1.71-00ff88?style=flat-square" alt="Version STABLE 1.71"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -108,7 +108,7 @@ python3 -m http.server 8080
 | 切段导出 | 按标记点把音频切成多段 WAV，一次打包成 ZIP 下载；自定义命名的标记会出现在文件名里；也可导出 CUE 表供播放器分轨 |
 | 列表原档导出 | 把播放列表里的音频逐首转成 WAV，再打包成一个 ZIP；位深跟随导出栏的 16/24-bit/32f 设置，不套用当前效果链，保留各自的采样率和声道，超过 80MB 会提示分批 |
 | 静音分段导出 | 先按当前阈值检测静音，再把每个非静音片段单独编码为 WAV 并打包成 ZIP；片段时间写进文件名，最多 200 段、80MB，长录音可以快速拆成可用的段落 |
-| 播放列表合并 | 按当前顺序把播放列表合成一首 WAV，可设 0~10 秒曲目间隔；渲染时按播放列表顺序拼接并自动对齐采样率，结果受 80MB 上限保护 |
+| 播放列表合并 | 按当前顺序把播放列表合成一首，曲间间隔、每轨淡入淡出和输出格式都在列表上方的参数条里设；WAV 会把每首曲目的起点写成章节标记，MP3/FLAC 走各自的编码器，结果受 80MB 上限保护 |
 | 只裁首尾静音 | 只去掉开头和结尾的静音，中间停顿原样保留；裁切前会记入撤销栈，裁错了可以退回来 |
 | 插入静音 | 在播放头位置插入指定时长的静音段，可撤销 |
 | 追加音频 | 把另一段音频接到末尾，自动对齐采样率与声道 |
@@ -130,13 +130,15 @@ python3 -m http.server 8080
 | 播放列表 | 多文件队列，支持一次拖入或选择多个音频批量导入；每个条目可上移/下移排序，正在播放的曲目会跟着位置走；头部显示列表总时长，上一曲/下一曲与自动连播保持原样 |
 | 列表效果链导出 | 把播放列表里的每首音频按当前效果链重新渲染，再打包成 WAV ZIP；bitcrush、降噪、EQ、压缩、混响、延迟、宽度、声像和速度都会带入，默认套用导出归一化与声道设置，适合批量交付处理后的成品 |
 | 列表响度匹配 | MATCH 把播放列表各轨按导出栏的 LUFS 目标计算增益补偿（未选 LUFS 时按 -16 LUFS），安静曲目补、响曲目降；每条右侧显示 ±dB，点击可归零；播放、FX ZIP、MERGE 与 XFADE 都会带上补偿，并按峰值上限保护 |
-| 列表交叉淡化 | XFADE 把队列按顺序合并为一首 WAV，在曲目之间做等功率淡入淡出；重叠秒数可设，超过最短曲目一半会自动收窄，结果受 80MB 上限保护，适合播客、混音和长歌单串烧 |
+| 列表交叉淡化 | XFADE 把队列按顺序合并为一首，在曲目之间做等功率淡入淡出；重叠秒数可设，超过最短曲目一半会自动收窄，输出格式跟随参数条，结果受 80MB 上限保护，适合播客、混音和长歌单串烧 |
 | 列表静音 | 每条音轨前的 M 是独立静音开关，静音轨不进入自动连播、MERGE、XFADE、WAV ZIP、FX ZIP 和 M3U；列表总时长旁会显示静音数量，取消静音后恢复原来的播放与导出流程 |
 | 列表排序 | SORT 支持按名称、时长或增益补偿重排队列，方式前加 `-` 可按倒序；重排时当前曲目会跟着走，正在编辑的波形不会被切走 |
 | 列表 M3U | M3U 把未静音曲目导出为 M3U8 播放清单，带 `#EXTINF` 时长与文件名，方便交给播放器、DJ 软件或其他 DAW 对轨 |
 | 列表编辑同步 | 当前曲目裁剪、去静音、声道处理或首尾静音裁剪后，播放列表条目的时长和 buffer 一并更新；切到别的曲目再切回来，看到的还是编辑后的版本，不会出现波形变了、列表还是旧长度 |
 | 列表复制与重命名 | DUP 复制当前曲目，保留增益补偿、标记点和节拍网格；REN 重命名当前曲目，导出文件名和 M3U 会跟着变。复制出来的曲目默认取消静音，方便直接试听 |
 | 列表标记记忆 | 每首曲目有自己的标记点和节拍网格，切轨时自动保存，切回来恢复；在同一个列表里给不同章节打点，不会因为切歌把上一首的标记清空 |
+| 合并参数条 | 列表上方新增 GAP / FADE IN / FADE OUT / FORMAT 一行，边改边显示 MERGE 的预计时长和文件体积；设置会记住，换曲目、刷新页面后还在 |
+| 列表按标记切段 | SPLIT ZIP 把播放列表里每首带标记的曲目按各自的标记点切段，统一打包成一个 ZIP；开头空档自动补 INTRO，文件名带轨号、曲名和段名，最多 400 段、80MB，没有标记的曲目会跳过 |
 | 选区/标记加入列表 | MARKER 菜单可以把当前选区，或按标记切出的区间直接加入播放列表；按标记加入会从 0 到第一个标记补一段 INTRO，最多保留 20 首，超出时会提示还有多少段没加入 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
@@ -242,7 +244,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.70</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.71</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.71
+- 播放列表新增合并参数条：GAP、FADE IN、FADE OUT 和 FORMAT 直接摆在列表上方，实时显示 MERGE 的预计时长与文件体积；参数会记住，下次打开还是上次的设置
+- MERGE 会用上每轨淡入淡出和曲间间隔，输出格式可选 WAV、MP3 或 FLAC；WAV 会把每首曲目的起点写成 cue 章节标记，导进播放器或 DAW 后能直接按章跳转
+- XFADE 也接上 FORMAT，交叉淡化合并可以直接输出 MP3 或 FLAC，不再只能出 WAV
+- 新增 SPLIT ZIP：按播放列表里每首曲目自己的标记点切段，统一打包成一个 ZIP；开头的空档自动补 INTRO，文件名带轨号、曲名和段名，没有标记的曲目会跳过并提示
+- 播放列表行会显示该曲目的标记数量，当前曲目新增标记时数字即时更新，一眼能看出哪些曲目已经打好切分点
+- 修复列表清空后播放列表面板和预计体积没有复位的问题
+
+</details>
+
+<details>
+<summary><b>STABLE 1.70</b></summary>
 
 ### STABLE 1.70
 - 播放列表开始记住每首曲目的标记点和节拍网格：切换曲目时自动保存，再切回来会恢复；多轨项目里给每首打章节点或做节拍标记，不用再担心切歌后全部清空
