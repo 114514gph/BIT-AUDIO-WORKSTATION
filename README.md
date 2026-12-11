@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.71"><img src="https://img.shields.io/badge/STABLE-1.71-00ff88?style=flat-square" alt="Version STABLE 1.71"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.72"><img src="https://img.shields.io/badge/STABLE-1.72-00ff88?style=flat-square" alt="Version STABLE 1.72"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -104,7 +104,7 @@ python3 -m http.server 8080
 | 标记点 | 双击添加、双击重命名、拖动调整位置、点击跳转、右键删除，播放头处也能一键打点；标记可以吸附到零交叉，切段更干净 |
 | 标记列表 | 按时间排序，支持按名称或时间搜索；点一下跳转，行内可改名、删除，或把当前标记到下一标记设为选区；新增循环按钮，直接把这段标记区间设为 AB 循环并开始播放 |
 | 标记批量整理 | 标记可以整体前后偏移，适合修正导入字幕或标签的常量时间误差；也能按固定间隔批量生成段落标记，长录音快速打章节点时不用一个个手点 |
-| 标记互操作 | 标记点可以导出为 CSV、SRT 字幕、Audacity 标签或 CUE 表；CSV、SRT、CUE 和 Audacity 标签也能重新导入，跨剪辑软件搬章节时不用重打点 |
+| 标记互操作 | 标记点可以导出为 CSV、SRT 字幕、LRC 歌词、Audacity 标签或 CUE 表；CSV、SRT、CUE、LRC 和 Audacity 标签也能重新导入，跨剪辑软件搬章节时不用重打点。LRC 会读取 `[offset:]`，双语歌词同时间戳的多行只保留第一行 |
 | 切段导出 | 按标记点把音频切成多段 WAV，一次打包成 ZIP 下载；自定义命名的标记会出现在文件名里；也可导出 CUE 表供播放器分轨 |
 | 列表原档导出 | 把播放列表里的音频逐首转成 WAV，再打包成一个 ZIP；位深跟随导出栏的 16/24-bit/32f 设置，不套用当前效果链，保留各自的采样率和声道，超过 80MB 会提示分批 |
 | 静音分段导出 | 先按当前阈值检测静音，再把每个非静音片段单独编码为 WAV 并打包成 ZIP；片段时间写进文件名，最多 200 段、80MB，长录音可以快速拆成可用的段落 |
@@ -138,7 +138,8 @@ python3 -m http.server 8080
 | 列表复制与重命名 | DUP 复制当前曲目，保留增益补偿、标记点和节拍网格；REN 重命名当前曲目，导出文件名和 M3U 会跟着变。复制出来的曲目默认取消静音，方便直接试听 |
 | 列表标记记忆 | 每首曲目有自己的标记点和节拍网格，切轨时自动保存，切回来恢复；在同一个列表里给不同章节打点，不会因为切歌把上一首的标记清空 |
 | 合并参数条 | 列表上方新增 GAP / FADE IN / FADE OUT / FORMAT 一行，边改边显示 MERGE 的预计时长和文件体积；设置会记住，换曲目、刷新页面后还在 |
-| 列表按标记切段 | SPLIT ZIP 把播放列表里每首带标记的曲目按各自的标记点切段，统一打包成一个 ZIP；开头空档自动补 INTRO，文件名带轨号、曲名和段名，最多 400 段、80MB，没有标记的曲目会跳过 |
+| 列表按标记切段 | SPLIT ZIP 把播放列表里每首带标记的曲目按各自的标记点切段，统一打包成一个 ZIP；开头空档自动补 INTRO，文件名带轨号、曲名和段名；输出格式跟随合并参数条，可以切出 WAV、MP3 或 FLAC，最多 400 段、80MB，没有标记的曲目会跳过 |
+| 列表歌词导出 | LRC ZIP 把每首带标记的曲目各导出一份 LRC 歌词，按列表序号命名后打包成一个 ZIP；标题、艺术家和专辑取自导出栏的 ID3 标签，批量做歌词视频或对轴时不用逐首手抄 |
 | 选区/标记加入列表 | MARKER 菜单可以把当前选区，或按标记切出的区间直接加入播放列表；按标记加入会从 0 到第一个标记补一段 INTRO，最多保留 20 首，超出时会提示还有多少段没加入 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
@@ -244,7 +245,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.71</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.72</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.72
+- 标记点新增 LRC 歌词导出：每个标记写成 `[mm:ss.xx]` 一行，文件头带上标题、艺术家、专辑和总时长，标题与艺术家直接取导出栏的 ID3 标签
+- 导入标记支持 LRC：`[offset:]` 按标准换算成时间轴提前量，一行多个时间戳也会逐个展开，双语歌词里同时间戳的多行只保留第一行，避免重叠标记
+- 标记列表弹窗顶部新增「导入 LRC」和「导出 LRC」两个按钮，打轴、对歌词时不用再翻 MARKER 菜单
+- 播放列表新增 LRC ZIP：每首带标记的曲目各导出一份 LRC，按列表序号和曲名命名，统一打包成一个 ZIP
+- SPLIT ZIP 的输出格式跟随合并参数条，可以切出 MP3 或 FLAC 片段，预计体积也按对应格式重新估算
+- 修复切换 WAV 位深或 MP3 码率后，MERGE 预计体积没有立即刷新的问题
+
+</details>
+
+<details>
+<summary><b>STABLE 1.71</b></summary>
 
 ### STABLE 1.71
 - 播放列表新增合并参数条：GAP、FADE IN、FADE OUT 和 FORMAT 直接摆在列表上方，实时显示 MERGE 的预计时长与文件体积；参数会记住，下次打开还是上次的设置

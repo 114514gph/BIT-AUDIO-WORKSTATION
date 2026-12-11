@@ -370,6 +370,10 @@ header .blink{
 }
 .marker-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .marker-list-title{font-family:var(--mono);font-size:16px;color:var(--amber);letter-spacing:1px}
+.marker-list-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.marker-list-tools .crop-btn{padding:4px 9px;font-size:10px;white-space:nowrap}
+.marker-list-tools .crop-btn.lrc{color:var(--cyan);border-color:rgba(0,229,255,0.45)}
+.marker-list-tools .crop-btn.lrc:hover{border-color:var(--cyan);color:var(--text);background:rgba(0,229,255,0.12)}
 .marker-list-body{
   overflow-y:auto;border:1px solid var(--border);background:var(--bg);
   min-height:76px;max-height:52vh;
@@ -941,6 +945,10 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
   .crop-info{text-align:center;width:100%}
   .crop-stats{text-align:center;white-space:normal;line-height:1.4}
   .marker-list-window{width:94vw;padding:12px;max-height:80vh}
+  .marker-list-head{flex-direction:column;align-items:stretch;gap:8px}
+  .marker-list-title{font-size:14px;letter-spacing:0.5px}
+  .marker-list-tools{display:grid;grid-template-columns:1fr 1fr 0.72fr;gap:6px}
+  .marker-list-tools .crop-btn{padding:8px 3px;min-height:40px;font-size:9px;letter-spacing:0}
   .marker-row{gap:6px;padding:8px 6px}
   .marker-time{min-width:54px}
   .marker-delta{display:none}

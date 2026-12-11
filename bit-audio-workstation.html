@@ -377,6 +377,10 @@ header .blink{
 }
 .marker-list-head{display:flex;align-items:center;justify-content:space-between;gap:12px}
 .marker-list-title{font-family:var(--mono);font-size:16px;color:var(--amber);letter-spacing:1px}
+.marker-list-tools{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.marker-list-tools .crop-btn{padding:4px 9px;font-size:10px;white-space:nowrap}
+.marker-list-tools .crop-btn.lrc{color:var(--cyan);border-color:rgba(0,229,255,0.45)}
+.marker-list-tools .crop-btn.lrc:hover{border-color:var(--cyan);color:var(--text);background:rgba(0,229,255,0.12)}
 .marker-list-body{
   overflow-y:auto;border:1px solid var(--border);background:var(--bg);
   min-height:76px;max-height:52vh;
@@ -948,6 +952,10 @@ footer .footer-info{margin-top:6px;font-size:12px;opacity:0.7}
   .crop-info{text-align:center;width:100%}
   .crop-stats{text-align:center;white-space:normal;line-height:1.4}
   .marker-list-window{width:94vw;padding:12px;max-height:80vh}
+  .marker-list-head{flex-direction:column;align-items:stretch;gap:8px}
+  .marker-list-title{font-size:14px;letter-spacing:0.5px}
+  .marker-list-tools{display:grid;grid-template-columns:1fr 1fr 0.72fr;gap:6px}
+  .marker-list-tools .crop-btn{padding:8px 3px;min-height:40px;font-size:9px;letter-spacing:0}
   .marker-row{gap:6px;padding:8px 6px}
   .marker-time{min-width:54px}
   .marker-delta{display:none}
@@ -1389,7 +1397,8 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <div class="playlist-actions">
             <button class="pl-ctrl-btn" id="playlistZipBtn" title="批量导出播放列表原音频为 WAV，打包成 ZIP">WAV ZIP</button>
             <button class="pl-ctrl-btn" id="playlistFxZipBtn" title="按当前效果链逐首渲染，打包成 WAV ZIP">FX ZIP</button>
-            <button class="pl-ctrl-btn" id="playlistSplitBtn" title="按各曲目自己的标记点切段，全部打包成 ZIP">SPLIT ZIP</button>
+            <button class="pl-ctrl-btn" id="playlistSplitBtn" title="按各曲目自己的标记点切段，全部打包成 ZIP；格式跟随合并参数条">SPLIT ZIP</button>
+            <button class="pl-ctrl-btn" id="playlistLrcBtn" title="把每首曲目的标记导出为 LRC 歌词，打包成 ZIP">LRC ZIP</button>
             <button class="pl-ctrl-btn" id="playlistMatchBtn" title="按导出栏的 LUFS 目标匹配各轨增益">MATCH</button>
             <button class="pl-ctrl-btn" id="playlistMergeBtn" title="按当前顺序合并为一首 WAV">MERGE</button>
             <button class="pl-ctrl-btn" id="playlistXfadeBtn" title="按重叠淡入淡出合并播放列表">XFADE</button>
@@ -1487,7 +1496,8 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <div class="dropdown-item" data-marker="export">导出标记点 (CSV)</div>
           <div class="dropdown-item" data-marker="export-srt">导出标记点 (SRT 字幕)</div>
           <div class="dropdown-item" data-marker="export-audacity">导出标记点 (Audacity 标签)</div>
-          <div class="dropdown-item" data-marker="import">导入标记点 (CSV/SRT/CUE/标签)</div>
+          <div class="dropdown-item" data-marker="export-lrc">导出标记点 (LRC 歌词)</div>
+          <div class="dropdown-item" data-marker="import">导入标记点 (CSV/SRT/CUE/LRC/标签)</div>
           <div class="dropdown-divider"></div>
           <div class="dropdown-item" data-marker="interval">按间隔生成标记</div>
           <div class="dropdown-item" data-marker="offset">整体偏移标记</div>
@@ -1509,7 +1519,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
             <span id="markerCountVal">0</span>
           </div>
         </div>
-        <input type="file" id="markerFileInput" accept=".csv,.txt,.srt,.cue,.tsv,.labels" style="display:none">
+        <input type="file" id="markerFileInput" accept=".csv,.txt,.srt,.cue,.lrc,.tsv,.labels" style="display:none">
         <button class="btn demo-btn" id="dcBtn">&#9881; DC</button>
         <div class="dropdown-menu hidden" id="dcMenu">
           <div class="dropdown-item" data-dc="detect">检测直流偏移</div>
@@ -1983,7 +1993,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.71 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.72 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -2006,7 +2016,11 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
   <div class="marker-list-window">
     <div class="marker-list-head">
       <span class="marker-list-title" id="markerListTitle">标记列表</span>
-      <button class="btn crop-btn" id="markerListClose">关闭</button>
+      <div class="marker-list-tools">
+        <button class="btn crop-btn lrc" id="markerListLrcImport" title="导入 LRC 歌词，每行歌词变成一个标记">导入 LRC</button>
+        <button class="btn crop-btn lrc" id="markerListLrcExport" title="把当前标记导出为 LRC 歌词">导出 LRC</button>
+        <button class="btn crop-btn" id="markerListClose">关闭</button>
+      </div>
     </div>
     <input type="search" class="marker-list-search" id="markerListSearch" placeholder="搜索标记名称或时间…" autocomplete="off">
     <div class="marker-list-body" id="markerListBody"></div>
@@ -2258,6 +2272,9 @@ const playlistTotal = $('playlistTotal');
 const playlistZipBtn = $('playlistZipBtn');
 const playlistFxZipBtn = $('playlistFxZipBtn');
 const playlistSplitBtn = $('playlistSplitBtn');
+const playlistLrcBtn = $('playlistLrcBtn');
+const markerListLrcImport = $('markerListLrcImport');
+const markerListLrcExport = $('markerListLrcExport');
 const playlistMatchBtn = $('playlistMatchBtn');
 const playlistMergeBtn = $('playlistMergeBtn');
 const playlistXfadeBtn = $('playlistXfadeBtn');
@@ -2749,6 +2766,7 @@ function hideWorkspace(){
 /* ============ 播放列表 ============ */
 // STABLE 1.70：逐轨标记记忆、复制/重命名与选区剪入
 // STABLE 1.71：合并参数条、多格式合并与按标记批量切段
+// STABLE 1.72：LRC 歌词互操作与切片格式
 const PLAYLIST_MAX = 20; // 播放列表最大项数，防止内存累积
 function createPlaylistItem(name, buffer, meta){
   return {
@@ -2922,7 +2940,7 @@ function renderPlaylist(){
       '<span class="pl-mute' + (muted ? ' on' : '') + '" data-idx="' + idx + '" title="' + (muted ? '取消静音' : '静音这首（不参与播放和批量导出）') + '">M</span>' +
       '<span class="pl-name">' + escapeHtml(item.name) + '</span>' +
       '<span class="pl-dur">' + fmtTime(item.buffer.duration) + '</span>' +
-      (markCount ? '<span class="pl-mark" title="该曲目有 ' + markCount + ' 个标记点，可用于 SPLIT ZIP">&#9873;' + markCount + '</span>' : '') +
+      (markCount ? '<span class="pl-mark" title="该曲目有 ' + markCount + ' 个标记点，可用于 SPLIT ZIP 与 LRC 导出">&#9873;' + markCount + '</span>' : '') +
       '<span class="pl-trim' + (Math.abs(trim) < 0.05 ? ' zero' : '') + '" data-idx="' + idx + '" title="增益补偿，点击归零">' + trimText + '</span>' +
       '<span class="pl-move pl-up' + (idx === 0 ? ' off' : '') + '" data-dir="-1" title="上移">&#9650;</span>' +
       '<span class="pl-move pl-down' + (idx === playlist.length - 1 ? ' off' : '') + '" data-dir="1" title="下移">&#9660;</span>' +
@@ -3151,17 +3169,17 @@ async function exportPlaylistSplitZip(){
   if(audible.length === 0){ showToast('播放列表里的曲目都已静音', true); return; }
   // 当前曲目正在编辑的标记先同步回条目
   if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
+  const splitFormat = readMixOptions(false).format;
   const plan = [];
   let totalSegments = 0;
   let estimatedBytes = 0;
-  const bytesPerSample = wavBitDepth === 32 ? 4 : wavBitDepth === 24 ? 3 : 2;
   audible.forEach(item => {
     const segs = markerSegmentsForBuffer(item.buffer, item.markers);
     if(!segs.length) return;
     plan.push({item: item, segs: segs});
     totalSegments += segs.length;
     segs.forEach(seg => {
-      estimatedBytes += 44 + Math.ceil((seg.end - seg.start) * item.buffer.sampleRate) * Math.max(1, item.buffer.numberOfChannels) * bytesPerSample;
+      estimatedBytes += estimateMixBytes(seg.end - seg.start, splitFormat) + 96;
     });
   });
   if(totalSegments === 0){
@@ -3187,12 +3205,12 @@ async function exportPlaylistSplitZip(){
       for(let sIdx = 0; sIdx < entry.segs.length; sIdx++){
         const seg = entry.segs[sIdx];
         const part = sliceBuffer(entry.item.buffer, seg.start, seg.end);
-        const blob = encodeWav(part, wavBitDepth, exportDither);
-        const bytes = new Uint8Array(await blob.arrayBuffer());
+        const out = await encodeAudio(part, splitFormat, splitFormat === 'wav' ? {} : {skipTags: true});
+        const bytes = new Uint8Array(await out.blob.arrayBuffer());
         const trackNo = String(t + 1).padStart(2, '0');
         const segNo = String(sIdx + 1).padStart(2, '0');
         const label = sanitizeFilename(seg.label).slice(0, 24) || ('PART' + segNo);
-        files.push({name: trackNo + '_' + base + '_' + segNo + '_' + label + '.wav', data: bytes});
+        files.push({name: trackNo + '_' + base + '_' + segNo + '_' + label + '.' + out.ext, data: bytes});
         done++;
         updateProgress((done / totalSegments) * 100);
         if(done % 4 === 0) await new Promise(r => setTimeout(r, 0));
@@ -3208,7 +3226,7 @@ async function exportPlaylistSplitZip(){
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     hideProgress();
     const skipped = audible.length - plan.length;
-    showToast('已切分 ' + plan.length + ' 首为 ' + files.length + ' 段' +
+    showToast('已切分 ' + plan.length + ' 首为 ' + files.length + ' 段 · ' + splitFormat.toUpperCase() +
       (skipped ? '，跳过 ' + skipped + ' 首无标记' : '') + ' · ' + (zipBlob.size / 1024 / 1024).toFixed(1) + 'MB');
   }catch(e){
     console.error('playlist split error:', e);
@@ -3218,6 +3236,50 @@ async function exportPlaylistSplitZip(){
 }
 
 if(playlistSplitBtn) playlistSplitBtn.addEventListener('click', exportPlaylistSplitZip);
+
+/* ============ STABLE 1.72：播放列表歌词批量导出 ============ */
+function exportPlaylistLrcZip(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  const audible = playlistAudibleItems();
+  if(audible.length === 0){ showToast('播放列表里的曲目都已静音', true); return; }
+  // 当前曲目正在编辑的标记先同步回条目
+  if(currentPlaylistIndex >= 0 && playlist[currentPlaylistIndex]) savePlaylistItemAnnotations(currentPlaylistIndex);
+  const files = [];
+  let skipped = 0;
+  audible.forEach(item => {
+    const list = Array.isArray(item.markers) ? item.markers : [];
+    if(!list.length){ skipped++; return; }
+    const idx = playlist.indexOf(item) + 1;
+    const base = sanitizeFilename((item.name || 'track').replace(/\.[^.]+$/, '')).slice(0, 40) || 'track';
+    const title = (item.name || '').replace(/\.[^.]+$/, '') || ('TRACK ' + String(idx).padStart(2, '0'));
+    const text = buildLrcText(title, list, item.buffer.duration, {});
+    files.push({
+      name: String(idx).padStart(2, '0') + '_' + base + '.lrc',
+      data: new TextEncoder().encode(text)
+    });
+  });
+  if(!files.length){
+    showToast('列表里的曲目还没有标记点，先给曲目打标记再导出歌词', true);
+    return;
+  }
+  try{
+    const zipBlob = buildStoreZip(files);
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = 'BIT-AUDIO-LRC_' + stamp + '.zip';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    const size = zipBlob.size < 1024 ? zipBlob.size + 'B' : (zipBlob.size / 1024).toFixed(1) + 'KB';
+    showToast('已导出 ' + files.length + ' 首歌词' + (skipped ? '，跳过 ' + skipped + ' 首无标记' : '') + ' · ' + size);
+  }catch(e){
+    console.error('playlist lrc error:', e);
+    showToast('导出歌词失败: ' + (e.message || '未知错误'), true);
+  }
+}
+
+if(playlistLrcBtn) playlistLrcBtn.addEventListener('click', exportPlaylistLrcZip);
 
 /* STABLE 1.67：播放列表效果链批量导出 */
 async function processBufferWithSettings(buffer, onProgress){
@@ -5644,7 +5706,7 @@ function updateActivePlaylistMarkBadge(){
     else row.appendChild(badge);
   }
   badge.textContent = '\u2691' + n;
-  badge.title = '该曲目有 ' + n + ' 个标记点，可用于 SPLIT ZIP';
+  badge.title = '该曲目有 ' + n + ' 个标记点，可用于 SPLIT ZIP 与 LRC 导出';
 }
 
 /* ============ STABLE 1.51：标记列表 ============ */
@@ -5779,6 +5841,11 @@ function renderMarkerList(){
 }
 
 if(markerListClose) markerListClose.addEventListener('click', closeMarkerList);
+if(markerListLrcExport) markerListLrcExport.addEventListener('click', exportMarkerLrc);
+if(markerListLrcImport) markerListLrcImport.addEventListener('click', ()=>{
+  if(!originalBuffer){ showToast('请先载入音频再导入歌词', true); return; }
+  if(markerFileInput) markerFileInput.click();
+});
 if(markerListSearch) markerListSearch.addEventListener('input', renderMarkerList);
 if(markerListModal) markerListModal.addEventListener('click', e=>{
   if(e.target === markerListModal) closeMarkerList();
@@ -5848,6 +5915,105 @@ function exportMarkerAudacity(){
   setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
   showToast('已导出 Audacity 标签：' + sorted.length + ' 个区间');
 }
+/* ============ STABLE 1.72：LRC 歌词互操作 ============ */
+// LRC 时间标签固定到百分秒：[mm:ss.xx]
+function lrcTime(t){
+  t = Math.max(0, Number(t) || 0);
+  const cs = Math.round(t * 100);
+  const totalSec = Math.floor(cs / 100);
+  const cent = cs % 100;
+  const sec = totalSec % 60;
+  const min = Math.floor(totalSec / 60);
+  return String(min).padStart(2,'0') + ':' + String(sec).padStart(2,'0') + '.' + String(cent).padStart(2,'0');
+}
+// LRC 头部的文本字段不能带方括号和换行，长度也比标记名宽松
+function lrcSafe(value, max){
+  return String(value == null ? '' : value)
+    .replace(/[\r\n\t]+/g, ' ')
+    .replace(/[\[\]]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, max || 60);
+}
+function lrcMetaForCurrent(){
+  try{
+    const tags = readId3Tags();
+    return {title: tags.title || '', artist: tags.artist || '', album: tags.album || ''};
+  }catch(e){
+    return {title:'', artist:'', album:''};
+  }
+}
+function buildLrcText(title, list, durationSec, meta){
+  meta = meta || {};
+  const sorted = (list || [])
+    .filter(m => m && Number.isFinite(m.time))
+    .map(m => ({time: Math.max(0, m.time), name: m.name}))
+    .sort((a,b)=>a.time - b.time);
+  const lines = ['[ti:' + lrcSafe(title || 'audio', 60) + ']'];
+  if(meta.artist) lines.push('[ar:' + lrcSafe(meta.artist, 40) + ']');
+  if(meta.album) lines.push('[al:' + lrcSafe(meta.album, 60) + ']');
+  lines.push('[by:MengYou Studio]');
+  lines.push('[re:BIT AUDIO WORKSTATION]');
+  if(Number.isFinite(durationSec) && durationSec > 0) lines.push('[length:' + lrcTime(durationSec) + ']');
+  lines.push('[offset:0]');
+  lines.push('');
+  sorted.forEach((m)=>{
+    lines.push('[' + lrcTime(m.time) + ']' + (cleanMarkerName(m.name) || '\u266a'));
+  });
+  return lines.join('\n') + '\n';
+}
+function exportMarkerLrc(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  if(!markers || markers.length === 0){ showToast('没有标记点可导出', true); return; }
+  const meta = lrcMetaForCurrent();
+  const title = meta.title || markerBaseName() || 'audio';
+  const text = buildLrcText(title, markers, originalBuffer.duration, meta);
+  const blob = new Blob([text], {type:'text/plain;charset=utf-8'});
+  const link = document.createElement('a');
+  link.download = markerBaseName() + '_lyrics.lrc';
+  link.href = URL.createObjectURL(blob);
+  link.click();
+  setTimeout(()=>URL.revokeObjectURL(link.href), 1000);
+  showToast('已导出 LRC：' + markers.length + ' 行歌词');
+}
+// LRC 的 [offset:+N] 表示歌词整体提前 N 毫秒，这里换算成时间轴上的减量
+function parseLrcMarkers(text){
+  const normalized = String(text || '').replace(/\r/g, '').replace(/^\uFEFF/, '');
+  let offsetMs = 0;
+  const om = normalized.match(/\[offset:\s*([+-]?\d+)\s*\]/i);
+  if(om) offsetMs = parseInt(om[1], 10) || 0;
+  const timeRe = /\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g;
+  const entries = [];
+  const seen = new Set();
+  for(const raw of normalized.split('\n')){
+    const line = raw.trim();
+    if(!line) continue;
+    if(/^\[(ti|ar|al|by|re|offset|length|tool|ve):/i.test(line)) continue;
+    const times = [];
+    let m;
+    timeRe.lastIndex = 0;
+    while((m = timeRe.exec(line)) !== null){
+      const min = parseInt(m[1], 10);
+      const sec = parseInt(m[2], 10);
+      const frac = m[3] != null ? parseInt(m[3].padEnd(3, '0'), 10) / 1000 : 0;
+      times.push(min * 60 + sec + frac);
+    }
+    if(!times.length) continue;
+    const label = line.replace(/\[(\d{1,3}):(\d{1,2})(?:[.:](\d{1,3}))?\]/g, '').trim();
+    if(!label) continue;
+    for(const t of times){
+      const adj = t - offsetMs / 1000;
+      if(adj < -0.001) continue;
+      // 同一时间戳的多行（双语歌词很常见）只保留第一行，避免重叠标记
+      const key = adj.toFixed(2);
+      if(seen.has(key)) continue;
+      seen.add(key);
+      entries.push({time: Math.max(0, adj), name: label});
+    }
+  }
+  return entries;
+}
+
 function parseMarkerSeconds(value){
   const text = String(value == null ? '' : value).trim().replace(',', '.');
   if(/^\d+(?::\d+){1,2}(?:\.\d+)?$/.test(text)){
@@ -5936,7 +6102,9 @@ function parseCsvMarkers(text){
 }
 function parseMarkerImport(text, filename){
   const name = String(filename || '').toLowerCase();
-  if(name.endsWith('.srt') || String(text).includes('-->')) return parseSrtMarkers(text);
+  const raw = String(text || '');
+  if(name.endsWith('.srt') || raw.includes('-->')) return parseSrtMarkers(text);
+  if(name.endsWith('.lrc') || (/^\[\d{1,3}:\d{1,2}(?:[.:]\d{1,3})?\]/m.test(raw) && /\[(ti|ar|al|by|re|offset|length):/i.test(raw))) return parseLrcMarkers(text);
   if(name.endsWith('.cue') || /^\s*(REM|FILE|TRACK|INDEX)\b/im.test(String(text))) return parseCueMarkers(text);
   if(name.endsWith('.tsv') || name.endsWith('.labels') || name.endsWith('.lab') || String(text).includes('\t')) return parseAudacityMarkers(text);
   return parseCsvMarkers(text);
@@ -6076,6 +6244,9 @@ if(markerBtn && markerMenu){
     }
     else if(action === 'export-audacity'){
       exportMarkerAudacity();
+    }
+    else if(action === 'export-lrc'){
+      exportMarkerLrc();
     }
     else if(action === 'import'){
       markerFileInput.click();
@@ -7403,6 +7574,7 @@ const _mp3BrBtns = $('mp3BitrateBtns'); if(_mp3BrBtns){
       currentBitrate = parseInt(btn.dataset.br, 10);
       const hint = $('mp3BitrateHint');
       if(hint) hint.textContent = currentBitrate + 'kbps';
+      updateMixEstimate();
     });
   });
 }
@@ -10032,6 +10204,7 @@ document.querySelectorAll('[data-wav-bps]').forEach(btn => {
     try{ localStorage.setItem('wavBitDepth', wavBitDepth); }catch(e){}
     updateWavDepthHint();
     updateExportHint();
+    updateMixEstimate();
   });
 });
 document.querySelectorAll('.dropdown-item[data-format]').forEach(item=>{
