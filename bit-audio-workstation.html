@@ -805,6 +805,23 @@ input[type=range]::-moz-range-thumb{
 .id3-input:focus{outline:none;border-color:var(--accent)}
 .id3-row.disabled{opacity:0.45;pointer-events:none}
 
+/* STABLE 1.73：MP3 内嵌封面与章节开关 */
+.cover-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cover-pick{
+  font-family:var(--pixel);font-size:9px;letter-spacing:.5px;
+  color:var(--cyan);background:var(--panel2);border:1px solid rgba(0,229,255,.55);
+  padding:6px 10px;cursor:pointer;transition:all .15s;
+}
+.cover-pick:hover{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
+.cover-thumb{width:30px;height:30px;object-fit:cover;border:1px solid var(--border);background:#000;image-rendering:auto}
+.cover-name{font-family:var(--mono);font-size:11px;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cover-clear{
+  font-family:var(--pixel);font-size:9px;line-height:1;
+  color:var(--pink);background:var(--panel2);border:1px solid rgba(255,45,149,.55);
+  padding:6px 9px;cursor:pointer;transition:all .15s;
+}
+.cover-clear:hover{color:var(--bg);background:var(--pink);border-color:var(--pink)}
+
 /* ============ 主题切换 ============ */
 .theme-panel{margin-top:12px}
 .theme-row{display:flex;align-items:center;gap:10px;margin-top:8px}
@@ -1962,6 +1979,10 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <input type="checkbox" id="tagNameToggle">
           <span>用标签命名文件</span>
         </label>
+        <label class="toggle hidden" id="chapterToggleWrap" title="把标记点写成 MP3 章节（ID3 CHAP/CTOC）">
+          <input type="checkbox" id="id3ChapterToggle" checked>
+          <span>MP3 章节</span>
+        </label>
         <div class="export-filename-row">
           <span class="sr-label">文件名</span>
           <input type="text" id="exportFilename" placeholder="自动" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:var(--pixel);font-size:12px;border-radius:4px;width:140px;">
@@ -1974,6 +1995,15 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <input type="text" class="id3-input" id="id3Album" placeholder="专辑" maxlength="80">
           <input type="text" class="id3-input" id="id3Year" placeholder="年份" maxlength="4" style="width:72px">
           <input type="text" class="id3-input" id="id3Genre" placeholder="流派" maxlength="40" style="width:96px">
+        </div>
+        <!-- STABLE 1.73：MP3 内嵌封面（ID3 APIC） -->
+        <div class="cover-row hidden" id="coverRow" title="MP3 内嵌封面（ID3 APIC），支持 PNG / JPEG，最大 2MB">
+          <span class="sr-label">封面</span>
+          <button class="btn cover-pick" id="coverPickBtn">选择图片</button>
+          <img class="cover-thumb hidden" id="coverThumb" alt="封面预览" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+          <span class="cover-name" id="coverName">未选择</span>
+          <button class="btn cover-clear hidden" id="coverClearBtn" title="清除封面">✕</button>
+          <input type="file" id="coverInput" accept="image/png,image/jpeg" hidden>
         </div>
         <div class="sample-rate-select">
           <span class="sr-label">采样率</span>
@@ -1993,7 +2023,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.72 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.73 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -3662,8 +3692,13 @@ async function mergePlaylistToFile(){
     }
     const rendered = await offline.startRendering();
     updateProgress(70);
-    const wavOptions = format === 'wav' ? {cues: cues} : {skipTags: true};
-    const result = await encodeAudio(rendered, format, wavOptions || {});
+    const tags = readId3Tags();
+    if(!($('id3Title') && $('id3Title').value.trim())) tags.title = 'BIT-AUDIO MIX';
+    const mp3Chapters = cues.map(c => ({time: c.time, name: c.name}));
+    const audioOptions = format === 'wav'
+      ? {tags, cues: cues}
+      : (format === 'mp3' ? {tags, chapters: mp3Chapters, cover: getCoverForExport()} : {skipTags: true});
+    const result = await encodeAudio(rendered, format, audioOptions || {});
     const d = new Date();
     const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
     const a = document.createElement('a');
@@ -3677,6 +3712,11 @@ async function mergePlaylistToFile(){
     if(gap > 0) note += ' · 间隔 ' + gap.toFixed(1) + 's';
     if(fadeIn > 0.001 || fadeOut > 0.001) note += ' · 淡入 ' + fadeIn.toFixed(1) + 's / 淡出 ' + fadeOut.toFixed(1) + 's';
     if(format === 'wav') note += ' · ' + cues.length + ' 个章节';
+    if(format === 'mp3'){
+      const chapterCount = normalizeChapterPoints(mp3Chapters, rendered.duration).length;
+      if(chapterCount) note += ' · ' + chapterCount + ' 章节';
+      if(coverArt) note += ' · 封面';
+    }
     showToast(note + fadeNote);
   }catch(e){
     console.error('playlist merge error:', e);
@@ -3733,6 +3773,7 @@ async function mergePlaylistWithCrossfade(){
     const offline = new (window.OfflineAudioContext || window.webkitOfflineAudioContext)(2, Math.max(1, Math.ceil(totalDur * sr)), sr);
     let offset = 0;
     const total = audible.length;
+    const starts = [];
     for(let i = 0; i < total; i++){
       const item = audible[i];
       const source = offline.createBufferSource();
@@ -3751,6 +3792,7 @@ async function mergePlaylistWithCrossfade(){
         scheduleCrossfadeCurve(fadeGain.gain, offset + dur - xfade, xfade, false);
       }
       source.start(offset);
+      starts.push({time: offset, name: trackChapterName(item, i)});
       offset += dur - (i < total - 1 ? xfade : 0);
       updateProgress((i / total) * 30);
       if(i % 3 === 2) await new Promise(r => setTimeout(r, 0));
@@ -3758,7 +3800,13 @@ async function mergePlaylistWithCrossfade(){
     updateProgress(55);
     const rendered = await offline.startRendering();
     updateProgress(75);
-    const xfadeResult = await encodeAudio(rendered, xfadeFormat, xfadeFormat === 'wav' ? {cues: []} : {skipTags: true});
+    const tags = readId3Tags();
+    if(!($('id3Title') && $('id3Title').value.trim())) tags.title = 'BIT-AUDIO XFADE';
+    const chapters = starts.map(s => ({time: s.time, name: s.name}));
+    const audioOptions = xfadeFormat === 'wav'
+      ? {tags, cues: starts}
+      : (xfadeFormat === 'mp3' ? {tags, chapters, cover: getCoverForExport()} : {skipTags: true});
+    const xfadeResult = await encodeAudio(rendered, xfadeFormat, audioOptions || {});
     const d = new Date();
     const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
     const a = document.createElement('a');
@@ -3768,7 +3816,13 @@ async function mergePlaylistWithCrossfade(){
     setTimeout(() => URL.revokeObjectURL(a.href), 2000);
     updateProgress(100);
     hideProgress();
-    showToast('已交叉合并 ' + total + ' 首 · ' + xfadeResult.ext.toUpperCase() + '，交叉 ' + xfade.toFixed(2) + 's，时长 ' + fmtTime(rendered.duration));
+    let xfadeNote = '已交叉合并 ' + total + ' 首 · ' + xfadeResult.ext.toUpperCase() + '，交叉 ' + xfade.toFixed(2) + 's，时长 ' + fmtTime(rendered.duration);
+    if(xfadeFormat === 'wav' || xfadeFormat === 'mp3'){
+      const chapterCount = normalizeChapterPoints(chapters, rendered.duration).length;
+      if(chapterCount) xfadeNote += ' · ' + chapterCount + ' 章节';
+    }
+    if(xfadeFormat === 'mp3' && coverArt) xfadeNote += ' · 封面';
+    showToast(xfadeNote);
   }catch(e){
     console.error('playlist xfade error:', e);
     hideProgress();
@@ -3938,7 +3992,9 @@ async function loadFile(file){
     const isMp3 = /\.mp3$/i.test(file.name) || file.type === 'audio/mpeg';
     const isWav = /\.wav$/i.test(file.name) || /audio\/(x-)?wav/i.test(file.type);
     const embeddedTags = isMp3 ? readId3v2FromBuffer(ab) : (isWav ? readWavInfoFromBuffer(ab) : null);
-    const embeddedCues = isWav ? readWavCuePointsFromBuffer(ab) : null;
+    const embeddedCues = isWav
+      ? readWavCuePointsFromBuffer(ab)
+      : (isMp3 && embeddedTags && embeddedTags.chapters && embeddedTags.chapters.length ? embeddedTags.chapters : null);
     if(loadCancelled) return;
     updateProgress(95);
     clearEditHistory();
@@ -3968,7 +4024,11 @@ async function loadFile(file){
       fmtTime(originalBuffer.duration) + ' · ' +
       (file.size/1024/1024).toFixed(2) + 'MB';
     computeAudioStats(originalBuffer);
-    if(embeddedTags) applyEmbeddedTags(embeddedTags);
+    let embeddedCoverLoaded = false;
+    if(embeddedTags){
+      applyEmbeddedTags(embeddedTags);
+      embeddedCoverLoaded = applyEmbeddedCover(embeddedTags.cover);
+    }
     clearSelection();
     const loadedPlaylistIdx = addToPlaylist(file.name, originalBuffer);
     loadedNewItem = true;
@@ -3981,6 +4041,7 @@ async function loadFile(file){
     hideProgress();
     let loadedMsg = '加载完成';
     if(embeddedTags) loadedMsg += ' · 已读取音频标签';
+    if(embeddedCoverLoaded) loadedMsg += ' · 已读取封面';
     if(importedCues) loadedMsg += ' · 导入 ' + importedCues + ' 个标记';
     showToast(loadedMsg);
   }catch(err){
@@ -4089,7 +4150,9 @@ async function loadFromUrl(url){
       const isMp3 = /\.mp3$/i.test(cleanUrl);
       const isWav = /\.wav$/i.test(cleanUrl);
       const embeddedTags = isMp3 ? readId3v2FromBuffer(ab.buffer) : (isWav ? readWavInfoFromBuffer(ab.buffer) : null);
-      const embeddedCues = isWav ? readWavCuePointsFromBuffer(ab.buffer) : null;
+      const embeddedCues = isWav
+        ? readWavCuePointsFromBuffer(ab.buffer)
+        : (isMp3 && embeddedTags && embeddedTags.chapters && embeddedTags.chapters.length ? embeddedTags.chapters : null);
       // 解码
       startFakeProgress('解码中…', true);
       const ctx = ensureCtx();
@@ -4119,7 +4182,11 @@ async function loadFromUrl(url){
         originalBuffer.sampleRate + 'Hz · ' +
         fmtTime(originalBuffer.duration) + ' · URL';
       computeAudioStats(originalBuffer);
-      if(embeddedTags) applyEmbeddedTags(embeddedTags);
+      let embeddedCoverLoaded = false;
+      if(embeddedTags){
+        applyEmbeddedTags(embeddedTags);
+        embeddedCoverLoaded = applyEmbeddedCover(embeddedTags.cover);
+      }
       clearSelection();
       const loadedPlaylistIdx = addToPlaylist(name, originalBuffer);
       if(loadedPlaylistIdx >= 0 && playlist[loadedPlaylistIdx] && playlist[loadedPlaylistIdx].buffer === originalBuffer){
@@ -4131,6 +4198,7 @@ async function loadFromUrl(url){
       hideProgress();
       let loadedMsg = '加载完成';
       if(embeddedTags) loadedMsg += ' · 已读取音频标签';
+      if(embeddedCoverLoaded) loadedMsg += ' · 已读取封面';
       if(importedCues) loadedMsg += ' · 导入 ' + importedCues + ' 个标记';
       showToast(loadedMsg);
       return;
@@ -9662,6 +9730,11 @@ function buildId3Frame(frameId, text){
   payload[0] = 0x01;   // UTF-16 with BOM
   payload[1] = 0xFF; payload[2] = 0xFE;  // little-endian BOM
   payload.set(body, 3);
+  return buildId3RawFrame(frameId, payload);
+}
+
+/* 组装任意 payload 的 ID3v2.3 帧（CHAP / CTOC / APIC 用） */
+function buildId3RawFrame(frameId, payload){
   const frame = new Uint8Array(10 + payload.length);
   for(let i = 0; i < 4; i++) frame[i] = frameId.charCodeAt(i);
   const size = payload.length;  // v2.3 用普通 32 位大端
@@ -9679,17 +9752,99 @@ function toSyncSafe(n){
   return [(n >>> 21) & 0x7F, (n >>> 14) & 0x7F, (n >>> 7) & 0x7F, n & 0x7F];
 }
 
+/* 章节点整理：排序、去掉零长度、最多 255 个（CTOC 的条目数只有一个字节能装） */
+function normalizeChapterPoints(points, duration){
+  const list = (Array.isArray(points) ? points : [])
+    .filter(p => p && Number.isFinite(p.time) && p.time >= 0)
+    .map(p => ({time: Math.max(0, Number(p.time)), name: cleanMarkerName(p.name) || 'CHAPTER'}))
+    .sort((a, b) => a.time - b.time);
+  const out = [];
+  for(let i = 0; i < list.length && out.length < 255; i++){
+    const start = list[i].time;
+    const next = i + 1 < list.length ? list[i + 1].time : (Number.isFinite(duration) ? duration : start + 0.1);
+    if(next - start <= 0.005) continue;
+    out.push({time: start, end: next, name: list[i].name.slice(0, 64)});
+  }
+  return out;
+}
+
+/* ID3v2.3 CHAP + CTOC：章节名用 TIT2 子帧，时间单位毫秒 */
+function buildId3ChapterFrames(points, duration, tagTitle){
+  const list = normalizeChapterPoints(points, duration);
+  if(!list.length) return [];
+  const frames = [];
+  const ids = [];
+  list.forEach((ch, i) => {
+    const id = 'ch' + String(i + 1).padStart(3, '0');
+    ids.push(id);
+    const idBytes = new TextEncoder().encode(id);
+    const titleFrame = buildId3Frame('TIT2', ch.name || ('章节 ' + (i + 1)));
+    const payload = new Uint8Array(idBytes.length + 1 + 16 + (titleFrame ? titleFrame.length : 0));
+    payload.set(idBytes, 0);
+    payload[idBytes.length] = 0;
+    const view = new DataView(payload.buffer);
+    const p = idBytes.length + 1;
+    view.setUint32(p, Math.max(0, Math.round(ch.time * 1000)), false);
+    view.setUint32(p + 4, Math.max(0, Math.round(ch.end * 1000)), false);
+    view.setUint32(p + 8, 0xFFFFFFFF, false);  // 文件内字节偏移未知
+    view.setUint32(p + 12, 0xFFFFFFFF, false);
+    if(titleFrame) payload.set(titleFrame, p + 16);
+    frames.push(buildId3RawFrame('CHAP', payload));
+  });
+  const tocId = new TextEncoder().encode('toc');
+  const childBytes = ids.reduce((sum, id) => sum + id.length + 1, 0);
+  const titleFrame = buildId3Frame('TIT2', '章节');
+  const payload = new Uint8Array(tocId.length + 1 + 1 + 1 + childBytes + (titleFrame ? titleFrame.length : 0));
+  let p = 0;
+  payload.set(tocId, p); p += tocId.length;
+  payload[p++] = 0;
+  payload[p++] = 0x03;              // top-level + ordered
+  payload[p++] = ids.length & 0xFF; // 最多 255
+  for(const id of ids){
+    const b = new TextEncoder().encode(id);
+    payload.set(b, p); p += b.length;
+    payload[p++] = 0;
+  }
+  if(titleFrame) payload.set(titleFrame, p);
+  frames.push(buildId3RawFrame('CTOC', payload));
+  return frames;
+}
+
+/* ID3v2.3 APIC：编码位 + MIME + 图片类型 + 描述 + 图片数据 */
+function buildId3ApicFrame(cover){
+  if(!cover || !cover.bytes || !cover.bytes.length) return null;
+  const mime = /^image\//i.test(cover.mime || '') ? cover.mime : 'image/jpeg';
+  const mimeBytes = new TextEncoder().encode(mime);
+  const desc = new Uint8Array(0);
+  const image = cover.bytes instanceof Uint8Array ? cover.bytes : new Uint8Array(cover.bytes);
+  const payload = new Uint8Array(1 + mimeBytes.length + 1 + 1 + desc.length + 1 + image.length);
+  let p = 0;
+  payload[p++] = 0x00;               // ISO-8859-1，MIME 和空描述都用它
+  payload.set(mimeBytes, p); p += mimeBytes.length;
+  payload[p++] = 0x00;
+  payload[p++] = 0x03;               // front cover
+  payload[p++] = 0x00;               // 空描述终止符
+  payload.set(image, p);
+  return buildId3RawFrame('APIC', payload);
+}
+
 /* 生成完整的 ID3v2.3 标签块，没有任何字段时返回 null */
-function buildId3v2Tag(tags){
-  if(!tags) return null;
-  const year = /^\d{4}$/.test(tags.year) ? tags.year : '';
+function buildId3v2Tag(tags, options = {}){
+  const safeTags = tags || {};
+  const year = /^\d{4}$/.test(safeTags.year || '') ? safeTags.year : '';
   const frames = [
-    buildId3Frame('TIT2', tags.title),
-    buildId3Frame('TPE1', tags.artist),
-    buildId3Frame('TALB', tags.album),
+    buildId3Frame('TIT2', safeTags.title),
+    buildId3Frame('TPE1', safeTags.artist),
+    buildId3Frame('TALB', safeTags.album),
     buildId3Frame('TYER', year),
-    buildId3Frame('TCON', tags.genre)
+    buildId3Frame('TCON', safeTags.genre)
   ].filter(Boolean);
+  const coverFrame = options.cover ? buildId3ApicFrame(options.cover) : null;
+  if(coverFrame) frames.push(coverFrame);
+  const chapterFrames = options.chapters && options.chapters.length
+    ? buildId3ChapterFrames(options.chapters, options.duration, safeTags.title)
+    : [];
+  if(chapterFrames.length) frames.push(...chapterFrames);
   if(!frames.length) return null;
   const bodyLen = frames.reduce((sum, f) => sum + f.length, 0);
   const header = new Uint8Array(10);
@@ -9747,6 +9902,60 @@ function id3DecodeText(payload){
   return new TextDecoder('utf-8').decode(body).replace(/\0[\s\S]*$/, '').trim();
 }
 
+/* STABLE 1.73：解析 MP3 章节（CHAP）与内嵌封面（APIC） */
+function parseId3ChapFrame(payload, major){
+  if(!payload || payload.length < 22) return null;
+  let p = 0;
+  while(p < payload.length && payload[p] !== 0) p++;
+  if(p + 17 > payload.length) return null;
+  p++;  // 跳过元素 ID 的终止符
+  const view = new DataView(payload.buffer, payload.byteOffset + p, 16);
+  const start = view.getUint32(0, false);
+  if(start === 0xFFFFFFFF || start > 86400000) return null;
+  p += 16;
+  let name = '';
+  const hdrLen = major === 2 ? 6 : 10;
+  while(p + hdrLen <= payload.length){
+    const sid = String.fromCharCode.apply(null, payload.subarray(p, p + (major === 2 ? 3 : 4)));
+    if(!/^[A-Z0-9]{3,4}$/.test(sid)) break;
+    let fsize;
+    if(major === 2){
+      fsize = (payload[p+3] << 16) | (payload[p+4] << 8) | payload[p+5];
+    }else if(major === 4){
+      fsize = ((payload[p+4] & 0x7f) << 21) | ((payload[p+5] & 0x7f) << 14) | ((payload[p+6] & 0x7f) << 7) | (payload[p+7] & 0x7f);
+    }else{
+      fsize = (payload[p+4] << 24) | (payload[p+5] << 16) | (payload[p+6] << 8) | payload[p+7];
+    }
+    if(fsize <= 0 || p + hdrLen + fsize > payload.length) break;
+    const sub = payload.subarray(p + hdrLen, p + hdrLen + fsize);
+    if(sid === 'TIT2' || sid === 'TT2') name = id3DecodeText(sub);
+    p += hdrLen + fsize;
+  }
+  return {time: start / 1000, name: cleanMarkerName(name) || 'CHAPTER'};
+}
+
+function parseId3PictureFrame(payload){
+  if(!payload || payload.length < 6) return null;
+  const enc = payload[0];
+  let p = 1;
+  while(p < payload.length && payload[p] !== 0) p++;
+  if(p + 2 >= payload.length) return null;
+  const mime = String.fromCharCode.apply(null, payload.subarray(1, p)).trim() || 'image/jpeg';
+  p++;  // MIME 终止符
+  const picType = payload[p++];
+  if(enc === 1 || enc === 2){
+    while(p + 1 < payload.length && !(payload[p] === 0 && payload[p+1] === 0)) p += 2;
+    p += 2;
+  }else{
+    while(p < payload.length && payload[p] !== 0) p++;
+    p++;
+  }
+  if(p >= payload.length) return null;
+  const bytes = new Uint8Array(payload.subarray(p));
+  if(bytes.length < 10) return null;
+  return {mime: mime, bytes: bytes, name: '内嵌封面', picType: picType};
+}
+
 function readId3v2FromBuffer(buffer){
   try{
     const u = new Uint8Array(buffer);
@@ -9775,7 +9984,7 @@ function readId3v2FromBuffer(buffer){
         p = ext + 4;
       }
     }
-    const found = { title:'', artist:'', album:'', year:'', genre:'' };
+    const found = { title:'', artist:'', album:'', year:'', genre:'', chapters: [], cover: null };
     const idLen = major === 2 ? 3 : 4;
     while(p + idLen + (major === 2 ? 3 : 6) <= body.length){
       const id = String.fromCharCode.apply(null, body.subarray(p, p + idLen));
@@ -9799,9 +10008,18 @@ function readId3v2FromBuffer(buffer){
       else if(id === 'TYER' || id === 'TYE') found.year = id3DecodeText(payload);
       else if(id === 'TDRC') found.year = id3DecodeText(payload).slice(0, 4);
       else if(id === 'TCON' || id === 'TCO') found.genre = id3DecodeText(payload);
+      else if(id === 'CHAP' && major >= 3){
+        const ch = parseId3ChapFrame(payload, major);
+        if(ch) found.chapters.push(ch);
+      }
+      else if(id === 'APIC' && major >= 3){
+        const pic = parseId3PictureFrame(payload);
+        if(pic) found.cover = pic;
+      }
       p += hdr + fsize;
     }
-    if(!found.title && !found.artist && !found.album && !found.year && !found.genre) return null;
+    found.chapters.sort((a, b) => a.time - b.time);
+    if(!found.title && !found.artist && !found.album && !found.year && !found.genre && !found.chapters.length && !found.cover) return null;
     if(!/^\d{4}$/.test(found.year)) found.year = '';
     return found;
   }catch(e){
@@ -9938,9 +10156,100 @@ function applyEmbeddedTags(tags){
 /* 非 MP3 格式时标签区置灰，避免误解 */
 function updateId3Availability(){
   const row = $('id3Row');
-  if(!row) return;
-  if(exportFormat === 'mp3' || exportFormat === 'wav') row.classList.remove('disabled');
-  else row.classList.add('disabled');
+  if(row){
+    if(exportFormat === 'mp3' || exportFormat === 'wav') row.classList.remove('disabled');
+    else row.classList.add('disabled');
+  }
+  const cover = $('coverRow');
+  if(cover) cover.classList.toggle('hidden', exportFormat !== 'mp3');
+  const chapter = $('chapterToggleWrap');
+  if(chapter) chapter.classList.toggle('hidden', exportFormat !== 'mp3');
+}
+
+/* STABLE 1.73：MP3 内嵌封面 */
+const COVER_MAX_BYTES = 2 * 1024 * 1024;
+let coverArt = null;        // {mime, bytes, name}
+let coverArtUrl = null;
+const coverRow = $('coverRow');
+const coverPickBtn = $('coverPickBtn');
+const coverClearBtn = $('coverClearBtn');
+const coverInput = $('coverInput');
+const coverThumb = $('coverThumb');
+const coverName = $('coverName');
+
+function updateCoverUI(){
+  if(!coverName) return;
+  const has = !!(coverArt && coverArt.bytes && coverArt.bytes.length);
+  if(coverName) coverName.textContent = has ? coverArt.name : '未选择';
+  if(coverThumb) coverThumb.classList.toggle('hidden', !has);
+  if(coverClearBtn) coverClearBtn.classList.toggle('hidden', !has);
+  if(coverPickBtn) coverPickBtn.textContent = has ? '更换图片' : '选择图片';
+}
+function setCoverArt(mime, bytes, name){
+  if(coverArtUrl){ try{ URL.revokeObjectURL(coverArtUrl); }catch(e){} coverArtUrl = null; }
+  const safeMime = (mime === 'image/jpg') ? 'image/jpeg' : mime;
+  coverArt = {mime: safeMime, bytes: bytes, name: name || '封面'};
+  try{
+    coverArtUrl = URL.createObjectURL(new Blob([bytes], {type: safeMime}));
+    if(coverThumb) coverThumb.src = coverArtUrl;
+  }catch(e){ coverArtUrl = null; }
+  updateCoverUI();
+}
+function clearCoverArt(){
+  if(coverArtUrl){ try{ URL.revokeObjectURL(coverArtUrl); }catch(e){} coverArtUrl = null; }
+  coverArt = null;
+  if(coverThumb){ coverThumb.src = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7'; }
+  updateCoverUI();
+}
+function getCoverForExport(){
+  return coverArt ? {mime: coverArt.mime, bytes: coverArt.bytes} : null;
+}
+function applyEmbeddedCover(cover){
+  if(!cover || !cover.bytes || !cover.bytes.length) return false;
+  const mime = /^image\//i.test(cover.mime || '') ? cover.mime : 'image/jpeg';
+  setCoverArt(mime, cover.bytes, cover.name || '内嵌封面');
+  return true;
+}
+async function applyCoverFile(file){
+  if(!file) return;
+  if(file.size > COVER_MAX_BYTES){ showToast('封面图片不能超过 2MB', true); return; }
+  let mime = file.type || '';
+  if(!/^image\/(png|jpeg)$/.test(mime)){
+    mime = /\.png$/i.test(file.name) ? 'image/png' : (/\.(jpg|jpeg)$/i.test(file.name) ? 'image/jpeg' : '');
+  }
+  if(!mime){ showToast('封面只支持 PNG 或 JPEG', true); return; }
+  try{
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const isPng = bytes.length > 8 && bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4E && bytes[3] === 0x47;
+    const isJpg = bytes.length > 3 && bytes[0] === 0xFF && bytes[1] === 0xD8 && bytes[2] === 0xFF;
+    if(!isPng && !isJpg){ showToast('图片文件内容不是有效的 PNG / JPEG', true); return; }
+    setCoverArt(isPng ? 'image/png' : 'image/jpeg', bytes, file.name);
+    showToast('封面已载入：' + file.name);
+  }catch(e){
+    showToast('读取封面失败: ' + (e.message || '未知错误'), true);
+  }
+}
+
+if(coverPickBtn && coverInput) coverPickBtn.addEventListener('click', ()=> coverInput.click());
+if(coverClearBtn) coverClearBtn.addEventListener('click', ()=> clearCoverArt());
+if(coverInput) coverInput.addEventListener('change', async ()=>{
+  const file = coverInput.files && coverInput.files[0];
+  await applyCoverFile(file);
+  coverInput.value = '';
+});
+updateCoverUI();
+
+/* MP3 章节开关状态记忆 */
+const ID3_CHAPTER_KEY = 'bitId3Chapters';
+const id3ChapterToggle = $('id3ChapterToggle');
+if(id3ChapterToggle){
+  try{
+    const saved = localStorage.getItem(ID3_CHAPTER_KEY);
+    if(saved === '0') id3ChapterToggle.checked = false;
+  }catch(e){}
+  id3ChapterToggle.addEventListener('change', ()=>{
+    try{ localStorage.setItem(ID3_CHAPTER_KEY, id3ChapterToggle.checked ? '1' : '0'); }catch(e){}
+  });
 }
 
 ['id3Title','id3Artist','id3Album','id3Year','id3Genre'].forEach(id=>{
@@ -9966,7 +10275,7 @@ if(spectroToggle){
 }
 
 /* ============ MP3 编码 (lamejs) ============ */
-async function encodeMp3(buffer, withTags){
+async function encodeMp3(buffer, options = {}){
   const ch = buffer.numberOfChannels;
   const sr = buffer.sampleRate;
   const len = buffer.length;
@@ -9991,8 +10300,14 @@ async function encodeMp3(buffer, withTags){
   const end = encoder.flush();
   if(end.length > 0) mp3Data.push(end);
   const mp3Blob = new Blob(mp3Data, {type:'audio/mpeg'});
-  // STABLE 1.36：把 ID3v2.3 标签拼到 MP3 数据流最前面
-  const id3Tag = withTags === false ? null : buildId3v2Tag(readId3Tags());
+  // STABLE 1.36：ID3v2.3 标签；STABLE 1.73：章节与封面
+  const skipTags = !!(options && options.skipTags);
+  const tags = skipTags ? null : ((options && options.tags) || readId3Tags());
+  const chapters = skipTags ? null : ((options && options.chapters) || null);
+  const cover = skipTags ? null : ((options && options.cover) || null);
+  const id3Tag = (tags || (chapters && chapters.length) || cover)
+    ? buildId3v2Tag(tags, {chapters: chapters, cover: cover, duration: buffer.duration})
+    : null;
   return id3Tag ? new Blob([id3Tag, mp3Blob], {type:'audio/mpeg'}) : mp3Blob;
 }
 
@@ -10086,7 +10401,7 @@ async function encodeFlac(buffer){
 /* ============ 统一编码 ============ */
 async function encodeAudio(buffer, format, options = {}){
   if(format === 'wav') return {blob: encodeWav(buffer, wavBitDepth, exportDither, options), ext: 'wav'};
-  if(format === 'mp3') return {blob: await encodeMp3(buffer, !(options && options.skipTags)), ext: 'mp3'};
+  if(format === 'mp3') return {blob: await encodeMp3(buffer, options), ext: 'mp3'};
   if(format === 'ogg') return await encodeOgg(buffer);
   if(format === 'flac') return {blob: await encodeFlac(buffer), ext: 'flac'};
   return {blob: encodeWav(buffer, wavBitDepth, exportDither, options), ext: 'wav'};
@@ -10332,6 +10647,7 @@ async function doExportOriginal(range){
   let normalizeInfo = '';
   let channelInfo = '';
   let wavMetaInfo = '';
+  let mp3MetaInfo = '';
   const normReport = {};
   try{
     showProgress(isPart ? '导出选区中…' : '导出中…', 0);
@@ -10392,7 +10708,9 @@ async function doExportOriginal(range){
     }
     updateProgress(70);
     // STABLE 1.63：WAV 导出带上标签与整曲标记点
+    // STABLE 1.73：MP3 导出带上章节与封面
     let wavOptions = null;
+    let mp3Options = null;
     if(exportFormat === 'wav'){
       const tags = readId3Tags();
       let cues = null;
@@ -10405,8 +10723,26 @@ async function doExportOriginal(range){
       wavOptions = {tags, cues};
       wavMetaInfo = ' · WAV INFO';
       if(cues && cues.length) wavMetaInfo += ' + ' + cues.length + ' 个标记';
+    }else if(exportFormat === 'mp3'){
+      const tags = readId3Tags();
+      let chapters = null;
+      if(!isPart && !silenceTrimmed && markers && markers.length && (!id3ChapterToggle || id3ChapterToggle.checked)){
+        const speed = Math.max(0.25, parseFloat(speedSlider.value));
+        chapters = markers
+          .map(m=>({time: m.time / speed, name: m.name}))
+          .filter(c=>Number.isFinite(c.time) && c.time >= 0 && c.time <= finalBuf.duration);
+      }
+      mp3Options = {tags, chapters, cover: getCoverForExport()};
+      mp3MetaInfo = ' · MP3 ID3';
+      if(chapters && chapters.length){
+        const count = normalizeChapterPoints(chapters, finalBuf.duration).length;
+        mp3MetaInfo += ' + ' + count + ' 章节';
+        if(count < chapters.length) mp3MetaInfo += '（上限 255）';
+      }
+      if(coverArt) mp3MetaInfo += ' + 封面';
     }
-    const result = await encodeAudio(finalBuf, exportFormat, wavOptions || {});
+    const audioOptions = exportFormat === 'wav' ? wavOptions : (exportFormat === 'mp3' ? mp3Options : null);
+    const result = await encodeAudio(finalBuf, exportFormat, audioOptions || {});
     updateProgress(100);
     hideProgress();
     const url = URL.createObjectURL(result.blob);
@@ -10423,7 +10759,7 @@ async function doExportOriginal(range){
     a.download = baseName + suffix + channelModeFileSuffix(exportChannelMode) + (isPart ? '_part' : '') + '.' + result.ext;
     document.body.appendChild(a); a.click(); document.body.removeChild(a);
     setTimeout(()=> URL.revokeObjectURL(url), 1000);
-    showToast((isPart ? '已导出选区' + partInfo + ' · ' : '已导出 ') + (result.blob.size/1024/1024).toFixed(2) + 'MB (' + result.ext.toUpperCase() + ')' + channelInfo + normalizeInfo + wavMetaInfo + (silenceTrimmed ? ' · 已去静音' : ''));
+    showToast((isPart ? '已导出选区' + partInfo + ' · ' : '已导出 ') + (result.blob.size/1024/1024).toFixed(2) + 'MB (' + result.ext.toUpperCase() + ')' + channelInfo + normalizeInfo + wavMetaInfo + mp3MetaInfo + (silenceTrimmed ? ' · 已去静音' : ''));
   }catch(e){
     console.error(e);
     hideProgress();

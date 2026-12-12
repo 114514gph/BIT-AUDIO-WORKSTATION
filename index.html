@@ -637,6 +637,10 @@
           <input type="checkbox" id="tagNameToggle">
           <span>用标签命名文件</span>
         </label>
+        <label class="toggle hidden" id="chapterToggleWrap" title="把标记点写成 MP3 章节（ID3 CHAP/CTOC）">
+          <input type="checkbox" id="id3ChapterToggle" checked>
+          <span>MP3 章节</span>
+        </label>
         <div class="export-filename-row">
           <span class="sr-label">文件名</span>
           <input type="text" id="exportFilename" placeholder="自动" style="background:var(--bg);border:1px solid var(--border);color:var(--text);padding:4px 8px;font-family:var(--pixel);font-size:12px;border-radius:4px;width:140px;">
@@ -649,6 +653,15 @@
           <input type="text" class="id3-input" id="id3Album" placeholder="专辑" maxlength="80">
           <input type="text" class="id3-input" id="id3Year" placeholder="年份" maxlength="4" style="width:72px">
           <input type="text" class="id3-input" id="id3Genre" placeholder="流派" maxlength="40" style="width:96px">
+        </div>
+        <!-- STABLE 1.73：MP3 内嵌封面（ID3 APIC） -->
+        <div class="cover-row hidden" id="coverRow" title="MP3 内嵌封面（ID3 APIC），支持 PNG / JPEG，最大 2MB">
+          <span class="sr-label">封面</span>
+          <button class="btn cover-pick" id="coverPickBtn">选择图片</button>
+          <img class="cover-thumb hidden" id="coverThumb" alt="封面预览" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7">
+          <span class="cover-name" id="coverName">未选择</span>
+          <button class="btn cover-clear hidden" id="coverClearBtn" title="清除封面">✕</button>
+          <input type="file" id="coverInput" accept="image/png,image/jpeg" hidden>
         </div>
         <div class="sample-rate-select">
           <span class="sr-label">采样率</span>
@@ -668,7 +681,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.72 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.73 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.72"><img src="https://img.shields.io/badge/STABLE-1.72-00ff88?style=flat-square" alt="Version STABLE 1.72"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.73"><img src="https://img.shields.io/badge/STABLE-1.73-00ff88?style=flat-square" alt="Version STABLE 1.73"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -30,7 +30,7 @@
 - **复古像素风** — CRT 扫描线效果 + 霓虹配色 + 像素字体，沉浸式复古体验
 - **实时音频链** — AudioWorklet 驱动，所有参数拖动即时生效，零延迟
 - **完整效果链** — bitcrush / noise gate / EQ / compressor / reverb / delay / pan / dither
-- **多格式导出** — WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue 标记）/ MP3（可调比特率，可带 ID3v2.3）/ OGG / FLAC，编码库内置
+- **多格式导出** — WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue 标记）/ MP3（可调比特率，可带 ID3v2.3、章节和封面）/ OGG / FLAC，编码库内置
 - **响应式布局** — 电脑端多栏布局，移动端自动适配，手机也能流畅使用
 
 ---
@@ -108,7 +108,7 @@ python3 -m http.server 8080
 | 切段导出 | 按标记点把音频切成多段 WAV，一次打包成 ZIP 下载；自定义命名的标记会出现在文件名里；也可导出 CUE 表供播放器分轨 |
 | 列表原档导出 | 把播放列表里的音频逐首转成 WAV，再打包成一个 ZIP；位深跟随导出栏的 16/24-bit/32f 设置，不套用当前效果链，保留各自的采样率和声道，超过 80MB 会提示分批 |
 | 静音分段导出 | 先按当前阈值检测静音，再把每个非静音片段单独编码为 WAV 并打包成 ZIP；片段时间写进文件名，最多 200 段、80MB，长录音可以快速拆成可用的段落 |
-| 播放列表合并 | 按当前顺序把播放列表合成一首，曲间间隔、每轨淡入淡出和输出格式都在列表上方的参数条里设；WAV 会把每首曲目的起点写成章节标记，MP3/FLAC 走各自的编码器，结果受 80MB 上限保护 |
+| 播放列表合并 | 按当前顺序把播放列表合成一首，曲间间隔、每轨淡入淡出和输出格式都在列表上方的参数条里设；WAV / MP3 都会把每首曲目的起点写成章节标记，MP3 还会带上标签和封面，FLAC 走自己的编码器，结果受 80MB 上限保护 |
 | 只裁首尾静音 | 只去掉开头和结尾的静音，中间停顿原样保留；裁切前会记入撤销栈，裁错了可以退回来 |
 | 插入静音 | 在播放头位置插入指定时长的静音段，可撤销 |
 | 追加音频 | 把另一段音频接到末尾，自动对齐采样率与声道 |
@@ -150,14 +150,16 @@ python3 -m http.server 8080
 |:----:|------|
 | 麦克风录音 | 上传区或播放控制栏的 MIC 按钮可直接录人声、乐器，结束后作为新曲目进入播放列表；最长 10 分钟，录音只在本地解码，不上传（浏览器需 HTTPS 或 localhost 授权） |
 | DJ 实时录制 | 播放时的调音一并录制，暂停可继续录制 |
-| 多格式导出 | WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue/adtl 标记）/ MP3（64~320kbps 可调，可带 ID3v2.3）/ OGG / FLAC |
+| 多格式导出 | WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue/adtl 标记）/ MP3（64~320kbps 可调，可带 ID3v2.3、章节和封面）/ OGG / FLAC |
 | WAV 标记点 | 整曲导出 WAV 时把标记点写成 cue/adtl 并保留名称；载入 WAV 时恢复标记点，选区、裁静音和变速导出不会写入错位的时间点 |
+| MP3 章节 | 整曲导出 MP3 时把标记点写成 ID3 CHAP/CTOC 章节，章节名称一起保留；载入 MP3 时恢复标记点，合并和交叉淡化也会按曲目起点生成章节 |
+| MP3 封面 | 可选择 PNG / JPEG 作为 MP3 内嵌封面（ID3 APIC），最大 2MB；载入带封面的 MP3 时自动回填预览，导出时写入同一份图片 |
 | 导出抖动 | WAV 16/24-bit 导出可开启 TPDF 量化抖动，减少低位量化台阶；32f 自动禁用，设置会记住 |
 | 导出声道 | 主导出可选择立体声、单声道、左声道、右声道或 Side；导出文件会自动带声道后缀，设置会记住 |
 | 导出选择 | 导出原曲或录制版；选区可单独导出为片段，不改动原音频 |
 | 导出整理 | 可选自动去掉头尾静音，也可用标签里的艺术家与标题拼文件名 |
 | 撤销与重做 | 裁剪、删除、去静音、选区剪切、选区声道处理、选区归一化、选区淡入淡出都可撤销与重做，最多退三步 |
-| 音频标签 | 导出 WAV 写入 RIFF LIST/INFO，导出 MP3 写入 ID3v2.3；载入 WAV 或 MP3 时自动读取标题、艺术家、专辑、年份、流派 |
+| 音频标签 | 导出 WAV 写入 RIFF LIST/INFO，导出 MP3 写入 ID3v2.3；载入 WAV 或 MP3 时自动读取标题、艺术家、专辑、年份、流派，MP3 的章节和封面也会一起恢复 |
 | 随机示例音乐 | 10 调式 × 40 和弦 × 25 鼓点 × 6 编曲风格 |
 
 ### 其他功能
@@ -245,7 +247,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.72</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.73</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.73
+- 整曲导出 MP3 新增章节：标记点写成 ID3 CHAP/CTOC，章节名一并保留，长混音、播客和有声书导进播放器后可以直接按章跳转
+- 载入 MP3 时会把内嵌章节还原成标记点，导出再载入的往返流程能对上；变速导出会按最终时长换算章节时间
+- MP3 新增内嵌封面：可选 PNG 或 JPEG，最大 2MB，写入 ID3 APIC；载入带封面的 MP3 时自动回填预览，导出时一起带上
+- 合并和交叉淡化播放列表输出 MP3 时，会写入曲目起点章节、ID3 标签和封面，不再只留下没有元数据的音频
+- WAV 合并也会写入 RIFF INFO 标签，和已有的 cue 章节一起保留
+- 修复合并 MP3 时完全没有标签的问题；导出栏切到 MP3 才显示章节开关和封面行，OGG/FLAC 保持置灰隐藏
+
+</details>
+
+<details>
+<summary><b>STABLE 1.72</b></summary>
 
 ### STABLE 1.72
 - 标记点新增 LRC 歌词导出：每个标记写成 `[mm:ss.xx]` 一行，文件头带上标题、艺术家、专辑和总时长，标题与艺术家直接取导出栏的 ID3 标签

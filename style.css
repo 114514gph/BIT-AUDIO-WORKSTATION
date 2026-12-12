@@ -798,6 +798,23 @@ input[type=range]::-moz-range-thumb{
 .id3-input:focus{outline:none;border-color:var(--accent)}
 .id3-row.disabled{opacity:0.45;pointer-events:none}
 
+/* STABLE 1.73：MP3 内嵌封面与章节开关 */
+.cover-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.cover-pick{
+  font-family:var(--pixel);font-size:9px;letter-spacing:.5px;
+  color:var(--cyan);background:var(--panel2);border:1px solid rgba(0,229,255,.55);
+  padding:6px 10px;cursor:pointer;transition:all .15s;
+}
+.cover-pick:hover{color:var(--bg);background:var(--cyan);border-color:var(--cyan)}
+.cover-thumb{width:30px;height:30px;object-fit:cover;border:1px solid var(--border);background:#000;image-rendering:auto}
+.cover-name{font-family:var(--mono);font-size:11px;color:var(--muted);max-width:170px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cover-clear{
+  font-family:var(--pixel);font-size:9px;line-height:1;
+  color:var(--pink);background:var(--panel2);border:1px solid rgba(255,45,149,.55);
+  padding:6px 9px;cursor:pointer;transition:all .15s;
+}
+.cover-clear:hover{color:var(--bg);background:var(--pink);border-color:var(--pink)}
+
 /* ============ 主题切换 ============ */
 .theme-panel{margin-top:12px}
 .theme-row{display:flex;align-items:center;gap:10px;margin-top:8px}
