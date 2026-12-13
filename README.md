@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.73"><img src="https://img.shields.io/badge/STABLE-1.73-00ff88?style=flat-square" alt="Version STABLE 1.73"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.74"><img src="https://img.shields.io/badge/STABLE-1.74-00ff88?style=flat-square" alt="Version STABLE 1.74"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -140,6 +140,7 @@ python3 -m http.server 8080
 | 合并参数条 | 列表上方新增 GAP / FADE IN / FADE OUT / FORMAT 一行，边改边显示 MERGE 的预计时长和文件体积；设置会记住，换曲目、刷新页面后还在 |
 | 列表按标记切段 | SPLIT ZIP 把播放列表里每首带标记的曲目按各自的标记点切段，统一打包成一个 ZIP；开头空档自动补 INTRO，文件名带轨号、曲名和段名；输出格式跟随合并参数条，可以切出 WAV、MP3 或 FLAC，最多 400 段、80MB，没有标记的曲目会跳过 |
 | 列表歌词导出 | LRC ZIP 把每首带标记的曲目各导出一份 LRC 歌词，按列表序号命名后打包成一个 ZIP；标题、艺术家和专辑取自导出栏的 ID3 标签，批量做歌词视频或对轴时不用逐首手抄 |
+| 列表 MP3 导出 | MP3 ZIP 把未静音曲目逐首编码为 MP3，按当前比特率打包；每首写入曲名、艺术家、专辑和 `TRCK` 曲目编号，按开关写入曲目标记章节，并带上封面，整张专辑导出不用再逐首重复设置 |
 | 选区/标记加入列表 | MARKER 菜单可以把当前选区，或按标记切出的区间直接加入播放列表；按标记加入会从 0 到第一个标记补一段 INTRO，最多保留 20 首，超出时会提示还有多少段没加入 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
@@ -159,7 +160,7 @@ python3 -m http.server 8080
 | 导出选择 | 导出原曲或录制版；选区可单独导出为片段，不改动原音频 |
 | 导出整理 | 可选自动去掉头尾静音，也可用标签里的艺术家与标题拼文件名 |
 | 撤销与重做 | 裁剪、删除、去静音、选区剪切、选区声道处理、选区归一化、选区淡入淡出都可撤销与重做，最多退三步 |
-| 音频标签 | 导出 WAV 写入 RIFF LIST/INFO，导出 MP3 写入 ID3v2.3；载入 WAV 或 MP3 时自动读取标题、艺术家、专辑、年份、流派，MP3 的章节和封面也会一起恢复 |
+| 音频标签 | 导出 WAV 写入 RIFF LIST/INFO，导出 MP3 写入 ID3v2.3 与 `TRCK` 曲目编号；载入 WAV 或 MP3 时自动读取标题、艺术家、专辑、年份、流派，MP3 的章节和封面也会一起恢复 |
 | 随机示例音乐 | 10 调式 × 40 和弦 × 25 鼓点 × 6 编曲风格 |
 
 ### 其他功能
@@ -247,7 +248,18 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.73</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.74</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.74
+- 播放列表新增 MP3 ZIP：未静音曲目逐首编码为 MP3，按当前比特率打包，不再需要先合并或一首首点导出
+- 每首 MP3 的标题取播放列表曲名，艺术家、专辑、年份和流派沿用导出栏；同时写入 `TRCK` 曲目编号，整张专辑按 `01/总轨数` 排好
+- 曲目自己的标记点会写成 ID3 章节，封面沿用导出栏的 MP3 封面设置；不想带章节时，关掉「MP3 章节」再导出就行
+- 文件名按 `序号_曲名.mp3` 生成，同名曲目自动加序号；结果超过 80MB 会提前停止，静音曲目自动跳过
+
+</details>
+
+<details>
+<summary><b>STABLE 1.73</b></summary>
 
 ### STABLE 1.73
 - 整曲导出 MP3 新增章节：标记点写成 ID3 CHAP/CTOC，章节名一并保留，长混音、播客和有声书导进播放器后可以直接按章跳转

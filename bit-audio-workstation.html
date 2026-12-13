@@ -1413,6 +1413,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <span class="playlist-total" id="playlistTotal">--</span>
           <div class="playlist-actions">
             <button class="pl-ctrl-btn" id="playlistZipBtn" title="批量导出播放列表原音频为 WAV，打包成 ZIP">WAV ZIP</button>
+            <button class="pl-ctrl-btn" id="playlistMp3ZipBtn" title="逐首导出 MP3 原档，按当前比特率写入标签、章节与封面（沿用导出栏 MP3 设置），打包成 ZIP">MP3 ZIP</button>
             <button class="pl-ctrl-btn" id="playlistFxZipBtn" title="按当前效果链逐首渲染，打包成 WAV ZIP">FX ZIP</button>
             <button class="pl-ctrl-btn" id="playlistSplitBtn" title="按各曲目自己的标记点切段，全部打包成 ZIP；格式跟随合并参数条">SPLIT ZIP</button>
             <button class="pl-ctrl-btn" id="playlistLrcBtn" title="把每首曲目的标记导出为 LRC 歌词，打包成 ZIP">LRC ZIP</button>
@@ -2023,7 +2024,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.73 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.74 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -2300,6 +2301,7 @@ const playlistItems = $('playlistItems');
 const playlistCount = $('playlistCount');
 const playlistTotal = $('playlistTotal');
 const playlistZipBtn = $('playlistZipBtn');
+const playlistMp3ZipBtn = $('playlistMp3ZipBtn');
 const playlistFxZipBtn = $('playlistFxZipBtn');
 const playlistSplitBtn = $('playlistSplitBtn');
 const playlistLrcBtn = $('playlistLrcBtn');
@@ -2797,6 +2799,7 @@ function hideWorkspace(){
 // STABLE 1.70：逐轨标记记忆、复制/重命名与选区剪入
 // STABLE 1.71：合并参数条、多格式合并与按标记批量切段
 // STABLE 1.72：LRC 歌词互操作与切片格式
+// STABLE 1.74：播放列表逐轨 MP3 导出
 const PLAYLIST_MAX = 20; // 播放列表最大项数，防止内存累积
 function createPlaylistItem(name, buffer, meta){
   return {
@@ -3172,6 +3175,93 @@ async function exportPlaylistWavZip(){
 }
 
 if(playlistZipBtn) playlistZipBtn.addEventListener('click', exportPlaylistWavZip);
+
+/* ============ STABLE 1.74：播放列表逐轨 MP3 ============ */
+function playlistMp3Tags(item, index, total){
+  const fallback = readId3Tags();
+  const base = (item && item.name ? item.name : 'track').replace(/\.[^.]+$/, '');
+  return {
+    title: base || ('TRACK ' + String(index + 1).padStart(2, '0')),
+    artist: fallback.artist,
+    album: fallback.album,
+    year: fallback.year,
+    genre: fallback.genre,
+    track: String(index + 1).padStart(2, '0') + '/' + String(total).padStart(2, '0')
+  };
+}
+function playlistMp3Chapters(item){
+  if(id3ChapterToggle && !id3ChapterToggle.checked) return null;
+  if(!item || !item.buffer) return null;
+  const dur = item.buffer.duration;
+  const list = (Array.isArray(item.markers) ? item.markers : [])
+    .filter(m => m && Number.isFinite(m.time) && m.time >= 0 && m.time < dur - 0.005)
+    .map(m => ({time: m.time, name: m.name}));
+  return list.length ? list : null;
+}
+async function exportPlaylistMp3Zip(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  const audible = playlistAudibleItems();
+  if(audible.length === 0){ showToast('播放列表里的曲目都已静音', true); return; }
+  savePlaylistItemAnnotations(currentPlaylistIndex);
+  const cover = getCoverForExport();
+  const coverBytes = cover && cover.bytes ? cover.bytes.length : 0;
+  const bitrate = Math.max(64, currentBitrate || 128);
+  const maxBytes = 80 * 1024 * 1024;
+  const estimatedBytes = audible.reduce((sum, item) => {
+    const audio = Math.ceil(item.buffer.duration * bitrate * 1000 / 8);
+    const chapterBytes = playlistMp3Chapters(item) ? (playlistMp3Chapters(item).length * 110 + 256) : 0;
+    return sum + audio + chapterBytes + coverBytes + 512;
+  }, 0);
+  if(estimatedBytes > maxBytes){
+    showToast('MP3 导出约 ' + (estimatedBytes / 1024 / 1024).toFixed(0) + 'MB，超过 80MB 上限，请分批导出或降低比特率', true);
+    return;
+  }
+  showProgress('逐轨导出 MP3…', 0);
+  try{
+    const files = [];
+    const usedNames = new Set();
+    let totalBytes = 0;
+    const total = audible.length;
+    for(let i = 0; i < total; i++){
+      const item = audible[i];
+      updateProgress((i / total) * 100);
+      const base = (item.name || 'track').replace(/\.[^.]+$/, '');
+      const tags = playlistMp3Tags(item, i, total);
+      const chapters = playlistMp3Chapters(item);
+      const blob = await encodeMp3(item.buffer, {tags: tags, chapters: chapters, cover: cover});
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      totalBytes += bytes.length;
+      if(totalBytes > maxBytes) throw new Error('生成结果超过 80MB，请分批导出');
+      let fileName = String(i + 1).padStart(2, '0') + '_' + sanitizeFilename(base || ('TRACK ' + (i + 1))) + '.mp3';
+      let suffix = 2;
+      while(usedNames.has(fileName)){
+        fileName = String(i + 1).padStart(2, '0') + '_' + sanitizeFilename(base || ('TRACK ' + (i + 1))) + ' (' + suffix + ').mp3';
+        suffix++;
+      }
+      usedNames.add(fileName);
+      files.push({name: fileName, data: bytes});
+      updateProgress(((i + 1) / total) * 100);
+      await new Promise(r => setTimeout(r, 0));
+    }
+    const zipBlob = buildStoreZip(files);
+    const d = new Date();
+    const stamp = d.getFullYear() + String(d.getMonth() + 1).padStart(2, '0') + String(d.getDate()).padStart(2, '0');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(zipBlob);
+    a.download = 'BIT-AUDIO-MP3_' + stamp + '.zip';
+    document.body.appendChild(a); a.click(); document.body.removeChild(a);
+    setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+    updateProgress(100);
+    hideProgress();
+    showToast('已导出 ' + files.length + ' 首 MP3，' + (zipBlob.size / 1024 / 1024).toFixed(1) + 'MB @ ' + bitrate + 'kbps' + (cover ? ' · 带封面' : '') + (playlist.length > files.length ? '，跳过 ' + (playlist.length - files.length) + ' 首静音' : ''));
+  }catch(e){
+    console.error('playlist mp3 zip error:', e);
+    hideProgress();
+    showToast('MP3 导出失败: ' + (e.message || '未知错误'), true);
+  }
+}
+
+if(playlistMp3ZipBtn) playlistMp3ZipBtn.addEventListener('click', exportPlaylistMp3Zip);
 
 /* ============ STABLE 1.71：按各曲目标记批量切段 ============ */
 function markerSegmentsForBuffer(buffer, list){
@@ -9837,6 +9927,7 @@ function buildId3v2Tag(tags, options = {}){
     buildId3Frame('TPE1', safeTags.artist),
     buildId3Frame('TALB', safeTags.album),
     buildId3Frame('TYER', year),
+    buildId3Frame('TRCK', safeTags.track),
     buildId3Frame('TCON', safeTags.genre)
   ].filter(Boolean);
   const coverFrame = options.cover ? buildId3ApicFrame(options.cover) : null;
@@ -9984,7 +10075,7 @@ function readId3v2FromBuffer(buffer){
         p = ext + 4;
       }
     }
-    const found = { title:'', artist:'', album:'', year:'', genre:'', chapters: [], cover: null };
+    const found = { title:'', artist:'', album:'', year:'', genre:'', track:'', chapters: [], cover: null };
     const idLen = major === 2 ? 3 : 4;
     while(p + idLen + (major === 2 ? 3 : 6) <= body.length){
       const id = String.fromCharCode.apply(null, body.subarray(p, p + idLen));
@@ -10007,6 +10098,7 @@ function readId3v2FromBuffer(buffer){
       else if(id === 'TALB' || id === 'TAL') found.album = id3DecodeText(payload);
       else if(id === 'TYER' || id === 'TYE') found.year = id3DecodeText(payload);
       else if(id === 'TDRC') found.year = id3DecodeText(payload).slice(0, 4);
+      else if(id === 'TRCK' || id === 'TRK') found.track = id3DecodeText(payload);
       else if(id === 'TCON' || id === 'TCO') found.genre = id3DecodeText(payload);
       else if(id === 'CHAP' && major >= 3){
         const ch = parseId3ChapFrame(payload, major);
