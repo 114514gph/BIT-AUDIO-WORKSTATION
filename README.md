@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.75"><img src="https://img.shields.io/badge/STABLE-1.75-00ff88?style=flat-square" alt="Version STABLE 1.75"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.75.1"><img src="https://img.shields.io/badge/STABLE-1.75.1-00ff88?style=flat-square" alt="Version STABLE 1.75.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -249,7 +249,16 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.75</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.75.1 (Bugfix)</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.75.1 (Bugfix)
+- 修复勾选「仅选区」后，按瞬态切片仍然处理整首音频的问题；现在切出来的片段从选区起点开始、到选区终点结束，首尾不足 20ms 的碎片会自动省略
+- 切片提示和瞬态计数会标明本次是选区范围，文件名仍按实际起止时间生成
+
+</details>
+
+<details>
+<summary><b>STABLE 1.75</b></summary>
 
 ### STABLE 1.75
 - 新增瞬态检测：TRANS 会找出鼓点、拨弦、拍手和采样起音这类短促的起始点，一键写成 `HIT 01`、`HIT 02` 标记，省掉对着波形一个个手点

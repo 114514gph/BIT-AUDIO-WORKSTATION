@@ -2060,7 +2060,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.75 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.75.1 (Bugfix) <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -2836,7 +2836,7 @@ function hideWorkspace(){
 // STABLE 1.71：合并参数条、多格式合并与按标记批量切段
 // STABLE 1.72：LRC 歌词互操作与切片格式
 // STABLE 1.74：播放列表逐轨 MP3 导出
-// STABLE 1.75：瞬态检测自动标记与切片
+// STABLE 1.75.1：瞬态检测自动标记与切片
 const PLAYLIST_MAX = 20; // 播放列表最大项数，防止内存累积
 function createPlaylistItem(name, buffer, meta){
   return {
@@ -6415,7 +6415,7 @@ function offsetAllMarkers(){
   showToast('已偏移 ' + moved + ' 个标记' + (dropped ? '，移除 ' + dropped + ' 个超出范围的标记' : '') + '：' + (delta > 0 ? '+' : '') + delta.toFixed(3) + 's');
 }
 
-/* ============ STABLE 1.75：瞬态检测与切片 ============ */
+/* ============ STABLE 1.75.1：瞬态检测与切片 ============ */
 const TRANSIENT_PREFIX = 'HIT ';
 function readTransientOptions(){
   const sens = transientSens ? parseInt(transientSens.value, 10) : 6;
@@ -6606,24 +6606,31 @@ async function chopTransientSegments(){
   const dur = originalBuffer.duration;
   if(dur > 1800){ showToast('音频超过 30 分钟，切片打包容易吃满内存，建议先裁剪', true); return; }
   const opts = readTransientOptions();
-  const res = detectTransientOnsets(originalBuffer, {sensitivity: opts.sensitivity, minGap: opts.minGap});
+  let start = 0, end = dur;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0){ showToast('还没有选区，先拖选一段或取消“仅选区”', true); return; }
+    start = Math.min(selStart, selEnd);
+    end = Math.max(selStart, selEnd);
+    if(end - start < 0.05){ showToast('选区太短，换个范围再试', true); return; }
+  }
+  const res = detectTransientOnsets(originalBuffer, {sensitivity: opts.sensitivity, minGap: opts.minGap, start, end});
   if(!res.times.length){ showToast('没有检出瞬态，试试调高灵敏度或缩小最小间隔', true); return; }
   const cutTimes = res.times.slice();
   const segs = [];
-  if(cutTimes[0] > 0.02) segs.push({start: 0, end: cutTimes[0]});
+  if(cutTimes[0] > start + 0.02) segs.push({start, end: cutTimes[0]});
   for(let i = 0; i < cutTimes.length; i++){
     const s = cutTimes[i];
-    const e = i + 1 < cutTimes.length ? cutTimes[i + 1] : dur;
+    const e = i + 1 < cutTimes.length ? cutTimes[i + 1] : end;
     if(e - s >= 0.02) segs.push({start: s, end: e});
   }
   if(segs.length < 2){ showToast('切点太少，无法切片', true); return; }
   if(segs.length > 300){ showToast('会切成 ' + segs.length + ' 段，超过 300 段上限，请调低灵敏度或加大最小间隔', true); return; }
   const bits = Math.max(8, Math.min(32, parseInt(wavBitDepth, 10) || 16));
-  const estBytes = dur * originalBuffer.sampleRate * originalBuffer.numberOfChannels * (bits / 8);
+  const estBytes = (end - start) * originalBuffer.sampleRate * originalBuffer.numberOfChannels * (bits / 8);
   if(estBytes > 150 * 1024 * 1024){ showToast('切片总大小约 ' + Math.round(estBytes / 1024 / 1024) + 'MB，超过 150MB 上限，请先裁剪', true); return; }
   mergeTransientMarkers(markers, cutTimes, nextTransientIndex(markers));
   refreshAfterMarkers();
-  if(transientCountVal) transientCountVal.textContent = cutTimes.length + ' 个切点';
+  if(transientCountVal) transientCountVal.textContent = cutTimes.length + ' 个切点' + (opts.selOnly ? ' · 选区' : '');
   showProgress('按瞬态切片…', 0);
   try{
     const base = sanitizeFilename((currentFileName || 'audio').replace(/\.[^.]+$/, '')) || 'audio';
@@ -6644,7 +6651,7 @@ async function chopTransientSegments(){
     link.click();
     setTimeout(() => URL.revokeObjectURL(link.href), 2000);
     hideProgress();
-    showToast('已切成 ' + files.length + ' 段瞬态切片 · ' + (zipBlob.size / 1024 / 1024).toFixed(1) + 'MB');
+    showToast('已切成 ' + files.length + ' 段瞬态切片' + (opts.selOnly ? '（选区）' : '') + ' · ' + (zipBlob.size / 1024 / 1024).toFixed(1) + 'MB');
   }catch(err){
     console.error('transient chop error:', err);
     hideProgress();
