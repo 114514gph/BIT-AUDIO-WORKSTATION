@@ -430,6 +430,15 @@ header .blink{
 #silenceBtn{border-color:var(--orange);color:var(--orange);background:linear-gradient(rgba(255,165,0,0.16),rgba(255,165,0,0.16)),var(--panel2)}
 #silenceBtn:hover{background:linear-gradient(rgba(255,165,0,0.30),rgba(255,165,0,0.30)),var(--panel2)}
 #silenceMenu{top:100%;left:50%;transform:translateX(-50%);margin-top:8px;min-width:200px;z-index:100}
+#transientBtn{border-color:var(--green);color:var(--green);background:linear-gradient(rgba(0,255,136,0.16),rgba(0,255,136,0.16)),var(--panel2)}
+#transientBtn:hover{background:linear-gradient(rgba(0,255,136,0.30),rgba(0,255,136,0.30)),var(--panel2)}
+#transientMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:272px;max-width:calc(100vw - 16px);z-index:900}
+#transientMenu .silence-threshold-row,#transientMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#transientMenu input[type=range]{min-width:0}
+#transientMenu .silence-threshold-row span:last-child,#transientMenu .silence-min-row span:last-child{min-width:44px;color:var(--green);font-size:12px;font-weight:bold}
+#transientMenu .beat-info-row span:last-child{color:var(--green)}
+.transient-scope{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;cursor:pointer}
+.transient-scope input{accent-color:#00ff88;width:14px;height:14px}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
@@ -1538,6 +1547,33 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           </div>
         </div>
         <input type="file" id="markerFileInput" accept=".csv,.txt,.srt,.cue,.lrc,.tsv,.labels" style="display:none">
+        <button class="btn demo-btn" id="transientBtn" title="瞬态检测：自动打点与按瞬态切片">&#10022; TRANS</button>
+        <div class="dropdown-menu hidden" id="transientMenu">
+          <div class="dropdown-item" data-transient="mark">自动标记（当前音频）</div>
+          <div class="dropdown-item" data-transient="markall">自动标记（整个播放列表）</div>
+          <div class="dropdown-item" data-transient="chop">按瞬态切片导出 (WAV ZIP)</div>
+          <div class="dropdown-item" data-transient="clear">清除瞬态标记</div>
+          <div class="dropdown-item" data-transient="clearall">清除瞬态标记（整个列表）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">灵敏度</span>
+            <input type="range" id="transientSens" min="1" max="10" step="1" value="6" aria-label="瞬态灵敏度">
+            <span id="transientSensVal">6</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">最小间隔</span>
+            <input type="range" id="transientGap" min="50" max="1000" step="10" value="120" aria-label="瞬态最小间隔">
+            <span id="transientGapVal">120ms</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="transientSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">瞬态数</span>
+            <span id="transientCountVal">--</span>
+          </div>
+        </div>
         <button class="btn demo-btn" id="dcBtn">&#9881; DC</button>
         <div class="dropdown-menu hidden" id="dcMenu">
           <div class="dropdown-item" data-dc="detect">检测直流偏移</div>
@@ -2024,7 +2060,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.74 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.75 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -2800,6 +2836,7 @@ function hideWorkspace(){
 // STABLE 1.71：合并参数条、多格式合并与按标记批量切段
 // STABLE 1.72：LRC 歌词互操作与切片格式
 // STABLE 1.74：播放列表逐轨 MP3 导出
+// STABLE 1.75：瞬态检测自动标记与切片
 const PLAYLIST_MAX = 20; // 播放列表最大项数，防止内存累积
 function createPlaylistItem(name, buffer, meta){
   return {
@@ -5843,9 +5880,23 @@ const markerListBody = $('markerListBody');
 const markerListTitle = $('markerListTitle');
 const markerListSearch = $('markerListSearch');
 const markerListClose = $('markerListClose');
+// STABLE 1.75：瞬态检测
+const transientBtn = $('transientBtn');
+const transientMenu = $('transientMenu');
+const transientSens = $('transientSens');
+const transientSensVal = $('transientSensVal');
+const transientGap = $('transientGap');
+const transientGapVal = $('transientGapVal');
+const transientSelOnly = $('transientSelOnly');
+const transientCountVal = $('transientCountVal');
 
 function updateMarkerCount(){
-  if(markerCountVal) markerCountVal.textContent = markers ? markers.length : 0;
+  if(markerCountVal){
+    const total = markers ? markers.length : 0;
+    const trans = (markers || []).filter(m => m && m.src === 'transient').length;
+    markerCountVal.textContent = trans > 0 ? total + '（瞬态 ' + trans + '）' : String(total);
+    if(transientCountVal) transientCountVal.textContent = trans > 0 ? trans + ' 个' : '--';
+  }
   updateActivePlaylistMarkBadge();
 }
 // 当前曲目的标记数直接反映在列表行上，切轨后依然保留
@@ -6364,6 +6415,270 @@ function offsetAllMarkers(){
   showToast('已偏移 ' + moved + ' 个标记' + (dropped ? '，移除 ' + dropped + ' 个超出范围的标记' : '') + '：' + (delta > 0 ? '+' : '') + delta.toFixed(3) + 's');
 }
 
+/* ============ STABLE 1.75：瞬态检测与切片 ============ */
+const TRANSIENT_PREFIX = 'HIT ';
+function readTransientOptions(){
+  const sens = transientSens ? parseInt(transientSens.value, 10) : 6;
+  const gapMs = transientGap ? parseInt(transientGap.value, 10) : 120;
+  return {
+    sensitivity: Math.min(10, Math.max(1, Number.isFinite(sens) ? sens : 6)),
+    minGap: Math.min(1, Math.max(0.05, (Number.isFinite(gapMs) ? gapMs : 120) / 1000)),
+    selOnly: !!(transientSelOnly && transientSelOnly.checked)
+  };
+}
+function nextTransientIndex(list){
+  let max = 0;
+  (list || []).forEach(m => {
+    if(!m || m.src !== 'transient') return;
+    const hit = String(m.name || '').match(/^HIT\s+(\d+)$/);
+    if(hit) max = Math.max(max, parseInt(hit[1], 10) || 0);
+  });
+  return max + 1;
+}
+// 5ms 帧 RMS 包络 + 正向差分，局部均值/标准差自适应阈值
+function detectTransientOnsets(buffer, options){
+  const opts = options || {};
+  const sr = buffer.sampleRate;
+  const ch = buffer.numberOfChannels;
+  const dur = buffer.duration;
+  const start = Math.max(0, Math.min(dur, Number.isFinite(opts.start) ? opts.start : 0));
+  const end = Math.max(start, Math.min(dur, Number.isFinite(opts.end) ? opts.end : dur));
+  const sensitivity = Math.min(10, Math.max(1, opts.sensitivity || 6));
+  const minGap = Math.max(0.03, opts.minGap || 0.12);
+  const maxCount = Math.max(8, opts.maxCount || 400);
+  const hop = Math.max(32, Math.round(sr * 0.005));
+  const s0 = Math.floor(start * sr);
+  const s1 = Math.min(buffer.length, Math.floor(end * sr));
+  const frames = Math.floor((s1 - s0) / hop);
+  if(frames < 8) return {times: [], total: 0};
+  const channels = [];
+  for(let c = 0; c < ch; c++) channels.push(buffer.getChannelData(c));
+  const env = new Float32Array(frames);
+  let peakEnv = 0;
+  for(let f = 0; f < frames; f++){
+    const a = s0 + f * hop;
+    const b = Math.min(s1, a + hop);
+    let sum = 0;
+    for(let c = 0; c < ch; c++){
+      const d = channels[c];
+      for(let i = a; i < b; i++){ const v = d[i]; sum += v * v; }
+    }
+    env[f] = Math.sqrt(sum / Math.max(1, (b - a) * ch));
+    if(env[f] > peakEnv) peakEnv = env[f];
+  }
+  const flux = new Float32Array(frames);
+  for(let f = 1; f < frames; f++){
+    const diff = env[f] - env[f - 1];
+    flux[f] = diff > 0 ? diff : 0;
+  }
+  const prefix = new Float64Array(frames + 1);
+  const prefixSq = new Float64Array(frames + 1);
+  for(let f = 0; f < frames; f++){
+    prefix[f + 1] = prefix[f] + flux[f];
+    prefixSq[f + 1] = prefixSq[f] + flux[f] * flux[f];
+  }
+  const win = Math.max(4, Math.round(0.25 * sr / hop));
+  const k = 2.6 - 0.2 * sensitivity;   // 灵敏度越高，阈值系数越低
+  const absGate = peakEnv * Math.max(0.008, 0.11 - 0.01 * sensitivity);
+  const ratioGate = Math.max(0.1, 0.12 + 0.022 * (10 - sensitivity));
+  const floor = 1e-4;                  // 约 -80dB，静音段不参与
+  const candidates = [];
+  for(let f = 1; f < frames - 1; f++){
+    if(env[f] < floor) continue;
+    if(flux[f] <= flux[f - 1] || flux[f] < flux[f + 1]) continue;
+    const lo = Math.max(0, f - win);
+    const hi = Math.min(frames, f + win + 1);
+    const n = Math.max(1, hi - lo - 1);
+    const mean = ((prefix[hi] - prefix[lo]) - flux[f]) / n;
+    const sqMean = ((prefixSq[hi] - prefixSq[lo]) - flux[f] * flux[f]) / n;
+    const variance = Math.max(0, sqMean - mean * mean);
+    const threshold = Math.max(mean + k * Math.sqrt(variance), mean * 1.5, 1e-5);
+    if(flux[f] < threshold) continue;
+    if(flux[f] < absGate) continue;
+    // 真实瞬态要有明显的相对抬升，噪声的随机抖动不会越过这一关
+    if(flux[f] < env[f - 1] * ratioGate) continue;
+    const t = start + (f * hop) / sr;
+    if(t <= 0.001) continue;
+    candidates.push({time: t, strength: flux[f], sample: s0 + f * hop});
+  }
+  candidates.sort((a, b) => a.time - b.time);
+  const picked = [];
+  for(const c of candidates){
+    const last = picked[picked.length - 1];
+    if(last && c.time - last.time < minGap){
+      if(c.strength > last.strength) picked[picked.length - 1] = c;
+      continue;
+    }
+    picked.push(c);
+  }
+  let kept = picked;
+  if(kept.length > maxCount){
+    kept = kept.slice().sort((a, b) => b.strength - a.strength).slice(0, maxCount).sort((a, b) => a.time - b.time);
+  }
+  // 在命中帧内回找起音位置，把 5ms 量化误差压到采样级
+  kept.forEach(c => {
+    const a = c.sample;
+    const b = Math.min(s1, a + hop);
+    let peak = 0;
+    for(let i = a; i < b; i++){
+      for(let k2 = 0; k2 < ch; k2++){
+        const v = Math.abs(channels[k2][i]);
+        if(v > peak) peak = v;
+      }
+    }
+    if(peak <= 1e-5) return;
+    const gate = peak * 0.5;
+    for(let i = a; i < b; i++){
+      let amp = 0;
+      for(let k2 = 0; k2 < ch; k2++){ const v = Math.abs(channels[k2][i]); if(v > amp) amp = v; }
+      if(amp >= gate){ c.time = i / sr; break; }
+    }
+  });
+  return {times: kept.map(c => c.time), total: candidates.length};
+}
+function mergeTransientMarkers(list, times, startIndex){
+  const arr = Array.isArray(list) ? list : [];
+  let idx = Number.isFinite(startIndex) ? startIndex : nextTransientIndex(arr);
+  let added = 0;
+  times.forEach(t => {
+    if(arr.some(m => m && Math.abs((Number(m.time) || 0) - t) < 0.03)) return;
+    arr.push({time: t, name: TRANSIENT_PREFIX + String(idx).padStart(2, '0'), customName: true, src: 'transient'});
+    idx++;
+    added++;
+  });
+  arr.sort((a, b) => a.time - b.time);
+  return {added, next: idx};
+}
+function refreshAfterMarkers(){
+  renderMarkers();
+  updateMarkerCount();
+  updateExportHint();
+  if(markerListModal && !markerListModal.classList.contains('hidden')) renderMarkerList();
+}
+function autoMarkTransient(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  const dur = originalBuffer.duration;
+  if(dur > 1800){ showToast('音频超过 30 分钟，瞬态检测容易卡住，建议先裁剪', true); return; }
+  const opts = readTransientOptions();
+  let start = 0, end = dur;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0){ showToast('还没有选区，先拖选一段或取消“仅选区”', true); return; }
+    start = Math.min(selStart, selEnd);
+    end = Math.max(selStart, selEnd);
+    if(end - start < 0.05){ showToast('选区太短，换个范围再试', true); return; }
+  }
+  const res = detectTransientOnsets(originalBuffer, {sensitivity: opts.sensitivity, minGap: opts.minGap, start, end});
+  if(!res.times.length){ showToast('没有检出瞬态，试试调高灵敏度或缩小最小间隔', true); return; }
+  const merged = mergeTransientMarkers(markers, res.times, nextTransientIndex(markers));
+  refreshAfterMarkers();
+  if(transientCountVal) transientCountVal.textContent = res.times.length + ' 个' + (opts.selOnly ? ' · 选区' : '');
+  const detail = opts.selOnly ? '（选区 ' + fmtTime(start) + '–' + fmtTime(end) + '）' : '';
+  const trimmed = res.total > res.times.length ? '，候选 ' + res.total + ' 个保留最强 ' + res.times.length + ' 个' : '';
+  showToast('已标记 ' + merged.added + ' 个瞬态' + detail + ' · 灵敏度 ' + opts.sensitivity + ' · 间隔 ' + Math.round(opts.minGap * 1000) + 'ms' + trimmed + (merged.added < res.times.length ? '，' + (res.times.length - merged.added) + ' 个位置已有标记' : ''));
+}
+function autoMarkTransientPlaylist(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  const audible = playlistAudibleItems();
+  if(audible.length === 0){ showToast('播放列表里的曲目都已静音', true); return; }
+  if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
+  const opts = readTransientOptions();
+  let total = 0, touched = 0, skipped = 0, capped = 0;
+  audible.forEach(item => {
+    if(!item || !item.buffer) return;
+    if(item.buffer.duration > 1800 || item.buffer.duration < 0.1){ skipped++; return; }
+    const res = detectTransientOnsets(item.buffer, {sensitivity: opts.sensitivity, minGap: opts.minGap, maxCount: 120});
+    if(!res.times.length){ skipped++; return; }
+    if(!Array.isArray(item.markers)) item.markers = [];
+    const merged = mergeTransientMarkers(item.markers, res.times, nextTransientIndex(item.markers));
+    total += merged.added;
+    touched++;
+    if(res.total > res.times.length) capped++;
+  });
+  if(currentPlaylistIndex >= 0 && playlist[currentPlaylistIndex]) loadPlaylistItemAnnotations(playlist[currentPlaylistIndex]);
+  renderPlaylist();
+  refreshAfterMarkers();
+  if(transientCountVal) transientCountVal.textContent = total + ' 个 · ' + touched + ' 首';
+  if(total === 0){ showToast('播放列表里没有检出瞬态', true); return; }
+  showToast('已给 ' + touched + ' 首曲目标记 ' + total + ' 个瞬态' + (skipped ? '，跳过 ' + skipped + ' 首（静音或超过 30 分钟）' : '') + (capped ? '，部分曲目只保留最强 120 个' : ''));
+}
+async function chopTransientSegments(){
+  if(!originalBuffer){ showToast('请先载入音频', true); return; }
+  const dur = originalBuffer.duration;
+  if(dur > 1800){ showToast('音频超过 30 分钟，切片打包容易吃满内存，建议先裁剪', true); return; }
+  const opts = readTransientOptions();
+  const res = detectTransientOnsets(originalBuffer, {sensitivity: opts.sensitivity, minGap: opts.minGap});
+  if(!res.times.length){ showToast('没有检出瞬态，试试调高灵敏度或缩小最小间隔', true); return; }
+  const cutTimes = res.times.slice();
+  const segs = [];
+  if(cutTimes[0] > 0.02) segs.push({start: 0, end: cutTimes[0]});
+  for(let i = 0; i < cutTimes.length; i++){
+    const s = cutTimes[i];
+    const e = i + 1 < cutTimes.length ? cutTimes[i + 1] : dur;
+    if(e - s >= 0.02) segs.push({start: s, end: e});
+  }
+  if(segs.length < 2){ showToast('切点太少，无法切片', true); return; }
+  if(segs.length > 300){ showToast('会切成 ' + segs.length + ' 段，超过 300 段上限，请调低灵敏度或加大最小间隔', true); return; }
+  const bits = Math.max(8, Math.min(32, parseInt(wavBitDepth, 10) || 16));
+  const estBytes = dur * originalBuffer.sampleRate * originalBuffer.numberOfChannels * (bits / 8);
+  if(estBytes > 150 * 1024 * 1024){ showToast('切片总大小约 ' + Math.round(estBytes / 1024 / 1024) + 'MB，超过 150MB 上限，请先裁剪', true); return; }
+  mergeTransientMarkers(markers, cutTimes, nextTransientIndex(markers));
+  refreshAfterMarkers();
+  if(transientCountVal) transientCountVal.textContent = cutTimes.length + ' 个切点';
+  showProgress('按瞬态切片…', 0);
+  try{
+    const base = sanitizeFilename((currentFileName || 'audio').replace(/\.[^.]+$/, '')) || 'audio';
+    const files = [];
+    for(let i = 0; i < segs.length; i++){
+      const seg = segs[i];
+      const part = sliceBuffer(originalBuffer, seg.start, seg.end);
+      const blob = encodeWav(part, wavBitDepth, exportDither);
+      const bytes = new Uint8Array(await blob.arrayBuffer());
+      files.push({name: String(i + 1).padStart(2, '0') + '_' + base + '_' + seg.start.toFixed(2) + '-' + seg.end.toFixed(2) + '.wav', data: bytes});
+      updateProgress(((i + 1) / segs.length) * 100);
+      if(i % 8 === 7) await new Promise(r => setTimeout(r, 0));
+    }
+    const zipBlob = buildStoreZip(files);
+    const link = document.createElement('a');
+    link.download = base + '_transient.zip';
+    link.href = URL.createObjectURL(zipBlob);
+    link.click();
+    setTimeout(() => URL.revokeObjectURL(link.href), 2000);
+    hideProgress();
+    showToast('已切成 ' + files.length + ' 段瞬态切片 · ' + (zipBlob.size / 1024 / 1024).toFixed(1) + 'MB');
+  }catch(err){
+    console.error('transient chop error:', err);
+    hideProgress();
+    showToast('切片失败: ' + (err && err.message ? err.message : '内存不足'), true);
+  }
+}
+function clearTransientMarkers(){
+  if(!markers || !markers.length){ showToast('没有瞬态标记可清除', true); return; }
+  const before = markers.length;
+  markers = markers.filter(m => !m || m.src !== 'transient');
+  const removed = before - markers.length;
+  if(!removed){ showToast('没有瞬态标记可清除', true); return; }
+  refreshAfterMarkers();
+  if(transientCountVal) transientCountVal.textContent = '--';
+  showToast('已清除 ' + removed + ' 个瞬态标记');
+}
+function clearTransientMarkersAll(){
+  if(playlist.length === 0){ showToast('播放列表为空', true); return; }
+  if(currentPlaylistIndex >= 0) savePlaylistItemAnnotations(currentPlaylistIndex);
+  let removed = 0;
+  playlist.forEach(item => {
+    if(!item || !Array.isArray(item.markers)) return;
+    const before = item.markers.length;
+    item.markers = item.markers.filter(m => !m || m.src !== 'transient');
+    removed += before - item.markers.length;
+  });
+  if(currentPlaylistIndex >= 0 && playlist[currentPlaylistIndex]) loadPlaylistItemAnnotations(playlist[currentPlaylistIndex]);
+  renderPlaylist();
+  refreshAfterMarkers();
+  if(transientCountVal) transientCountVal.textContent = '--';
+  if(removed) showToast('已清除播放列表里的 ' + removed + ' 个瞬态标记');
+  else showToast('播放列表里没有瞬态标记', true);
+}
+
 if(markerBtn && markerMenu){
   markerBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
@@ -6749,6 +7064,85 @@ function exportCueSheet(){
 document.addEventListener('click', ()=>{
   if(markerMenu) markerMenu.classList.add('hidden');
 });
+
+/* STABLE 1.75：瞬态检测菜单 */
+if(transientBtn && transientMenu){
+  // 页面容器带滤镜/变换，fixed 会被它当作定位参照，挂到 body 上才是真正的视口定位
+  if(transientMenu.parentElement !== document.body) document.body.appendChild(transientMenu);
+  const positionTransientMenu = ()=>{
+    if(!transientMenu || !transientBtn) return;
+    transientMenu.style.left = '0px';
+    transientMenu.style.top = '0px';
+    transientMenu.style.maxHeight = '';
+    const b = transientBtn.getBoundingClientRect();
+    const m = transientMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      transientMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    transientMenu.style.left = Math.round(left) + 'px';
+    transientMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionTransientMenu = ()=>{
+    if(transientMenu && !transientMenu.classList.contains('hidden')) positionTransientMenu();
+  };
+  window.addEventListener('scroll', repositionTransientMenu, {passive: true});
+  window.addEventListener('resize', repositionTransientMenu);
+  transientBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = transientMenu.classList.contains('hidden');
+    transientMenu.classList.toggle('hidden');
+    if(willOpen) positionTransientMenu();
+  });
+  transientMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.transient;
+    transientMenu.classList.add('hidden');
+    if(action === 'mark') autoMarkTransient();
+    else if(action === 'markall') autoMarkTransientPlaylist();
+    else if(action === 'chop') chopTransientSegments();
+    else if(action === 'clear') clearTransientMarkers();
+    else if(action === 'clearall') clearTransientMarkersAll();
+  });
+  document.addEventListener('click', (e)=>{
+    if(transientMenu && !transientMenu.contains(e.target) && !transientBtn.contains(e.target)){
+      transientMenu.classList.add('hidden');
+    }
+  }, true);
+  if(transientSens){
+    const savedSens = parseInt(localStorage.getItem('transientSens'), 10);
+    if(Number.isFinite(savedSens)) transientSens.value = Math.min(10, Math.max(1, savedSens));
+    if(transientSensVal) transientSensVal.textContent = transientSens.value;
+    transientSens.addEventListener('input', ()=>{
+      if(transientSensVal) transientSensVal.textContent = transientSens.value;
+      localStorage.setItem('transientSens', transientSens.value);
+    });
+  }
+  if(transientGap){
+    const savedGap = parseInt(localStorage.getItem('transientGap'), 10);
+    if(Number.isFinite(savedGap)) transientGap.value = Math.min(1000, Math.max(50, savedGap));
+    if(transientGapVal) transientGapVal.textContent = transientGap.value + 'ms';
+    transientGap.addEventListener('input', ()=>{
+      if(transientGapVal) transientGapVal.textContent = transientGap.value + 'ms';
+      localStorage.setItem('transientGap', transientGap.value);
+    });
+  }
+  if(transientSelOnly){
+    transientSelOnly.checked = localStorage.getItem('transientSelOnly') === 'true';
+    transientSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('transientSelOnly', transientSelOnly.checked ? 'true' : 'false');
+    });
+  }
+}
 
 // STABLE 1.23 新增：频谱导出为图片
 const exportSpectrumBtn = $('exportSpectrumBtn');

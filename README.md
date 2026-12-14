@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.74"><img src="https://img.shields.io/badge/STABLE-1.74-00ff88?style=flat-square" alt="Version STABLE 1.74"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.75"><img src="https://img.shields.io/badge/STABLE-1.75-00ff88?style=flat-square" alt="Version STABLE 1.75"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -142,6 +142,7 @@ python3 -m http.server 8080
 | 列表歌词导出 | LRC ZIP 把每首带标记的曲目各导出一份 LRC 歌词，按列表序号命名后打包成一个 ZIP；标题、艺术家和专辑取自导出栏的 ID3 标签，批量做歌词视频或对轴时不用逐首手抄 |
 | 列表 MP3 导出 | MP3 ZIP 把未静音曲目逐首编码为 MP3，按当前比特率打包；每首写入曲名、艺术家、专辑和 `TRCK` 曲目编号，按开关写入曲目标记章节，并带上封面，整张专辑导出不用再逐首重复设置 |
 | 选区/标记加入列表 | MARKER 菜单可以把当前选区，或按标记切出的区间直接加入播放列表；按标记加入会从 0 到第一个标记补一段 INTRO，最多保留 20 首，超出时会提示还有多少段没加入 |
+| 瞬态检测 | TRANS 通过短时能量突变找出鼓点、拨弦和采样起音，自动写成 HIT 标记；灵敏度和最小间隔可调，支持仅选区、整个播放列表批量标记，以及按瞬态直接切片导出 WAV ZIP |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -248,7 +249,21 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.74</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.75</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.75
+- 新增瞬态检测：TRANS 会找出鼓点、拨弦、拍手和采样起音这类短促的起始点，一键写成 `HIT 01`、`HIT 02` 标记，省掉对着波形一个个手点
+- 检测以短时能量突增为依据，再结合局部均值与方差判断，纯噪声段不会乱出点；灵敏度 1~10 和最小间隔 50~1000ms 都能调，设置会记住，下次打开还是上次那组参数
+- 支持只处理当前选区，片段特别长或只想切某一段时不用整首跑一遍
+- 播放列表可以一次标记所有曲目，每首的瞬态标记单独保存，切歌不会互相覆盖；单曲最多保留 400 个点，批量时每首 120 个，超出的按强度保留最强的
+- 新增按瞬态切片：直接把当前音频按检出的起音切成 WAV 片段并打包 ZIP，文件名带段号和起止时间，鼓组采样和音效素材可以一把拆完
+- 清除瞬态标记只删 `HIT` 这一类自动标记，手动打的 INTRO、段落名和节拍标记保持原样；也可以对整个播放列表执行
+- 标记计数会标出其中多少个是瞬态，例如 `3（瞬态 3）`；TRANS 菜单里同时显示本次检出数量
+
+</details>
+
+<details>
+<summary><b>STABLE 1.74</b></summary>
 
 ### STABLE 1.74
 - 播放列表新增 MP3 ZIP：未静音曲目逐首编码为 MP3，按当前比特率打包，不再需要先合并或一首首点导出
