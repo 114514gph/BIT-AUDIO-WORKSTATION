@@ -439,6 +439,13 @@ header .blink{
 #transientMenu .beat-info-row span:last-child{color:var(--green)}
 .transient-scope{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;cursor:pointer}
 .transient-scope input{accent-color:#00ff88;width:14px;height:14px}
+#tuneBtn{border-color:#b388ff;color:#b388ff;background:linear-gradient(rgba(179,136,255,0.16),rgba(179,136,255,0.16)),var(--panel2)}
+#tuneBtn:hover{background:linear-gradient(rgba(179,136,255,0.30),rgba(179,136,255,0.30)),var(--panel2)}
+#tuneMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:272px;max-width:calc(100vw - 16px);z-index:900}
+#tuneMenu .silence-threshold-row,#tuneMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#tuneMenu input[type=range]{min-width:0}
+#tuneMenu .silence-threshold-row span:last-child,#tuneMenu .silence-min-row span:last-child{min-width:44px;color:#b388ff;font-size:12px;font-weight:bold}
+#tuneMenu .beat-info-row span:last-child{color:#b388ff}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
@@ -1631,6 +1638,34 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
             <span id="metroPosVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="tuneBtn" title="变调与时间拉伸：改变音高或时长，另一项保持不变">&#9839; TUNE</button>
+        <div class="dropdown-menu hidden" id="tuneMenu">
+          <div class="dropdown-item" data-tune="pitch">应用变调（时长不变）</div>
+          <div class="dropdown-item" data-tune="stretch">应用时间拉伸（音高不变）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">变调</span>
+            <input type="range" id="tunePitch" min="-12" max="12" step="1" value="0" aria-label="变调半音">
+            <span id="tunePitchVal">0 半音</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">拉伸</span>
+            <input type="range" id="tuneStretch" min="50" max="200" step="5" value="100" aria-label="时间拉伸百分比">
+            <span id="tuneStretchVal">100%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="tuneSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="tuneRangeVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">拉伸后</span>
+            <span id="tuneOutDurVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -2060,7 +2095,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.75.1 (Bugfix) <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.76 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -5889,6 +5924,16 @@ const transientGap = $('transientGap');
 const transientGapVal = $('transientGapVal');
 const transientSelOnly = $('transientSelOnly');
 const transientCountVal = $('transientCountVal');
+// STABLE 1.76：变调与时间拉伸
+const tuneBtn = $('tuneBtn');
+const tuneMenu = $('tuneMenu');
+const tunePitch = $('tunePitch');
+const tunePitchVal = $('tunePitchVal');
+const tuneStretch = $('tuneStretch');
+const tuneStretchVal = $('tuneStretchVal');
+const tuneSelOnly = $('tuneSelOnly');
+const tuneRangeVal = $('tuneRangeVal');
+const tuneOutDurVal = $('tuneOutDurVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -7101,7 +7146,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -7147,6 +7192,340 @@ if(transientBtn && transientMenu){
     transientSelOnly.checked = localStorage.getItem('transientSelOnly') === 'true';
     transientSelOnly.addEventListener('change', ()=>{
       localStorage.setItem('transientSelOnly', transientSelOnly.checked ? 'true' : 'false');
+    });
+  }
+}
+
+/* ============ STABLE 1.76：变调与时间拉伸 ============ */
+const TUNE_MAX_SECONDS = 600;   // 单次处理上限 10 分钟，避免移动端内存吃紧
+function readTuneOptions(){
+  const semi = tunePitch ? parseInt(tunePitch.value, 10) : 0;
+  const pct = tuneStretch ? parseInt(tuneStretch.value, 10) : 100;
+  return {
+    semitones: Math.min(12, Math.max(-12, Number.isFinite(semi) ? semi : 0)),
+    stretchPct: Math.min(200, Math.max(50, Number.isFinite(pct) ? pct : 100)),
+    selOnly: !!(tuneSelOnly && tuneSelOnly.checked)
+  };
+}
+function tuneRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readTuneOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.1) return {error: '范围太短，至少需要 0.1 秒'};
+  return {s, e, selOnly: opts.selOnly};
+}
+function tuneSemiText(v){
+  if(v > 0) return '+' + v + ' 半音';
+  if(v < 0) return v + ' 半音';
+  return '0 半音';
+}
+function refreshTuneInfo(){
+  if(!tuneRangeVal && !tuneOutDurVal) return;
+  const opts = readTuneOptions();
+  const info = tuneRangeInfo();
+  if(info.error){
+    if(tuneRangeVal) tuneRangeVal.textContent = '--';
+    if(tuneOutDurVal) tuneOutDurVal.textContent = '--';
+    return;
+  }
+  if(tuneRangeVal) tuneRangeVal.textContent = fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  if(tuneOutDurVal) tuneOutDurVal.textContent = fmtTime((info.e - info.s) * opts.stretchPct / 100);
+}
+// 线性插值重采样：把任意长度数组缩放到 outLen
+function resampleChannelsLinear(chList, outLen){
+  const inLen = chList[0].length;
+  const step = inLen / outLen;
+  const out = [];
+  for(let c = 0; c < chList.length; c++){
+    const src = chList[c], dst = new Float32Array(outLen);
+    for(let i = 0; i < outLen; i++){
+      const pos = i * step;
+      const i0 = Math.floor(pos);
+      const frac = pos - i0;
+      const a = src[Math.min(i0, inLen - 1)];
+      const b = src[Math.min(i0 + 1, inLen - 1)];
+      dst[i] = a + (b - a) * frac;
+    }
+    out.push(dst);
+  }
+  return out;
+}
+// WSOLA 时间拉伸：50% 重叠 Hann 窗，按波形相似度在 ±8ms 内找对齐位置，所有声道共用同一组分析位置
+function wsolaStretchChannels(chList, sampleRate, factor){
+  const ch = chList.length;
+  const inLen = chList[0].length;
+  const outLen = Math.max(1, Math.round(inLen * factor));
+  if(inLen < 64) return resampleChannelsLinear(chList, outLen);
+  let winLen = Math.round(sampleRate * 0.046);
+  if(winLen % 2) winLen++;
+  if(inLen < winLen * 2) winLen = Math.max(32, (inLen >> 1) << 1);
+  winLen = Math.max(32, winLen - (winLen % 2));
+  const half = Math.max(1, winLen >> 1);
+  const win = new Float32Array(winLen);
+  for(let i = 0; i < winLen; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / winLen);
+  const out = [];
+  for(let c = 0; c < ch; c++) out.push(new Float32Array(outLen));
+  // 对齐搜索用的降采样导引信号（4:1），只为找位置，不参与输出
+  const D = 4;
+  const gLen = Math.floor(inLen / D);
+  const guide = new Float32Array(gLen);
+  const g0 = chList[0];
+  for(let j = 0; j < gLen; j++){
+    let sum = 0;
+    const base = j * D;
+    for(let q = 0; q < D; q++) sum += g0[base + q];
+    guide[j] = sum / D;
+  }
+  const halfG = Math.max(2, Math.floor(half / D));
+  const searchG = Math.max(2, Math.round(sampleRate * 0.008 / D));
+  // 候选偏移按 |off| 从小到大检查：静音段所有得分相同，此时保留 0 偏移，不会往左漂
+  const offsetOrder = [0];
+  for(let d = 1; d <= searchG; d++){ offsetOrder.push(d); offsetOrder.push(-d); }
+  const hop = half;
+  const Ha = half / factor;
+  let prevP = 0;
+  let k = 0;
+  while(k * hop < outLen){
+    let p;
+    if(k === 0){
+      p = 0;
+    }else{
+      const nomG = Math.round((k * Ha) / D);
+      const targetStart = Math.round((prevP + half) / D);
+      const cMin = Math.max(-searchG, -nomG);
+      const cMax = Math.min(searchG, gLen - halfG - nomG);
+      let bestScore = -Infinity, bestOff = 0;
+      if(cMin <= cMax){
+        for(let oi = 0; oi < offsetOrder.length; oi++){
+          const off = offsetOrder[oi];
+          if(off < cMin || off > cMax) continue;
+          const cs = nomG + off;
+          let dot = 0, en = 0;
+          for(let i = 0; i < halfG; i++){
+            const ti = targetStart + i;
+            const tv = (ti >= 0 && ti < gLen) ? guide[ti] : 0;
+            const cv = guide[cs + i];
+            dot += tv * cv;
+            en += cv * cv;
+          }
+          const score = dot / Math.sqrt(en + 1e-9);
+          if(score > bestScore + 1e-12){ bestScore = score; bestOff = off; }
+        }
+      }
+      p = (nomG + bestOff) * D;
+      if(p < 0) p = 0;
+    }
+    const outPos = k * hop;
+    const n = Math.min(winLen, outLen - outPos);
+    for(let c = 0; c < ch; c++){
+      const src = chList[c], dst = out[c];
+      for(let i = 0; i < n; i++){
+        const si = p + i;
+        if(si >= 0 && si < inLen) dst[outPos + i] += win[i] * src[si];
+      }
+    }
+    prevP = p;
+    k++;
+  }
+  return out;
+}
+function floatChannelsToBuffer(chList, sr){
+  const ctx = ensureCtx();
+  const nb = ctx.createBuffer(chList.length, chList[0].length, sr);
+  for(let c = 0; c < chList.length; c++) nb.getChannelData(c).set(chList[c]);
+  return nb;
+}
+// 变调 = 先按音高比拉伸（时长随之变长/变短），再按同一比例重采样把时长还原
+function pitchShiftChannels(chList, sr, semitones){
+  const inLen = chList[0].length;
+  const ratio = Math.pow(2, semitones / 12);
+  const stretched = wsolaStretchChannels(chList, sr, ratio);
+  return resampleChannelsLinear(stretched, inLen);
+}
+// 时间拉伸后把标记点按同一比例映射：选区内按比例缩放，选区后的标记整体平移
+function remapMarkersForStretch(s, e, factor, newDuration){
+  const delta = (e - s) * (factor - 1);
+  markers = markers.map(m => {
+    let t = m.time;
+    if(t > s + 0.0005 && t < e - 0.0005) t = s + (t - s) * factor;
+    else if(t >= e - 0.0005) t = t + delta;
+    t = Math.max(0, Math.min(newDuration, t));
+    return {...m, time: t};
+  });
+  markers.sort((a, b) => a.time - b.time);
+}
+async function applyTunePitchShift(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  const opts = readTuneOptions();
+  if(opts.semitones === 0){ showToast('变调为 0 半音，先拖动「变调」滑块', true); return; }
+  const info = tuneRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > TUNE_MAX_SECONDS){ showToast('单次变调超过 10 分钟太吃内存，请先裁剪或分段处理', true); return; }
+  stop();
+  const sign = opts.semitones > 0 ? '+' : '';
+  showToast('正在变调 ' + sign + opts.semitones + ' 半音…');
+  await new Promise(r => setTimeout(r, 30));
+  const sr = originalBuffer.sampleRate;
+  const ch = originalBuffer.numberOfChannels;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  const len = b - a;
+  if(len < 1024){ showToast('范围太短，无法变调', true); return; }
+  const segs = [];
+  for(let c = 0; c < ch; c++) segs.push(originalBuffer.getChannelData(c).slice(a, b));
+  const shifted = pitchShiftChannels(segs, sr, opts.semitones);
+  pushEditHistory('变调 ' + sign + opts.semitones + ' 半音');
+  let nb;
+  if(a === 0 && b === originalBuffer.length){
+    nb = floatChannelsToBuffer(shifted, sr);
+  }else{
+    const ctx = ensureCtx();
+    nb = ctx.createBuffer(ch, originalBuffer.length, sr);
+    for(let c = 0; c < ch; c++){
+      const d = nb.getChannelData(c);
+      d.set(originalBuffer.getChannelData(c));
+      d.set(shifted[c], a);
+    }
+  }
+  originalBuffer = nb;
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    nb.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(nb.duration) + ' · 已变调 ' + sign + opts.semitones;
+  showToast('已变调 ' + sign + opts.semitones + ' 半音，时长不变');
+  refreshTuneInfo();
+}
+async function applyTuneTimeStretch(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  const opts = readTuneOptions();
+  if(opts.stretchPct === 100){ showToast('拉伸为 100%，先拖动「拉伸」滑块', true); return; }
+  const info = tuneRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > TUNE_MAX_SECONDS){ showToast('单次拉伸超过 10 分钟太吃内存，请先裁剪或分段处理', true); return; }
+  stop();
+  showToast('正在拉伸到 ' + opts.stretchPct + '%…');
+  await new Promise(r => setTimeout(r, 30));
+  const sr = originalBuffer.sampleRate;
+  const ch = originalBuffer.numberOfChannels;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  const segLen = b - a;
+  if(segLen < 1024){ showToast('范围太短，无法拉伸', true); return; }
+  const factor = opts.stretchPct / 100;
+  const newLen = Math.max(1, Math.round(segLen * factor));
+  const segs = [];
+  for(let c = 0; c < ch; c++) segs.push(originalBuffer.getChannelData(c).slice(a, b));
+  const stretched = wsolaStretchChannels(segs, sr, factor);
+  pushEditHistory('时间拉伸 ' + opts.stretchPct + '%');
+  let nb;
+  if(a === 0 && b === originalBuffer.length){
+    nb = floatChannelsToBuffer(stretched, sr);
+  }else{
+    const ctx = ensureCtx();
+    nb = ctx.createBuffer(ch, originalBuffer.length - segLen + newLen, sr);
+    for(let c = 0; c < ch; c++){
+      const src = originalBuffer.getChannelData(c);
+      const d = nb.getChannelData(c);
+      d.set(src.subarray(0, a), 0);
+      d.set(stretched[c], a);
+      d.set(src.subarray(b), a + newLen);
+    }
+  }
+  originalBuffer = nb;
+  remapMarkersForStretch(info.s, info.e, factor, nb.duration);
+  resetBeatInfo();
+  await afterCrop();
+  renderMarkers();
+  fileMetaEl.textContent =
+    nb.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(nb.duration) + ' · 已拉伸 ' + opts.stretchPct + '%';
+  showToast('已拉伸到 ' + opts.stretchPct + '%，音高不变');
+  refreshTuneInfo();
+}
+
+/* STABLE 1.76：TUNE 菜单 */
+if(tuneBtn && tuneMenu){
+  if(tuneMenu.parentElement !== document.body) document.body.appendChild(tuneMenu);
+  const positionTuneMenu = ()=>{
+    if(!tuneMenu || !tuneBtn) return;
+    tuneMenu.style.left = '0px';
+    tuneMenu.style.top = '0px';
+    tuneMenu.style.maxHeight = '';
+    const b = tuneBtn.getBoundingClientRect();
+    const m = tuneMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      tuneMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    tuneMenu.style.left = Math.round(left) + 'px';
+    tuneMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionTuneMenu = ()=>{
+    if(tuneMenu && !tuneMenu.classList.contains('hidden')) positionTuneMenu();
+  };
+  window.addEventListener('scroll', repositionTuneMenu, {passive: true});
+  window.addEventListener('resize', repositionTuneMenu);
+  tuneBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = tuneMenu.classList.contains('hidden');
+    tuneMenu.classList.toggle('hidden');
+    if(willOpen){
+      refreshTuneInfo();
+      positionTuneMenu();
+    }
+  });
+  tuneMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.tune;
+    tuneMenu.classList.add('hidden');
+    if(action === 'pitch') applyTunePitchShift();
+    else if(action === 'stretch') applyTuneTimeStretch();
+  });
+  document.addEventListener('click', (e)=>{
+    if(tuneMenu && !tuneMenu.contains(e.target) && !tuneBtn.contains(e.target)){
+      tuneMenu.classList.add('hidden');
+    }
+  }, true);
+  if(tunePitch){
+    const savedSemi = parseInt(localStorage.getItem('tuneSemitones'), 10);
+    if(Number.isFinite(savedSemi)) tunePitch.value = Math.min(12, Math.max(-12, savedSemi));
+    if(tunePitchVal) tunePitchVal.textContent = tuneSemiText(parseInt(tunePitch.value, 10));
+    tunePitch.addEventListener('input', ()=>{
+      const v = parseInt(tunePitch.value, 10) || 0;
+      if(tunePitchVal) tunePitchVal.textContent = tuneSemiText(v);
+      localStorage.setItem('tuneSemitones', String(v));
+    });
+  }
+  if(tuneStretch){
+    const savedPct = parseInt(localStorage.getItem('tuneStretchPct'), 10);
+    if(Number.isFinite(savedPct)) tuneStretch.value = Math.min(200, Math.max(50, savedPct));
+    if(tuneStretchVal) tuneStretchVal.textContent = tuneStretch.value + '%';
+    tuneStretch.addEventListener('input', ()=>{
+      if(tuneStretchVal) tuneStretchVal.textContent = tuneStretch.value + '%';
+      localStorage.setItem('tuneStretchPct', tuneStretch.value);
+      refreshTuneInfo();
+    });
+  }
+  if(tuneSelOnly){
+    tuneSelOnly.checked = localStorage.getItem('tuneSelOnly') === 'true';
+    tuneSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('tuneSelOnly', tuneSelOnly.checked ? 'true' : 'false');
+      refreshTuneInfo();
     });
   }
 }
@@ -8508,6 +8887,7 @@ function clearSelection(){
   if(fadeSelBtn) fadeSelBtn.disabled = true;
   cropClearBtn.disabled = true;
   cropBar.classList.add('hidden');
+  refreshTuneInfo();
 }
 
 /* STABLE 1.56：选区时间输入与精确循环 */
@@ -8613,6 +8993,7 @@ function updateSelectionUI(){
   if(fadeSelBtn) fadeSelBtn.disabled = false;
   cropClearBtn.disabled = false;
   cropBar.classList.remove('hidden');
+  refreshTuneInfo();
 }
 
 /* ============ STABLE 1.52：选区边界精调 ============ */

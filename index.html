@@ -280,6 +280,34 @@
             <span id="metroPosVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="tuneBtn" title="变调与时间拉伸：改变音高或时长，另一项保持不变">&#9839; TUNE</button>
+        <div class="dropdown-menu hidden" id="tuneMenu">
+          <div class="dropdown-item" data-tune="pitch">应用变调（时长不变）</div>
+          <div class="dropdown-item" data-tune="stretch">应用时间拉伸（音高不变）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">变调</span>
+            <input type="range" id="tunePitch" min="-12" max="12" step="1" value="0" aria-label="变调半音">
+            <span id="tunePitchVal">0 半音</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">拉伸</span>
+            <input type="range" id="tuneStretch" min="50" max="200" step="5" value="100" aria-label="时间拉伸百分比">
+            <span id="tuneStretchVal">100%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="tuneSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="tuneRangeVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">拉伸后</span>
+            <span id="tuneOutDurVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -709,7 +737,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.75.1 (Bugfix) <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.76 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

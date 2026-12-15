@@ -432,6 +432,13 @@ header .blink{
 #transientMenu .beat-info-row span:last-child{color:var(--green)}
 .transient-scope{display:flex;align-items:center;gap:6px;color:var(--muted);font-size:12px;cursor:pointer}
 .transient-scope input{accent-color:#00ff88;width:14px;height:14px}
+#tuneBtn{border-color:#b388ff;color:#b388ff;background:linear-gradient(rgba(179,136,255,0.16),rgba(179,136,255,0.16)),var(--panel2)}
+#tuneBtn:hover{background:linear-gradient(rgba(179,136,255,0.30),rgba(179,136,255,0.30)),var(--panel2)}
+#tuneMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:272px;max-width:calc(100vw - 16px);z-index:900}
+#tuneMenu .silence-threshold-row,#tuneMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#tuneMenu input[type=range]{min-width:0}
+#tuneMenu .silence-threshold-row span:last-child,#tuneMenu .silence-min-row span:last-child{min-width:44px;color:#b388ff;font-size:12px;font-weight:bold}
+#tuneMenu .beat-info-row span:last-child{color:#b388ff}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
