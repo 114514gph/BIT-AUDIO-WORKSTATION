@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.76"><img src="https://img.shields.io/badge/STABLE-1.76-00ff88?style=flat-square" alt="Version STABLE 1.76"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.76.1"><img src="https://img.shields.io/badge/STABLE-1.76.1-00ff88?style=flat-square" alt="Version STABLE 1.76.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -250,7 +250,17 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.76</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.76.1 (Bugfix)</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.76.1 (Bugfix)
+- 修复变调与时间拉伸后开头和结尾 20ms 左右音量变小的问题；50% 重叠的 Hann 窗在首尾缺少互补的那半个窗，现在按实际窗权重还原音量
+- 修复拉伸到末尾时可能吞掉一小段声音的问题；最后一帧完整读取窗口，不再越过输入结尾
+- 「仅选区」最短 0.1 秒的判断加入浮点容差，拖出正好 0.1 秒的选区不会再被误判为太短
+
+</details>
+
+<details>
+<summary><b>STABLE 1.76</b></summary>
 
 ### STABLE 1.76
 - 新增 TUNE 变调与时间拉伸：变调在 -12~+12 半音之间可选，改变音高的同时保持原时长；时间拉伸支持 50%~200%，拉长或缩短音频而音高不变

@@ -5444,7 +5444,7 @@ function tuneRangeInfo(){
     s = Math.min(selStart, selEnd);
     e = Math.max(selStart, selEnd);
   }
-  if(e - s < 0.1) return {error: '范围太短，至少需要 0.1 秒'};
+  if(e - s < 0.1 - 1e-9) return {error: '范围太短，至少需要 0.1 秒'};
   return {s, e, selOnly: opts.selOnly};
 }
 function tuneSemiText(v){
@@ -5498,6 +5498,9 @@ function wsolaStretchChannels(chList, sampleRate, factor){
   for(let i = 0; i < winLen; i++) win[i] = 0.5 - 0.5 * Math.cos((2 * Math.PI * i) / winLen);
   const out = [];
   for(let c = 0; c < ch; c++) out.push(new Float32Array(outLen));
+  // 记录每个输出采样累积到的窗权重：首尾半窗缺少互补窗时用它把音量还原，避免淡入淡出
+  const wsum = new Float32Array(outLen);
+  const maxP = Math.max(0, inLen - winLen);
   // 对齐搜索用的降采样导引信号（4:1），只为找位置，不参与输出
   const D = 4;
   const gLen = Math.floor(inLen / D);
@@ -5548,8 +5551,10 @@ function wsolaStretchChannels(chList, sampleRate, factor){
       p = (nomG + bestOff) * D;
       if(p < 0) p = 0;
     }
+    if(p > maxP) p = maxP;   // 末尾帧完整读取窗口，避免超出输入导致尾巴被截成静音
     const outPos = k * hop;
     const n = Math.min(winLen, outLen - outPos);
+    for(let i = 0; i < n; i++) wsum[outPos + i] += win[i];
     for(let c = 0; c < ch; c++){
       const src = chList[c], dst = out[c];
       for(let i = 0; i < n; i++){
@@ -5559,6 +5564,15 @@ function wsolaStretchChannels(chList, sampleRate, factor){
     }
     prevP = p;
     k++;
+  }
+  // 50% 重叠 Hann 窗在中间区域求和为 1，但首尾只有半个窗，按实际权重归一化
+  for(let i = 0; i < outLen; i++){
+    const w = wsum[i];
+    if(w > 1e-4){
+      for(let c = 0; c < ch; c++) out[c][i] /= w;
+    }else{
+      for(let c = 0; c < ch; c++) out[c][i] = 0;
+    }
   }
   return out;
 }
