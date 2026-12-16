@@ -439,6 +439,13 @@ header .blink{
 #tuneMenu input[type=range]{min-width:0}
 #tuneMenu .silence-threshold-row span:last-child,#tuneMenu .silence-min-row span:last-child{min-width:44px;color:#b388ff;font-size:12px;font-weight:bold}
 #tuneMenu .beat-info-row span:last-child{color:#b388ff}
+#repairBtn{border-color:#ff5c8a;color:#ff5c8a;background:linear-gradient(rgba(255,92,138,0.16),rgba(255,92,138,0.16)),var(--panel2)}
+#repairBtn:hover{background:linear-gradient(rgba(255,92,138,0.30),rgba(255,92,138,0.30)),var(--panel2)}
+#repairMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:272px;max-width:calc(100vw - 16px);z-index:900;overflow-y:auto}
+#repairMenu .silence-threshold-row,#repairMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#repairMenu input[type=range]{min-width:0}
+#repairMenu .silence-threshold-row span:last-child{min-width:56px;color:#ff5c8a;font-size:12px;font-weight:bold}
+#repairMenu .beat-info-row span:last-child{color:#ff5c8a}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}

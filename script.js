@@ -4162,6 +4162,17 @@ const tuneStretchVal = $('tuneStretchVal');
 const tuneSelOnly = $('tuneSelOnly');
 const tuneRangeVal = $('tuneRangeVal');
 const tuneOutDurVal = $('tuneOutDurVal');
+// STABLE 1.77：音频修复与峰值限制
+const repairBtn = $('repairBtn');
+const repairMenu = $('repairMenu');
+const repairSens = $('repairSens');
+const repairSensVal = $('repairSensVal');
+const repairCeiling = $('repairCeiling');
+const repairCeilingVal = $('repairCeilingVal');
+const repairSelOnly = $('repairSelOnly');
+const repairClickVal = $('repairClickVal');
+const repairPeakVal = $('repairPeakVal');
+const repairRangeVal = $('repairRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -5772,6 +5783,414 @@ if(tuneBtn && tuneMenu){
   }
 }
 
+/* ============ STABLE 1.77：音频修复与峰值限制 ============ */
+const REPAIR_MAX_SECONDS = 600;
+const REPAIR_CLICK_FLOOR = 0.01;   // 低于 -40dBFS 的偏差不算咔哒声
+function repairCeilText(v){
+  const n = Number(v);
+  const s = Number.isInteger(n) ? String(n) : n.toFixed(1);
+  return s + ' dB';
+}
+function readRepairOptions(){
+  const sens = repairSens ? parseInt(repairSens.value, 10) : 6;
+  const ceil = repairCeiling ? parseFloat(repairCeiling.value) : -1;
+  return {
+    sens: Math.min(10, Math.max(1, Number.isFinite(sens) ? sens : 6)),
+    ceilingDb: Math.min(0, Math.max(-6, Number.isFinite(ceil) ? ceil : -1)),
+    selOnly: !!(repairSelOnly && repairSelOnly.checked)
+  };
+}
+function repairRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readRepairOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly};
+}
+function updateRepairRangeText(){
+  if(!repairRangeVal) return;
+  const info = repairRangeInfo();
+  repairRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+}
+function refreshRepairInfo(resetPeak){
+  updateRepairRangeText();
+  if(resetPeak !== false && repairPeakVal) repairPeakVal.textContent = '--';
+  if(repairClickVal) repairClickVal.textContent = '--';
+}
+function repairRangePeak(buffer, s, e){
+  if(!buffer) return 0;
+  const sr = buffer.sampleRate;
+  const a = Math.max(0, Math.floor(s * sr));
+  const b = Math.min(buffer.length, Math.ceil(e * sr));
+  let peak = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const d = buffer.getChannelData(c);
+    for(let i = a; i < b; i++){
+      const v = d[i] < 0 ? -d[i] : d[i];
+      if(v > peak) peak = v;
+    }
+  }
+  return peak;
+}
+function repairDbText(linear){
+  if(!(linear > 0)) return '静音';
+  const db = 20 * Math.log10(linear);
+  return (db > 0 ? '+' : '') + db.toFixed(1) + ' dB';
+}
+function scanRepairPeak(){
+  if(!repairPeakVal) return;
+  const info = repairRangeInfo();
+  if(info.error){ repairPeakVal.textContent = '--'; return; }
+  repairPeakVal.textContent = repairDbText(repairRangePeak(originalBuffer, info.s, info.e));
+}
+// 四点中值：只对孤立尖峰敏感，正常波形和鼓点起音会被中值吸收
+function repairMedian4(a, b, c, d){
+  let t;
+  if(a > b){ t = a; a = b; b = t; }
+  if(c > d){ t = c; c = d; d = t; }
+  if(a > c){ t = a; a = c; c = t; }
+  if(b > d){ t = b; b = d; d = t; }
+  if(b > c){ t = b; b = c; c = t; }
+  return (b + c) / 2;
+}
+// 扫描单声道里狭窄的咔哒声；只用局部 ±128 采样的残差 RMS 定阈值，避免把高频噪声当爆音
+function findRepairClickRuns(data, sens, from, to){
+  const n = data.length;
+  if(n < 16 || from >= to) return {runs: [], maxDev: 0};
+  const r = new Float32Array(n);
+  for(let i = 2; i < n - 2; i++){
+    r[i] = data[i] - repairMedian4(data[i - 2], data[i - 1], data[i + 1], data[i + 2]);
+  }
+  const halfWin = 128;
+  const factor = 10 - 0.55 * sens;   // 1~10，越大越灵敏
+  let lo = Math.max(0, 2 - halfWin);
+  let hi = Math.min(n, 2 + halfWin + 1);
+  let sum = 0;
+  for(let j = lo; j < hi; j++){ const v = r[j]; sum += v * v; }
+  const runs = [];
+  let runStart = -1, runLast = -1, maxDev = 0;
+  const flush = ()=>{
+    if(runStart < 0) return;
+    if(runStart >= 2 && runLast <= n - 3 && runLast - runStart + 1 <= 8){
+      runs.push([runStart, runLast]);
+    }
+    runStart = -1; runLast = -1;
+  };
+  for(let i = 2; i < n - 2; i++){
+    if(i > 2){
+      const oldIdx = i - 1 - halfWin;
+      if(oldIdx >= 0){ const v = r[oldIdx]; sum -= v * v; }
+      const newIdx = i + halfWin;
+      if(newIdx < n){ const v = r[newIdx]; sum += v * v; }
+    }
+    const cnt = Math.min(n - 1, i + halfWin) - Math.max(0, i - halfWin) + 1;
+    const rms = Math.sqrt(sum > 0 ? sum / cnt : 0);
+    const th = Math.max(REPAIR_CLICK_FLOOR, factor * rms);
+    const dev = Math.abs(r[i]);
+    const hit = i >= from && i < to && dev > th;
+    if(hit){
+      if(runStart < 0){ runStart = i; runLast = i; }
+      else if(i - runLast <= 3){ runLast = i; }   // 中间最多隔 2 个点，合并成一簇
+      else { flush(); runStart = i; runLast = i; }
+      if(dev > maxDev) maxDev = dev;
+    }else if(runStart >= 0 && i - runLast > 3){
+      flush();
+    }
+  }
+  flush();
+  return {runs, maxDev};
+}
+function scanRepairClicks(buffer, sens, s, e){
+  const sr = buffer.sampleRate;
+  const from = Math.max(0, Math.floor(s * sr));
+  const to = Math.min(buffer.length, Math.ceil(e * sr));
+  let count = 0, maxDev = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const res = findRepairClickRuns(buffer.getChannelData(c), sens, from, to);
+    count += res.runs.length;
+    if(res.maxDev > maxDev) maxDev = res.maxDev;
+  }
+  return {count, maxDev};
+}
+// 在干净锚点之间做三次 Hermite 插值，单采样咔哒声直接抹平，且不改变相邻波形
+function repairClicksChannels(chList, sens, from, to){
+  const out = [];
+  let count = 0, maxDev = 0;
+  for(let c = 0; c < chList.length; c++){
+    const src = chList[c];
+    const dst = new Float32Array(src);
+    const res = findRepairClickRuns(src, sens, from, to);
+    count += res.runs.length;
+    if(res.maxDev > maxDev) maxDev = res.maxDev;
+    for(let ri = 0; ri < res.runs.length; ri++){
+      const a = res.runs[ri][0], b = res.runs[ri][1];
+      const p0 = src[a - 2], p1 = src[a - 1], p2 = src[b + 1], p3 = src[b + 2];
+      const span = b - a + 2;
+      const m1 = ((p2 - p0) / 2) * span;
+      const m2 = ((p3 - p1) / 2) * span;
+      let nlo = Math.min(p0, p1, p2, p3);
+      let nhi = Math.max(p0, p1, p2, p3);
+      if(nlo < -1) nlo = -1;
+      if(nhi > 1) nhi = 1;
+      for(let i = a; i <= b; i++){
+        const u = (i - a + 1) / span;
+        const u2 = u * u, u3 = u2 * u;
+        let v = (2 * u3 - 3 * u2 + 1) * p1 + (u3 - 2 * u2 + u) * m1 +
+                (-2 * u3 + 3 * u2) * p2 + (u3 - u2) * m2;
+        if(v < nlo) v = nlo; else if(v > nhi) v = nhi;
+        dst[i] = v;
+      }
+    }
+    out.push(dst);
+  }
+  return {channels: out, count, maxDev};
+}
+async function applyRepairScan(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  const opts = readRepairOptions();
+  const info = repairRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > REPAIR_MAX_SECONDS){ showToast('单次修复检测超过 10 分钟，请先裁剪或分段处理', true); return; }
+  showToast('正在检测咔哒声…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = scanRepairClicks(originalBuffer, opts.sens, info.s, info.e);
+  if(repairClickVal) repairClickVal.textContent = res.count > 0 ? res.count + ' 处' : '0 处';
+  if(res.count > 0){
+    showToast('检测到 ' + res.count + ' 处咔哒声（最大偏差 ' + repairDbText(res.maxDev) + '）');
+  }else{
+    showToast('未检测到咔哒声');
+  }
+}
+async function applyRepairDeclick(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  const opts = readRepairOptions();
+  const info = repairRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > REPAIR_MAX_SECONDS){ showToast('单次修复超过 10 分钟太吃内存，请先裁剪或分段处理', true); return; }
+  stop();
+  showToast('正在检测并去除咔哒声…');
+  await new Promise(r => setTimeout(r, 30));
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++){
+    chList.push(originalBuffer.getChannelData(c));
+  }
+  const res = repairClicksChannels(chList, opts.sens, a, b);
+  if(res.count === 0){
+    if(repairClickVal) repairClickVal.textContent = '0 处';
+    showToast('未检测到咔哒声，音频未改动');
+    return;
+  }
+  pushEditHistory('去除咔哒声');
+  originalBuffer = floatChannelsToBuffer(res.channels, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · 已修复咔哒声';
+  updateRepairRangeText();
+  scanRepairPeak();
+  if(repairClickVal) repairClickVal.textContent = res.count + ' 处已修复';
+  showToast('已修复 ' + res.count + ' 处咔哒声');
+}
+// 5ms 前瞻峰值限制：按各声道最大绝对值联动，先把未来 L 个采样的增益需求取最小，
+// 再对最近 L+1 个目标增益做滑动平均，得到平滑且严格不超过上限的增益曲线
+function limitBufferPeakLinked(srcBuffer, outBuffer, a, b, ceiling){
+  const ch = srcBuffer.numberOfChannels;
+  const srcs = [], dsts = [];
+  for(let c = 0; c < ch; c++){
+    srcs.push(srcBuffer.getChannelData(c));
+    dsts.push(outBuffer.getChannelData(c));
+  }
+  const sr = srcBuffer.sampleRate;
+  const look = Math.max(1, Math.round(sr * 0.005));
+  const cap = look + 3;
+  const dqIdx = new Int32Array(cap);
+  const dqVal = new Float32Array(cap);
+  let head = 0, tail = 0, dqCount = 0;
+  const push = (idx, val)=>{
+    while(dqCount > 0){
+      const lastPos = (tail - 1 + cap) % cap;
+      if(dqVal[lastPos] < val) break;
+      tail = lastPos;
+      dqCount--;
+    }
+    dqIdx[tail] = idx; dqVal[tail] = val;
+    tail = (tail + 1) % cap;
+    dqCount++;
+  };
+  const popFront = ()=>{
+    if(dqCount > 0){ head = (head + 1) % cap; dqCount--; }
+  };
+  const reqAt = (i)=>{
+    let m = 0;
+    for(let c = 0; c < ch; c++){
+      const v = srcs[c][i];
+      const av = v < 0 ? -v : v;
+      if(av > m) m = av;
+    }
+    return m > ceiling ? ceiling / m : 1;
+  };
+  const endInit = Math.min(b - 1, a + look);
+  for(let j = a; j <= endInit; j++) push(j, reqAt(j));
+  const ringLen = look + 1;
+  const ring = new Float32Array(ringLen);
+  let sum = 0, count = 0, minGain = 1;
+  for(let i = a; i < b; i++){
+    const target = dqVal[head];
+    const slot = i % ringLen;
+    if(count < ringLen){
+      ring[slot] = target; sum += target; count++;
+    }else{
+      sum -= ring[slot]; ring[slot] = target; sum += target;
+    }
+    const g = sum / count;
+    if(g < minGain) minGain = g;
+    for(let c = 0; c < ch; c++) dsts[c][i] = srcs[c][i] * g;
+    if(dqCount > 0 && dqIdx[head] <= i) popFront();
+    const nextJ = i + look + 1;
+    if(nextJ < b) push(nextJ, reqAt(nextJ));
+  }
+  return minGain;
+}
+function copyAudioBufferToNew(src){
+  const ctx = ensureCtx();
+  const nb = ctx.createBuffer(src.numberOfChannels, src.length, src.sampleRate);
+  for(let c = 0; c < src.numberOfChannels; c++){
+    nb.getChannelData(c).set(src.getChannelData(c));
+  }
+  return nb;
+}
+async function applyRepairLimiter(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  const opts = readRepairOptions();
+  const info = repairRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > REPAIR_MAX_SECONDS){ showToast('单次修复超过 10 分钟太吃内存，请先裁剪或分段处理', true); return; }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  const ceiling = Math.pow(10, opts.ceilingDb / 20);
+  const beforePeak = repairRangePeak(originalBuffer, info.s, info.e);
+  const ceilTxt = repairCeilText(opts.ceilingDb);
+  if(beforePeak <= ceiling + 1e-7){
+    scanRepairPeak();
+    showToast('峰值已在 ' + ceilTxt + ' 以下，无需限制');
+    return;
+  }
+  stop();
+  showToast('正在把峰值限制到 ' + ceilTxt + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const ch = originalBuffer.numberOfChannels;
+  const ctx = ensureCtx();
+  const nb = ctx.createBuffer(ch, originalBuffer.length, sr);
+  if(a > 0 || b < originalBuffer.length){
+    for(let c = 0; c < ch; c++) nb.getChannelData(c).set(originalBuffer.getChannelData(c));
+  }
+  limitBufferPeakLinked(originalBuffer, nb, a, b, ceiling);
+  pushEditHistory('峰值限制 ' + ceilTxt);
+  originalBuffer = nb;
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    nb.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(nb.duration) + ' · 峰值限制 ' + ceilTxt;
+  updateRepairRangeText();
+  scanRepairPeak();
+  if(repairClickVal) repairClickVal.textContent = '--';
+  showToast('已把峰值从 ' + repairDbText(beforePeak) + ' 限制到 ' + ceilTxt);
+}
+
+/* STABLE 1.77：REPAIR 菜单 */
+if(repairBtn && repairMenu){
+  if(repairMenu.parentElement !== document.body) document.body.appendChild(repairMenu);
+  const positionRepairMenu = ()=>{
+    if(!repairMenu || !repairBtn) return;
+    repairMenu.style.left = '0px';
+    repairMenu.style.top = '0px';
+    repairMenu.style.maxHeight = '';
+    const b = repairBtn.getBoundingClientRect();
+    const m = repairMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      repairMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    repairMenu.style.left = Math.round(left) + 'px';
+    repairMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionRepairMenu = ()=>{
+    if(repairMenu && !repairMenu.classList.contains('hidden')) positionRepairMenu();
+  };
+  window.addEventListener('scroll', repositionRepairMenu, {passive: true});
+  window.addEventListener('resize', repositionRepairMenu);
+  repairBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = repairMenu.classList.contains('hidden');
+    repairMenu.classList.toggle('hidden');
+    if(willOpen){
+      updateRepairRangeText();
+      scanRepairPeak();
+      positionRepairMenu();
+    }
+  });
+  repairMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.repair;
+    repairMenu.classList.add('hidden');
+    if(action === 'scan') applyRepairScan();
+    else if(action === 'declik') applyRepairDeclick();
+    else if(action === 'limit') applyRepairLimiter();
+  });
+  document.addEventListener('click', (e)=>{
+    if(repairMenu && !repairMenu.contains(e.target) && !repairBtn.contains(e.target)){
+      repairMenu.classList.add('hidden');
+    }
+  }, true);
+  if(repairSens){
+    const savedSens = parseInt(localStorage.getItem('repairSens'), 10);
+    if(Number.isFinite(savedSens)) repairSens.value = Math.min(10, Math.max(1, savedSens));
+    if(repairSensVal) repairSensVal.textContent = repairSens.value;
+    repairSens.addEventListener('input', ()=>{
+      if(repairSensVal) repairSensVal.textContent = repairSens.value;
+      localStorage.setItem('repairSens', repairSens.value);
+      if(repairClickVal) repairClickVal.textContent = '--';
+    });
+  }
+  if(repairCeiling){
+    const savedCeil = parseFloat(localStorage.getItem('repairCeilingDb'));
+    if(Number.isFinite(savedCeil)) repairCeiling.value = String(Math.min(0, Math.max(-6, savedCeil)));
+    if(repairCeilingVal) repairCeilingVal.textContent = repairCeilText(parseFloat(repairCeiling.value));
+    repairCeiling.addEventListener('input', ()=>{
+      if(repairCeilingVal) repairCeilingVal.textContent = repairCeilText(parseFloat(repairCeiling.value));
+      localStorage.setItem('repairCeilingDb', repairCeiling.value);
+    });
+  }
+  if(repairSelOnly){
+    repairSelOnly.checked = localStorage.getItem('repairSelOnly') === 'true';
+    repairSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('repairSelOnly', repairSelOnly.checked ? 'true' : 'false');
+      refreshRepairInfo();
+      scanRepairPeak();
+    });
+  }
+}
+
 // STABLE 1.23 新增：频谱导出为图片
 const exportSpectrumBtn = $('exportSpectrumBtn');
 if(exportSpectrumBtn){
@@ -7130,6 +7549,7 @@ function clearSelection(){
   cropClearBtn.disabled = true;
   cropBar.classList.add('hidden');
   refreshTuneInfo();
+  refreshRepairInfo();
 }
 
 /* STABLE 1.56：选区时间输入与精确循环 */
@@ -7236,6 +7656,7 @@ function updateSelectionUI(){
   cropClearBtn.disabled = false;
   cropBar.classList.remove('hidden');
   refreshTuneInfo();
+  refreshRepairInfo();
 }
 
 /* ============ STABLE 1.52：选区边界精调 ============ */

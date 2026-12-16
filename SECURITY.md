@@ -6,8 +6,9 @@
 
 | Version | Supported          |
 | ------- | ------------------ |
+| STABLE 1.77.x | :white_check_mark: |
 | STABLE 1.76.x | :white_check_mark: |
-| STABLE 1.75.x | :white_check_mark: |
+| STABLE 1.75.x | :x: |
 | STABLE 1.74.x | :x: |
 | STABLE 1.73.x | :x: |
 | STABLE 1.72.x | :x: |
