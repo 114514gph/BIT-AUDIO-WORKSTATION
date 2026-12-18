@@ -4173,6 +4173,17 @@ const repairSelOnly = $('repairSelOnly');
 const repairClickVal = $('repairClickVal');
 const repairPeakVal = $('repairPeakVal');
 const repairRangeVal = $('repairRangeVal');
+// STABLE 1.78：滤波与去电源哼声
+const filterBtn = $('filterBtn');
+const filterMenu = $('filterMenu');
+const filterHumFreq = $('filterHumFreq');
+const filterHpFreq = $('filterHpFreq');
+const filterHpVal = $('filterHpVal');
+const filterLpFreq = $('filterLpFreq');
+const filterLpVal = $('filterLpVal');
+const filterSelOnly = $('filterSelOnly');
+const filterHumVal = $('filterHumVal');
+const filterRangeVal = $('filterRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -6187,6 +6198,362 @@ if(repairBtn && repairMenu){
       localStorage.setItem('repairSelOnly', repairSelOnly.checked ? 'true' : 'false');
       refreshRepairInfo();
       scanRepairPeak();
+    });
+  }
+}
+
+/* ============ STABLE 1.78：滤波与去电源哼声 ============ */
+const FILTER_MAX_SECONDS = 600;
+const FILTER_MIN_HUM_SECONDS = 0.5;
+const FILTER_Q4A = 0.541196100146197;
+const FILTER_Q4B = 1.3065629648763766;
+const FILTER_NOTCH_Q = 16;
+
+function fltHpText(v){
+  return Math.round(Number(v)) + ' Hz';
+}
+function fltLpText(v){
+  v = Number(v);
+  if(v >= 1000){
+    const k = v / 1000;
+    return (Math.abs(k - Math.round(k)) < 1e-9 ? String(Math.round(k)) : k.toFixed(1)) + ' kHz';
+  }
+  return Math.round(v) + ' Hz';
+}
+function readFilterOptions(){
+  const hum = filterHumFreq ? parseInt(filterHumFreq.value, 10) : 50;
+  const hp = filterHpFreq ? parseFloat(filterHpFreq.value) : 80;
+  const lp = filterLpFreq ? parseFloat(filterLpFreq.value) : 12000;
+  return {
+    humFreq: hum === 60 ? 60 : 50,
+    hpFreq: Math.min(300, Math.max(20, Number.isFinite(hp) ? hp : 80)),
+    lpFreq: Math.min(20000, Math.max(2000, Number.isFinite(lp) ? lp : 12000)),
+    selOnly: !!(filterSelOnly && filterSelOnly.checked)
+  };
+}
+function filterRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readFilterOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly};
+}
+function updateFilterRangeText(){
+  if(!filterRangeVal) return;
+  const info = filterRangeInfo();
+  filterRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+}
+function fltBiquadCoef(kind, f, q, sr){
+  if(!(f > 0) || !(q > 0) || f >= sr * 0.48) return null;
+  const w = 2 * Math.PI * f / sr;
+  const cw = Math.cos(w), sw = Math.sin(w), alpha = sw / (2 * q);
+  let b0, b1, b2, a0, a1, a2;
+  if(kind === 'hp'){
+    b0 = (1 + cw) / 2; b1 = -(1 + cw); b2 = (1 + cw) / 2;
+    a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha;
+  }else if(kind === 'lp'){
+    b0 = (1 - cw) / 2; b1 = 1 - cw; b2 = (1 - cw) / 2;
+    a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha;
+  }else{
+    b0 = 1; b1 = -2 * cw; b2 = 1;
+    a0 = 1 + alpha; a1 = -2 * cw; a2 = 1 - alpha;
+  }
+  return {b0: b0 / a0, b1: b1 / a0, b2: b2 / a0, a1: a1 / a0, a2: a2 / a0};
+}
+// 4 阶巴特沃斯高低通（24dB/oct）；电源哼声用 6 个窄陷波同时压掉基频与 2~6 次谐波
+function fltMakeStages(kind, opts, sr){
+  const stages = [];
+  const add = (c)=>{ if(c) stages.push(c); };
+  const hpFreq = Math.min(opts.hpFreq, sr * 0.45);
+  const lpFreq = Math.min(opts.lpFreq, sr * 0.45);
+  if(kind === 'hp' || kind === 'band'){
+    add(fltBiquadCoef('hp', hpFreq, FILTER_Q4A, sr));
+    add(fltBiquadCoef('hp', hpFreq, FILTER_Q4B, sr));
+  }
+  if(kind === 'lp' || kind === 'band'){
+    add(fltBiquadCoef('lp', lpFreq, FILTER_Q4A, sr));
+    add(fltBiquadCoef('lp', lpFreq, FILTER_Q4B, sr));
+  }
+  if(kind === 'hum'){
+    for(let h = 1; h <= 6; h++){
+      add(fltBiquadCoef('notch', opts.humFreq * h, FILTER_NOTCH_Q, sr));
+    }
+  }
+  return stages;
+}
+function fltProcessRange(chList, sr, a, b, stages){
+  if(!stages.length || b <= a) return chList.map(src => new Float32Array(src));
+  // 选区从 a 开始时，先让滤波器从 a 前 0.2s 处空跑，避免零状态瞬态
+  const warm = Math.min(a, Math.max(256, Math.round(sr * 0.2)));
+  const start = a - warm;
+  const out = [];
+  for(let c = 0; c < chList.length; c++){
+    const src = chList[c];
+    const dst = new Float32Array(src);
+    const work = src.slice(start, b);
+    for(let si = 0; si < stages.length; si++){
+      const cf = stages[si];
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      for(let k = 0; k < work.length; k++){
+        const x = work[k];
+        const y = cf.b0 * x + cf.b1 * x1 + cf.b2 * x2 - cf.a1 * y1 - cf.a2 * y2;
+        x2 = x1; x1 = x; y2 = y1; y1 = y;
+        work[k] = y;
+      }
+    }
+    dst.set(work.subarray(a - start, b - start), a);
+    out.push(dst);
+  }
+  return out;
+}
+function fltToneMag(data, sr, start, end, freq){
+  const n = end - start;
+  if(n < 8) return 0;
+  const w = 2 * Math.PI * freq / sr;
+  const coeff = 2 * Math.cos(w);
+  let s1 = 0, s2 = 0, winSum = 0;
+  const denom = Math.max(1, n - 1);
+  for(let i = 0; i < n; i++){
+    const win = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / denom);
+    const x = data[start + i] * win;
+    const s0 = x + coeff * s1 - s2;
+    s2 = s1; s1 = s0;
+    winSum += win;
+  }
+  if(winSum <= 0) return 0;
+  const cw = Math.cos(w), sw = Math.sin(w);
+  const re = s1 - s2 * cw;
+  const im = s2 * sw;
+  return 2 * Math.sqrt(re * re + im * im) / winSum;
+}
+function fltMedian(values){
+  if(!values || values.length === 0) return 0;
+  const a = values.slice().sort((x, y) => x - y);
+  const m = a.length >> 1;
+  return a.length % 2 ? a[m] : (a[m - 1] + a[m]) / 2;
+}
+// 50/60Hz 窄带检测：目标频率要明显高出邻近频段，且不能只是整体底噪
+function fltDetectHum(buffer, s, e){
+  const sr = buffer.sampleRate;
+  const from = Math.max(0, Math.floor(s * sr));
+  const to = Math.min(buffer.length, Math.ceil(e * sr));
+  const n = to - from;
+  const empty = {score: 0, rel: -999, detected: false};
+  if(n < 8 || buffer.numberOfChannels < 1) return {freq: 50, detected: false, scores: {50: empty, 60: empty}};
+  const winLen = Math.min(n, Math.round(sr * 1.0));
+  const starts = [];
+  if(n <= Math.round(winLen * 1.5)){
+    starts.push(from + Math.max(0, Math.floor((n - winLen) / 2)));
+  }else{
+    for(let k = 0; k < 3; k++){
+      const c = from + Math.round(n * (0.15 + 0.35 * k));
+      let st = c - Math.floor(winLen / 2);
+      st = Math.max(from, Math.min(to - winLen, st));
+      starts.push(st);
+    }
+  }
+  const ch = buffer.numberOfChannels;
+  const channels = [];
+  for(let c = 0; c < ch; c++) channels.push(buffer.getChannelData(c));
+  const segs = starts.map(st => {
+    const data = new Float32Array(winLen);
+    for(let c = 0; c < ch; c++){
+      const d = channels[c];
+      for(let i = 0; i < winLen; i++) data[i] += d[st + i] / ch;
+    }
+    let sum = 0;
+    for(let i = 0; i < winLen; i++) sum += data[i] * data[i];
+    return {data, rms: Math.sqrt(sum / winLen)};
+  });
+  const offsets = [-8, -7, -6, -5, -4, -3, 3, 4, 5, 6, 7, 8];
+  const result = {};
+  [50, 60].forEach(freq => {
+    const mags = segs.map(seg => fltToneMag(seg.data, sr, 0, winLen, freq));
+    const bases = segs.map(seg => fltMedian(offsets.map(o => fltToneMag(seg.data, sr, 0, winLen, freq + o))));
+    const mag = fltMedian(mags);
+    const base = fltMedian(bases);
+    const rms = fltMedian(segs.map(seg => seg.rms));
+    const floor = Math.max(rms * 1e-3, 1e-12);
+    const score = 20 * Math.log10((mag + floor) / (base + floor));
+    const rel = 20 * Math.log10((mag + 1e-12) / (rms + 1e-12));
+    result[freq] = {score, rel, detected: score >= 6 && rel >= -48};
+  });
+  const freq = result[60].detected && result[60].score > result[50].score + 1 ? 60
+    : (result[50].detected ? 50 : (result[60].detected ? 60 : (result[50].score >= result[60].score ? 50 : 60)));
+  return {freq, detected: result[freq].detected, scores: result};
+}
+async function applyFilterHumScan(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  const info = filterRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s < FILTER_MIN_HUM_SECONDS - 1e-9){
+    showToast('检测电源哼声至少需要 0.5 秒的范围', true);
+    return;
+  }
+  showToast('正在分析 50/60Hz 电源哼声…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = fltDetectHum(originalBuffer, info.s, info.e);
+  const best = res.scores[res.freq];
+  if(res.detected){
+    if(filterHumFreq){
+      filterHumFreq.value = String(res.freq);
+      localStorage.setItem('filterHumFreq', String(res.freq));
+    }
+    if(filterHumVal) filterHumVal.textContent = res.freq + 'Hz · +' + best.score.toFixed(1) + 'dB';
+    showToast('检测到 ' + res.freq + 'Hz 电源哼声（高于邻近频段 ' + best.score.toFixed(1) + 'dB）');
+  }else{
+    if(filterHumVal) filterHumVal.textContent = '未检测到';
+    showToast('未检测到明显电源哼声（50Hz ' + res.scores[50].score.toFixed(1) + 'dB / 60Hz ' + res.scores[60].score.toFixed(1) + 'dB）');
+  }
+}
+async function applyFilterProcess(kind){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  const opts = readFilterOptions();
+  const info = filterRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > FILTER_MAX_SECONDS){
+    showToast('单次滤波超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  const stages = fltMakeStages(kind, opts, sr);
+  if(!stages.length){
+    showToast('当前滤波参数无效，请检查截止频率', true);
+    return;
+  }
+  const hpEff = Math.min(opts.hpFreq, sr * 0.45);
+  const lpEff = Math.min(opts.lpFreq, sr * 0.45);
+  let label = '', metaTail = '', doneMsg = '';
+  if(kind === 'hum'){
+    label = '去除电源哼声 ' + opts.humFreq + 'Hz';
+    metaTail = '去哼声 ' + opts.humFreq + 'Hz';
+    doneMsg = '已去除 ' + opts.humFreq + 'Hz 电源哼声及其谐波';
+  }else if(kind === 'hp'){
+    label = '高通滤波 ' + Math.round(hpEff) + 'Hz';
+    metaTail = '高通 ' + Math.round(hpEff) + 'Hz';
+    doneMsg = '已应用高通滤波 ' + Math.round(hpEff) + 'Hz（24dB/oct）';
+  }else if(kind === 'lp'){
+    label = '低通滤波 ' + fltLpText(lpEff);
+    metaTail = '低通 ' + fltLpText(lpEff);
+    doneMsg = '已应用低通滤波 ' + fltLpText(lpEff) + '（24dB/oct）';
+  }else{
+    label = '高低频清理';
+    metaTail = '高通 ' + Math.round(hpEff) + 'Hz + 低通 ' + fltLpText(lpEff);
+    doneMsg = '已清理低频隆隆声与高频嘶声';
+  }
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++){
+    chList.push(originalBuffer.getChannelData(c));
+  }
+  const out = fltProcessRange(chList, sr, a, b, stages);
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  if(filterHumVal) filterHumVal.textContent = '--';
+  updateFilterRangeText();
+  showToast(doneMsg);
+}
+
+/* STABLE 1.78：FILTER 菜单 */
+if(filterBtn && filterMenu){
+  if(filterMenu.parentElement !== document.body) document.body.appendChild(filterMenu);
+  const positionFilterMenu = ()=>{
+    if(!filterMenu || !filterBtn) return;
+    filterMenu.style.left = '0px';
+    filterMenu.style.top = '0px';
+    filterMenu.style.maxHeight = '';
+    const b = filterBtn.getBoundingClientRect();
+    const m = filterMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      filterMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    filterMenu.style.left = Math.round(left) + 'px';
+    filterMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionFilterMenu = ()=>{
+    if(filterMenu && !filterMenu.classList.contains('hidden')) positionFilterMenu();
+  };
+  window.addEventListener('scroll', repositionFilterMenu, {passive: true});
+  window.addEventListener('resize', repositionFilterMenu);
+  filterBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = filterMenu.classList.contains('hidden');
+    filterMenu.classList.toggle('hidden');
+    if(willOpen){
+      updateFilterRangeText();
+      positionFilterMenu();
+    }
+  });
+  filterMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.filter;
+    filterMenu.classList.add('hidden');
+    if(action === 'humscan') applyFilterHumScan();
+    else if(action === 'dehum') applyFilterProcess('hum');
+    else if(action === 'hp') applyFilterProcess('hp');
+    else if(action === 'lp') applyFilterProcess('lp');
+    else if(action === 'band') applyFilterProcess('band');
+  });
+  document.addEventListener('click', (e)=>{
+    if(filterMenu && !filterMenu.contains(e.target) && !filterBtn.contains(e.target)){
+      filterMenu.classList.add('hidden');
+    }
+  }, true);
+  if(filterHumFreq){
+    const saved = localStorage.getItem('filterHumFreq');
+    if(saved === '50' || saved === '60') filterHumFreq.value = saved;
+    filterHumFreq.addEventListener('change', ()=>{
+      localStorage.setItem('filterHumFreq', filterHumFreq.value);
+      if(filterHumVal) filterHumVal.textContent = '--';
+    });
+  }
+  if(filterHpFreq){
+    const savedHp = parseFloat(localStorage.getItem('filterHpFreq'));
+    if(Number.isFinite(savedHp)) filterHpFreq.value = String(Math.min(300, Math.max(20, savedHp)));
+    if(filterHpVal) filterHpVal.textContent = fltHpText(filterHpFreq.value);
+    filterHpFreq.addEventListener('input', ()=>{
+      if(filterHpVal) filterHpVal.textContent = fltHpText(filterHpFreq.value);
+      localStorage.setItem('filterHpFreq', filterHpFreq.value);
+    });
+  }
+  if(filterLpFreq){
+    const savedLp = parseFloat(localStorage.getItem('filterLpFreq'));
+    if(Number.isFinite(savedLp)) filterLpFreq.value = String(Math.min(20000, Math.max(2000, savedLp)));
+    if(filterLpVal) filterLpVal.textContent = fltLpText(filterLpFreq.value);
+    filterLpFreq.addEventListener('input', ()=>{
+      if(filterLpVal) filterLpVal.textContent = fltLpText(filterLpFreq.value);
+      localStorage.setItem('filterLpFreq', filterLpFreq.value);
+    });
+  }
+  if(filterSelOnly){
+    filterSelOnly.checked = localStorage.getItem('filterSelOnly') === 'true';
+    filterSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('filterSelOnly', filterSelOnly.checked ? 'true' : 'false');
+      updateFilterRangeText();
     });
   }
 }

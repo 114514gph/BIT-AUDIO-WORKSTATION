@@ -342,6 +342,45 @@
             <span id="repairRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="filterBtn" title="滤波清理：检测并去除电源哼声，清理低频隆隆声与高频嘶声">&#8767; FILTER</button>
+        <div class="dropdown-menu hidden" id="filterMenu">
+          <div class="dropdown-item" data-filter="humscan">检测电源哼声</div>
+          <div class="dropdown-item" data-filter="dehum">去除电源哼声（50/60Hz）</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-filter="hp">应用高通（去低频隆隆声）</div>
+          <div class="dropdown-item" data-filter="lp">应用低通（去高频嘶声）</div>
+          <div class="dropdown-item" data-filter="band">高低频清理（高通 + 低通）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">哼声频率</span>
+            <select id="filterHumFreq" class="filter-select" aria-label="电源哼声频率">
+              <option value="50" selected>50 Hz</option>
+              <option value="60">60 Hz</option>
+            </select>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">高通截止</span>
+            <input type="range" id="filterHpFreq" min="20" max="300" step="5" value="80" aria-label="高通截止频率">
+            <span id="filterHpVal">80 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">低通截止</span>
+            <input type="range" id="filterLpFreq" min="2000" max="20000" step="500" value="12000" aria-label="低通截止频率">
+            <span id="filterLpVal">12 kHz</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="filterSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">哼声</span>
+            <span id="filterHumVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="filterRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -771,7 +810,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.77 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.78 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

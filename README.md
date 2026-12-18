@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.77"><img src="https://img.shields.io/badge/STABLE-1.77-00ff88?style=flat-square" alt="Version STABLE 1.77"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.78"><img src="https://img.shields.io/badge/STABLE-1.78-00ff88?style=flat-square" alt="Version STABLE 1.78"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -146,6 +146,8 @@ python3 -m http.server 8080
 | 变调与时间拉伸 | TUNE 提供两条离线处理：变调（-12~+12 半音，时长不变）和时间拉伸（50%~200%，音高不变）。基于 WSOLA 的波形相似度对齐，人声、单音乐器和采样都能用；可只处理当前选区，处理结果进入撤销栈，拉伸后标记点会按比例跟着移动 |
 | 咔哒声检测与修复 | REPAIR 逐声道找出孤立的采样尖峰，报告处数和最大偏差；去除时用两侧干净采样做三次 Hermite 插值，只改尖峰附近几个点，时长、整体响度和已有标记都不受影响，纯噪声和带鼓点的音乐也不会乱报 |
 | 峰值限制 | 声道联动增益加 5ms 前瞻平滑，把左右声道按同一增益压到设定的峰值上限（-6~0 dB，默认 -1 dB），避免单声道抽动和硬切；支持仅选区处理，低于上限时自动跳过 |
+| 电源哼声检测与去除 | FILTER 用窄带分析比较 50/60Hz 与邻近频段，识别电源哼声并自动选中频率；去除时用 6 个窄陷波压掉基频和 2~6 次谐波，时长、标记点保持不变 |
+| 高通 / 低通滤波 | 4 阶巴特沃斯 24dB/oct 滤波：高通 20~300Hz 去低频隆隆声，低通 2~20kHz 去高频嘶声，也可一键同时清理；支持仅选区、撤销重做和播放列表同步，截止频率会记住 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -252,7 +254,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.77</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.78</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.78
+- 新增 FILTER 滤波清理菜单，集中处理录音里常见的电源哼声和频段噪声：先检测再决定要不要去哼声，也可以单独做高通、低通或一键高低频清理
+- 电源哼声检测会分别看 50Hz 和 60Hz：目标频率要比邻近频段明显突出，且不能只是整体底噪，才会判定为哼声并自动把频率选到对应档位；检测结果会显示高出邻近频段多少 dB，纯音、噪声和普通音乐不会乱报
+- 去除电源哼声用 6 个窄陷波同时压掉基频和 2~6 次谐波，选 50Hz 或 60Hz 都能用，也可以先手动改频率；只改选定范围，时长和已有标记点保持原样
+- 高通和低通都是 4 阶巴特沃斯 24dB/oct：高通截止 20~300Hz，默认 80Hz，用来压掉低频隆隆声和喷麦；低通截止 2~20kHz，默认 12kHz，用来收掉高频嘶声；「高低频清理」会把两组滤波一次做完
+- 所有滤波处理都支持仅选区、撤销和重做，播放列表条目的 buffer 会同步更新；当音频采样率较低、截止频率超过可用范围时，会自动收窄到安全值，不会直接报错
+- 哼声频率、高通/低通截止频率和仅选区开关会记住；单次处理上限 10 分钟，超时会提示先裁剪或分段；菜单在桌面和手机上都会自动避让屏幕边缘
+
+</details>
+
+<details>
+<summary><b>STABLE 1.77</b></summary>
 
 ### STABLE 1.77
 - 新增 REPAIR 音频修复菜单，先解决录音里常见的咔哒声和爆音：检测会逐声道找出孤立的采样尖峰，报告处数和最大偏差；去除时用两侧干净采样做三次 Hermite 插值，只改尖峰附近几个点，时长、整体响度和已有标记都不动
