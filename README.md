@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.78"><img src="https://img.shields.io/badge/STABLE-1.78-00ff88?style=flat-square" alt="Version STABLE 1.78"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.79"><img src="https://img.shields.io/badge/STABLE-1.79-00ff88?style=flat-square" alt="Version STABLE 1.79"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -148,6 +148,7 @@ python3 -m http.server 8080
 | 峰值限制 | 声道联动增益加 5ms 前瞻平滑，把左右声道按同一增益压到设定的峰值上限（-6~0 dB，默认 -1 dB），避免单声道抽动和硬切；支持仅选区处理，低于上限时自动跳过 |
 | 电源哼声检测与去除 | FILTER 用窄带分析比较 50/60Hz 与邻近频段，识别电源哼声并自动选中频率；去除时用 6 个窄陷波压掉基频和 2~6 次谐波，时长、标记点保持不变 |
 | 高通 / 低通滤波 | 4 阶巴特沃斯 24dB/oct 滤波：高通 20~300Hz 去低频隆隆声，低通 2~20kHz 去高频嘶声，也可一键同时清理；支持仅选区、撤销重做和播放列表同步，截止频率会记住 |
+| 立体声宽度与中侧处理 | WIDTH 可检测左右声道相关度和侧/中能量比，用 0~200% 的宽度滑块调整中侧比例，也可以一键单声道化；支持仅选区、撤销重做和播放列表同步，宽度超过 100% 引起过载时会自动做峰值保护 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -254,7 +255,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.78</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.79</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.79
+- 新增 WIDTH 立体声宽度菜单：先用 M/S（中侧）矩阵检测左右声道相关度和侧/中能量比，给出「偏窄 / 自然 / 宽 / 反相」等直观判断，单声道和静音范围也会单独提示
+- 立体声宽度滑块支持 0~200%，按 5% 一档调整：低于 100% 收窄声场，高于 100% 加宽；调整时保持中置人声和中心乐器不变，只改变侧声道的比例
+- 提供「单声道化（宽度 0%）」快捷项，把左右声道合并成相同的双声道信号，导出后仍然是双声道文件，方便做兼容性检查或单声道素材
+- 宽度超过 100% 后如果侧声道叠加导致峰值超过满刻度，会对本次处理范围整体做峰值保护，并在提示里标出衰减了多少 dB，避免硬削波
+- 所有处理都支持仅选区、撤销和重做，播放列表条目的 buffer 会同步更新，时长和已有标记点保持不变；左右声道完全相同时会提示无需调整，不会塞进一条无效历史
+- 宽度百分比和「仅选区」开关会记住；单次处理上限 10 分钟，超时会提示先裁剪或分段；菜单在桌面和手机上都会自动避让屏幕边缘
+
+</details>
+
+<details>
+<summary><b>STABLE 1.78</b></summary>
 
 ### STABLE 1.78
 - 新增 FILTER 滤波清理菜单，集中处理录音里常见的电源哼声和频段噪声：先检测再决定要不要去哼声，也可以单独做高通、低通或一键高低频清理

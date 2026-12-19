@@ -381,6 +381,35 @@
             <span id="filterRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="widthBtn" title="立体声宽度：检测左右声道相关度，调整中侧宽度或单声道化">&#8644; WIDTH</button>
+        <div class="dropdown-menu hidden" id="widthMenu">
+          <div class="dropdown-item" data-width="scan">检测立体声相关度</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-width="apply">应用立体声宽度</div>
+          <div class="dropdown-item" data-width="mono">单声道化（宽度 0%）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">立体声宽度</span>
+            <input type="range" id="widthPct" min="0" max="200" step="5" value="100" aria-label="立体声宽度百分比">
+            <span id="widthPctVal">100%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="widthSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">相关度</span>
+            <span id="widthCorrVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">侧/中</span>
+            <span id="widthSideVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="widthRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -810,7 +839,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.78 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.79 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
