@@ -468,6 +468,14 @@ header .blink{
 #widthMenu input[type=range]{min-width:0}
 #widthMenu .silence-threshold-row span:last-child,#widthMenu .silence-min-row span:last-child{min-width:58px;color:#5cc8ff;font-size:12px;font-weight:bold}
 #widthMenu .beat-info-row span:last-child{color:#5cc8ff}
+#satBtn{border-color:#ffb454;color:#ffb454;background:linear-gradient(rgba(255,180,84,0.16),rgba(255,180,84,0.16)),var(--panel2)}
+#satBtn:hover{background:linear-gradient(rgba(255,180,84,0.30),rgba(255,180,84,0.30)),var(--panel2)}
+#satMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:292px;max-width:calc(100vw - 16px);z-index:900;overflow-y:auto}
+#satMenu .silence-threshold-row,#satMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#satMenu input[type=range]{min-width:0}
+#satMenu .silence-threshold-row span:last-child,#satMenu .silence-min-row span:last-child{min-width:58px;color:#ffb454;font-size:12px;font-weight:bold}
+#satMenu .beat-info-row span:last-child{color:#ffb454}
+#satMenu .sat-select{flex:1;min-width:0;background:var(--bg);border:1px solid rgba(255,180,84,0.45);color:#ffb454;font-family:var(--mono);font-size:12px;padding:2px 6px;cursor:pointer}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
@@ -1790,6 +1798,48 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
             <span id="widthRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="satBtn" title="饱和染色：用软饱和、磁带或硬削波添加温暖泛音">&#8767; SATURATE</button>
+        <div class="dropdown-menu hidden" id="satMenu">
+          <div class="dropdown-item" data-sat="scan">检测动态余量</div>
+          <div class="dropdown-item" data-sat="auto">匹配驱动并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-sat="apply">应用饱和（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">类型</span>
+            <select id="satMode" class="sat-select" aria-label="饱和类型">
+              <option value="soft" selected>柔和</option>
+              <option value="tape">磁带</option>
+              <option value="hard">复古硬削波</option>
+            </select>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">驱动</span>
+            <input type="range" id="satDrive" min="0" max="48" step="0.5" value="9" aria-label="饱和驱动 dB">
+            <span id="satDriveVal">9 dB</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="satMix" min="0" max="100" step="5" value="100" aria-label="饱和混合百分比">
+            <span id="satMixVal">100%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="satSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">输入峰值</span>
+            <span id="satPeakVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">输入 RMS</span>
+            <span id="satRmsVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="satRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -2219,7 +2269,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.79 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.80 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -6089,6 +6139,18 @@ const widthSelOnly = $('widthSelOnly');
 const widthCorrVal = $('widthCorrVal');
 const widthSideVal = $('widthSideVal');
 const widthRangeVal = $('widthRangeVal');
+// STABLE 1.80：饱和染色
+const satBtn = $('satBtn');
+const satMenu = $('satMenu');
+const satMode = $('satMode');
+const satDrive = $('satDrive');
+const satDriveVal = $('satDriveVal');
+const satMix = $('satMix');
+const satMixVal = $('satMixVal');
+const satSelOnly = $('satSelOnly');
+const satPeakVal = $('satPeakVal');
+const satRmsVal = $('satRmsVal');
+const satRangeVal = $('satRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -8702,6 +8764,303 @@ if(widthBtn && widthMenu){
     widthSelOnly.addEventListener('change', ()=>{
       localStorage.setItem('stereoWidthSelOnly', widthSelOnly.checked ? 'true' : 'false');
       scanStereoInfo(false);
+    });
+  }
+}
+
+/* ============ STABLE 1.80：饱和染色 ============ */
+const SAT_MAX_SECONDS = 600;
+const SAT_MODE_LABELS = {soft: '柔和', tape: '磁带', hard: '复古硬削波'};
+function satDriveText(v){
+  const n = Math.round(Number(v) * 10) / 10;
+  return (Number.isFinite(n) ? n : 0) + ' dB';
+}
+function satModeLabel(mode){
+  return SAT_MODE_LABELS[mode] || SAT_MODE_LABELS.soft;
+}
+function readSatOptions(){
+  const mode = (satMode && SAT_MODE_LABELS[satMode.value]) ? satMode.value : 'soft';
+  const drive = satDrive ? parseFloat(satDrive.value) : 9;
+  const mix = satMix ? parseFloat(satMix.value) : 100;
+  return {
+    mode,
+    drive: Math.min(48, Math.max(0, Number.isFinite(drive) ? drive : 9)),
+    mix: Math.min(100, Math.max(0, Number.isFinite(mix) ? mix : 100)),
+    selOnly: !!(satSelOnly && satSelOnly.checked)
+  };
+}
+function satRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readSatOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly};
+}
+function updateSatRangeText(){
+  if(!satRangeVal) return;
+  const info = satRangeInfo();
+  satRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+}
+// 三种无记忆波形整形：小信号增益都归一为 1，便于用统一驱动量控制谐波
+function satShape(x, mode, gain){
+  const z = x * gain;
+  if(mode === 'hard') return z >= 1 ? 1 : (z <= -1 ? -1 : z);
+  if(mode === 'tape') return (2 / Math.PI) * Math.atan(z * Math.PI / 2);
+  return Math.tanh(z);
+}
+function satRangeStats(buffer, s, e){
+  if(!buffer) return {peak: 0, rms: 0, peakDb: -Infinity, rmsDb: -Infinity, silent: true};
+  const sr = buffer.sampleRate;
+  const from = Math.max(0, Math.floor(s * sr));
+  const to = Math.min(buffer.length, Math.ceil(e * sr));
+  if(to <= from) return {peak: 0, rms: 0, peakDb: -Infinity, rmsDb: -Infinity, silent: true};
+  const step = Math.max(1, Math.floor((to - from) / 400000));
+  let peak = 0, sum = 0, cnt = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const d = buffer.getChannelData(c);
+    for(let i = from; i < to; i += step){
+      const v = d[i], av = Math.abs(v);
+      if(av > peak) peak = av;
+      sum += v * v; cnt++;
+    }
+  }
+  const rms = cnt ? Math.sqrt(sum / cnt) : 0;
+  return {
+    peak, rms,
+    peakDb: peak > 0 ? 20 * Math.log10(peak) : -Infinity,
+    rmsDb: rms > 0 ? 20 * Math.log10(rms) : -Infinity,
+    silent: rms < 1e-6
+  };
+}
+function satRecommendedDrive(st){
+  if(!st || st.silent) return 0;
+  const target = -st.peakDb + 6;
+  return Math.round(Math.min(48, Math.max(3, target)) * 2) / 2;
+}
+function setSatInfo(st){
+  if(satPeakVal) satPeakVal.textContent = st.silent ? '静音' : st.peakDb.toFixed(1) + ' dBFS';
+  if(satRmsVal) satRmsVal.textContent = st.silent ? '静音' : st.rmsDb.toFixed(1) + ' dBFS';
+}
+function scanSatInfo(showMsg){
+  updateSatRangeText();
+  if(!originalBuffer){
+    if(satPeakVal) satPeakVal.textContent = '--';
+    if(satRmsVal) satRmsVal.textContent = '--';
+    if(showMsg) showToast('请先加载音频', true);
+    return null;
+  }
+  const info = satRangeInfo();
+  if(info.error){
+    if(satPeakVal) satPeakVal.textContent = '--';
+    if(satRmsVal) satRmsVal.textContent = '--';
+    if(showMsg) showToast(info.error, true);
+    return null;
+  }
+  const st = satRangeStats(originalBuffer, info.s, info.e);
+  setSatInfo(st);
+  const rec = satRecommendedDrive(st);
+  if(showMsg){
+    if(st.silent) showToast('当前范围接近静音，无法检测动态余量');
+    else showToast('输入峰值 ' + st.peakDb.toFixed(1) + ' dBFS，RMS ' + st.rmsDb.toFixed(1) + ' dBFS，建议驱动 ' + satDriveText(rec));
+  }
+  return {info, stats: st, rec};
+}
+// 对范围做饱和并做等响度补偿；混合后若峰值超过满刻度再整体保护
+function satProcessRange(chList, a, b, opts){
+  const out = chList.map(src => new Float32Array(src));
+  if(!chList.length || b <= a) return {out, peak: 0, scaled: 1, rmsIn: 0, rmsOut: 0};
+  const g = Math.pow(10, opts.drive / 20);
+  const m = opts.mix / 100;
+  const chs = chList.length, total = (b - a) * chs;
+  let sumIn = 0, sumWet = 0;
+  for(let c = 0; c < chs; c++){
+    const src = chList[c], dst = out[c];
+    for(let i = a; i < b; i++){
+      const x = src[i];
+      const w = satShape(x, opts.mode, g);
+      dst[i] = w;
+      sumIn += x * x;
+      sumWet += w * w;
+    }
+  }
+  const rmsIn = Math.sqrt(sumIn / total);
+  const rmsWet = Math.sqrt(sumWet / total);
+  if(rmsWet < 1e-12){
+    return {out, peak: 0, scaled: 1, rmsIn, rmsOut: rmsIn};
+  }
+  const comp = Math.max(0.001, Math.min(100, rmsIn / rmsWet));
+  let sumMix = 0;
+  for(let c = 0; c < chs; c++){
+    const src = chList[c], dst = out[c];
+    for(let i = a; i < b; i++){
+      const v = src[i] * (1 - m) + dst[i] * comp * m;
+      dst[i] = v;
+      sumMix += v * v;
+    }
+  }
+  const rmsMix = Math.sqrt(sumMix / total);
+  const norm = rmsMix > 1e-12 ? rmsIn / rmsMix : 1;
+  let peak = 0;
+  for(let c = 0; c < chs; c++){
+    const dst = out[c];
+    for(let i = a; i < b; i++){
+      const v = dst[i] * norm;
+      dst[i] = v;
+      const av = Math.abs(v);
+      if(av > peak) peak = av;
+    }
+  }
+  let scaled = 1;
+  if(peak > 0.999){
+    scaled = 0.999 / peak;
+    for(let c = 0; c < chs; c++){
+      const dst = out[c];
+      for(let i = a; i < b; i++) dst[i] *= scaled;
+    }
+    peak = 0.999;
+  }
+  return {out, peak, scaled, rmsIn, rmsOut: rmsIn * scaled};
+}
+async function applySaturation(autoDrive){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let opts = readSatOptions();
+  if(opts.mix <= 0){
+    showToast('混合为 0%，不会改变音频', true);
+    return;
+  }
+  const info = satRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > SAT_MAX_SECONDS){
+    showToast('单次饱和处理超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const stats = satRangeStats(originalBuffer, info.s, info.e);
+  if(stats.silent){
+    showToast('当前范围接近静音，无需饱和处理', true);
+    return;
+  }
+  let autoPrefix = '';
+  if(autoDrive){
+    const rec = satRecommendedDrive(stats);
+    opts = {...opts, drive: rec};
+    if(satDrive) satDrive.value = String(rec);
+    if(satDriveVal) satDriveVal.textContent = satDriveText(rec);
+    localStorage.setItem('satDriveDb', String(rec));
+    autoPrefix = '已匹配驱动 ' + satDriveText(rec) + '，';
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const label = '饱和 · ' + satModeLabel(opts.mode) + ' ' + satDriveText(opts.drive) + ' · 混合 ' + Math.round(opts.mix) + '%';
+  const metaTail = '饱和 ' + satModeLabel(opts.mode) + ' ' + satDriveText(opts.drive);
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const res = satProcessRange(chList, a, b, opts);
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  scanSatInfo(false);
+  let msg = autoPrefix + '已应用' + satModeLabel(opts.mode) + '饱和（驱动 ' + satDriveText(opts.drive) + '，混合 ' + Math.round(opts.mix) + '%）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.80：SATURATE 菜单 */
+if(satBtn && satMenu){
+  if(satMenu.parentElement !== document.body) document.body.appendChild(satMenu);
+  const positionSatMenu = ()=>{
+    if(!satMenu || !satBtn) return;
+    satMenu.style.left = '0px';
+    satMenu.style.top = '0px';
+    satMenu.style.maxHeight = '';
+    const b = satBtn.getBoundingClientRect();
+    const m = satMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      satMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    satMenu.style.left = Math.round(left) + 'px';
+    satMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionSatMenu = ()=>{
+    if(satMenu && !satMenu.classList.contains('hidden')) positionSatMenu();
+  };
+  window.addEventListener('scroll', repositionSatMenu, {passive: true});
+  window.addEventListener('resize', repositionSatMenu);
+  satBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = satMenu.classList.contains('hidden');
+    satMenu.classList.toggle('hidden');
+    if(willOpen){
+      scanSatInfo(false);
+      positionSatMenu();
+    }
+  });
+  satMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.sat;
+    satMenu.classList.add('hidden');
+    if(action === 'scan') scanSatInfo(true);
+    else if(action === 'auto') applySaturation(true);
+    else if(action === 'apply') applySaturation(false);
+  });
+  document.addEventListener('click', (e)=>{
+    if(satMenu && !satMenu.contains(e.target) && !satBtn.contains(e.target)){
+      satMenu.classList.add('hidden');
+    }
+  }, true);
+  if(satMode){
+    const savedMode = localStorage.getItem('satMode');
+    if(savedMode && SAT_MODE_LABELS[savedMode]) satMode.value = savedMode;
+    satMode.addEventListener('change', ()=>{
+      localStorage.setItem('satMode', satMode.value);
+    });
+  }
+  if(satDrive){
+    const savedDrive = parseFloat(localStorage.getItem('satDriveDb'));
+    if(Number.isFinite(savedDrive)) satDrive.value = String(Math.min(48, Math.max(0, savedDrive)));
+    if(satDriveVal) satDriveVal.textContent = satDriveText(satDrive.value);
+    satDrive.addEventListener('input', ()=>{
+      if(satDriveVal) satDriveVal.textContent = satDriveText(satDrive.value);
+      localStorage.setItem('satDriveDb', satDrive.value);
+    });
+  }
+  if(satMix){
+    const savedMix = parseFloat(localStorage.getItem('satMixPct'));
+    if(Number.isFinite(savedMix)) satMix.value = String(Math.min(100, Math.max(0, savedMix)));
+    if(satMixVal) satMixVal.textContent = Math.round(parseFloat(satMix.value)) + '%';
+    satMix.addEventListener('input', ()=>{
+      if(satMixVal) satMixVal.textContent = Math.round(parseFloat(satMix.value)) + '%';
+      localStorage.setItem('satMixPct', satMix.value);
+    });
+  }
+  if(satSelOnly){
+    satSelOnly.checked = localStorage.getItem('satSelOnly') === 'true';
+    satSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('satSelOnly', satSelOnly.checked ? 'true' : 'false');
+      scanSatInfo(false);
     });
   }
 }

@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.79"><img src="https://img.shields.io/badge/STABLE-1.79-00ff88?style=flat-square" alt="Version STABLE 1.79"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.80"><img src="https://img.shields.io/badge/STABLE-1.80-00ff88?style=flat-square" alt="Version STABLE 1.80"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -149,6 +149,7 @@ python3 -m http.server 8080
 | 电源哼声检测与去除 | FILTER 用窄带分析比较 50/60Hz 与邻近频段，识别电源哼声并自动选中频率；去除时用 6 个窄陷波压掉基频和 2~6 次谐波，时长、标记点保持不变 |
 | 高通 / 低通滤波 | 4 阶巴特沃斯 24dB/oct 滤波：高通 20~300Hz 去低频隆隆声，低通 2~20kHz 去高频嘶声，也可一键同时清理；支持仅选区、撤销重做和播放列表同步，截止频率会记住 |
 | 立体声宽度与中侧处理 | WIDTH 可检测左右声道相关度和侧/中能量比，用 0~200% 的宽度滑块调整中侧比例，也可以一键单声道化；支持仅选区、撤销重做和播放列表同步，宽度超过 100% 引起过载时会自动做峰值保护 |
+| 饱和染色 | SATURATE 提供柔和、磁带、复古硬削波三种波形整形，驱动 0~48 dB、混合 0~100%，处理后按输入 RMS 做等响度补偿，峰值超过满刻度时整体保护；可检测动态余量并给出建议驱动，也可以匹配驱动后一键应用，支持仅选区和撤销重做 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -255,9 +256,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.79</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.80</b> — 最新版本（点击展开）</summary>
 
-### STABLE 1.79
+### STABLE 1.80
+- 新增 SATURATE 饱和染色菜单，用来给声音加一点温暖泛音：提供「柔和」「磁带」「复古硬削波」三种曲线，可以按素材选择更圆润或更有颗粒感的声音
+- 驱动范围 0~48 dB，混合 0~100%，处理后会按输入 RMS 做等响度补偿，拖动驱动时主要是音色变厚，不会一加饱和音量就飞起来
+- 新增「检测动态余量」：显示当前范围的输入峰值、RMS 和推荐驱动；「匹配驱动并应用」会自动把驱动设到推荐值并直接处理，人声偏小或素材录得太轻时也能快速得到合适的饱和量
+- 处理后如果峰值超过满刻度，会对本次处理范围整体做峰值保护，并在提示里标出衰减了多少 dB；纯对称曲线不引入直流偏移，立体声各声道共用同一个补偿量，声像保持原样
+- 支持仅选区、撤销和重做，播放列表条目的 buffer 会同步更新，时长和已有标记点保持不变；混合为 0%、选区为空或范围接近静音时会提示，不会产生无效历史
+- 类型、驱动、混合比例和「仅选区」开关会记住；单次处理上限 10 分钟，超时会提示先裁剪或分段；菜单在桌面和手机上都会自动避让屏幕边缘
+
+</details>
+
+<details>
+<summary><b>STABLE 1.79</b></summary>
 - 新增 WIDTH 立体声宽度菜单：先用 M/S（中侧）矩阵检测左右声道相关度和侧/中能量比，给出「偏窄 / 自然 / 宽 / 反相」等直观判断，单声道和静音范围也会单独提示
 - 立体声宽度滑块支持 0~200%，按 5% 一档调整：低于 100% 收窄声场，高于 100% 加宽；调整时保持中置人声和中心乐器不变，只改变侧声道的比例
 - 提供「单声道化（宽度 0%）」快捷项，把左右声道合并成相同的双声道信号，导出后仍然是双声道文件，方便做兼容性检查或单声道素材
