@@ -4205,6 +4205,19 @@ const satSelOnly = $('satSelOnly');
 const satPeakVal = $('satPeakVal');
 const satRmsVal = $('satRmsVal');
 const satRangeVal = $('satRangeVal');
+// STABLE 1.81：齿音抑制
+const deessBtn = $('deessBtn');
+const deessMenu = $('deessMenu');
+const deessFreq = $('deessFreq');
+const deessFreqVal = $('deessFreqVal');
+const deessThresh = $('deessThresh');
+const deessThreshVal = $('deessThreshVal');
+const deessMaxGr = $('deessMaxGr');
+const deessMaxGrVal = $('deessMaxGrVal');
+const deessSelOnly = $('deessSelOnly');
+const deessPeakVal = $('deessPeakVal');
+const deessHitVal = $('deessHitVal');
+const deessRangeVal = $('deessRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -7115,6 +7128,363 @@ if(satBtn && satMenu){
     satSelOnly.addEventListener('change', ()=>{
       localStorage.setItem('satSelOnly', satSelOnly.checked ? 'true' : 'false');
       scanSatInfo(false);
+    });
+  }
+}
+
+/* ============ STABLE 1.81：齿音抑制 ============ */
+const DEESS_MAX_SECONDS = 600;
+const DEESS_Q = 1.4;
+const DEESS_ATTACK_S = 0.0015;
+const DEESS_RELEASE_S = 0.08;
+const DEESS_KNEE_DB = 1.5;
+function deessFreqText(v){
+  const n = Number(v);
+  if(!Number.isFinite(n)) return '6.5 kHz';
+  return (n / 1000).toFixed(2).replace(/0+$/, '').replace(/\.$/, '') + ' kHz';
+}
+function deessDbText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + ' dB';
+}
+function readDeessOptions(){
+  const freq = deessFreq ? parseFloat(deessFreq.value) : 6500;
+  const thresh = deessThresh ? parseFloat(deessThresh.value) : -32;
+  const maxGr = deessMaxGr ? parseFloat(deessMaxGr.value) : 9;
+  return {
+    freq: Math.min(12000, Math.max(3000, Number.isFinite(freq) ? freq : 6500)),
+    thresh: Math.min(-10, Math.max(-60, Number.isFinite(thresh) ? thresh : -32)),
+    maxGr: Math.min(18, Math.max(0, Number.isFinite(maxGr) ? maxGr : 9)),
+    selOnly: !!(deessSelOnly && deessSelOnly.checked)
+  };
+}
+function deessRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readDeessOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updateDeessRangeText(){
+  if(!deessRangeVal) return;
+  const info = deessRangeInfo();
+  deessRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+}
+// 峰值增益为 1 的 RBJ 带通滤波器，用来提取齿音频段
+function deessMakeBandpass(sr, freq, q){
+  const f = Math.max(20, Math.min(freq, sr * 0.45));
+  const w0 = 2 * Math.PI * f / sr;
+  const cos = Math.cos(w0), alpha = Math.sin(w0) / (2 * q), a0 = 1 + alpha;
+  return {
+    b0: alpha / a0, b1: 0, b2: -alpha / a0,
+    a1: -2 * cos / a0, a2: (1 - alpha) / a0
+  };
+}
+function deessSignalStats(buffer, s, e){
+  if(!buffer) return {peak: 0, rms: 0, silent: true};
+  const sr = buffer.sampleRate;
+  const from = Math.max(0, Math.floor(s * sr));
+  const to = Math.min(buffer.length, Math.ceil(e * sr));
+  if(to <= from) return {peak: 0, rms: 0, silent: true};
+  const step = Math.max(1, Math.floor((to - from) / 400000));
+  let peak = 0, sum = 0, cnt = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const d = buffer.getChannelData(c);
+    for(let i = from; i < to; i += step){
+      const v = d[i], av = Math.abs(v);
+      if(av > peak) peak = av;
+      sum += v * v; cnt++;
+    }
+  }
+  const rms = cnt ? Math.sqrt(sum / cnt) : 0;
+  return {peak, rms, silent: rms < 1e-6};
+}
+// 分频段齿音抑制：带通提取齿音，检测包络触发平滑衰减，只压低齿音频段，其余频段保持原样
+function deessProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const empty = {out, peak: 0, scaled: 1, bandPeak: 0, peakDb: -Infinity, rmsDb: -Infinity, hitPct: 0, avgGr: 0, maxGr: 0, active: false};
+  if(!nCh || b <= a) return empty;
+  const bp = deessMakeBandpass(sr, opts.freq, DEESS_Q);
+  const s1 = new Float64Array(nCh), s2 = new Float64Array(nCh), bands = new Float64Array(nCh);
+  const att = Math.exp(-1 / (sr * DEESS_ATTACK_S));
+  const rel = Math.exp(-1 / (sr * DEESS_RELEASE_S));
+  const thrLin = Math.pow(10, opts.thresh / 20);
+  const maxGr = Math.max(0, opts.maxGr);
+  const n = b - a;
+  const warm = Math.min(a, Math.round(sr * 0.05));
+  let env = 0, peak = 0, sumSq = 0, hitCount = 0, sumGr = 0, maxGrSeen = 0, outPeak = 0;
+  for(let i = a - warm; i < b; i++){
+    let det = 0;
+    for(let c = 0; c < nCh; c++){
+      const x = chList[c][i];
+      const y = bp.b0 * x + s1[c];
+      s1[c] = bp.b1 * x - bp.a1 * y + s2[c];
+      s2[c] = bp.b2 * x - bp.a2 * y;
+      bands[c] = y;
+      const av = Math.abs(y);
+      if(av > det) det = av;
+      if(i >= a){
+        if(av > peak) peak = av;
+        sumSq += y * y;
+      }
+    }
+    env = det > env ? att * env + (1 - att) * det : rel * env + (1 - rel) * det;
+    if(i < a) continue;
+    let gr = 0;
+    if(maxGr > 0 && env > thrLin){
+      const over = 20 * Math.log10(env / thrLin);
+      if(over > 0){
+        gr = over < DEESS_KNEE_DB ? (over * over) / (2 * DEESS_KNEE_DB) : over - DEESS_KNEE_DB / 2;
+        if(gr > maxGr) gr = maxGr;
+      }
+    }
+    if(gr > 0.02){
+      hitCount++;
+      sumGr += gr;
+      if(gr > maxGrSeen) maxGrSeen = gr;
+    }
+    if(out){
+      const g = gr > 0 ? Math.pow(10, -gr / 20) : 1;
+      for(let c = 0; c < nCh; c++){
+        const v = chList[c][i] - bands[c] * (1 - g);
+        out[c][i] = v;
+        const av = Math.abs(v);
+        if(av > outPeak) outPeak = av;
+      }
+    }
+  }
+  const rmsBand = Math.sqrt(sumSq / (n * nCh));
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const dst = out[c];
+      for(let i = a; i < b; i++) dst[i] *= scaled;
+    }
+    outPeak = 0.999;
+  }
+  return {
+    out, peak: outPeak, scaled, bandPeak: peak,
+    peakDb: peak > 0 ? 20 * Math.log10(peak) : -Infinity,
+    rmsDb: rmsBand > 0 ? 20 * Math.log10(rmsBand) : -Infinity,
+    hitPct: n > 0 ? hitCount / n * 100 : 0,
+    avgGr: hitCount ? sumGr / hitCount : 0,
+    maxGr: maxGrSeen,
+    active: hitCount > 0
+  };
+}
+function deessRecommendedThreshold(st){
+  if(!st || !Number.isFinite(st.peakDb) || !(st.bandPeak > 1e-7)) return -32;
+  const rms = Number.isFinite(st.rmsDb) ? st.rmsDb : st.peakDb - 12;
+  const raw = Math.min(rms + 4, st.peakDb - 3);
+  return Math.round(Math.min(-12, Math.max(-55, raw)));
+}
+function setDeessInfo(st){
+  const quiet = !st || !(st.bandPeak > 1e-7);
+  if(deessPeakVal) deessPeakVal.textContent = quiet ? '静音' : st.peakDb.toFixed(1) + ' dBFS';
+  if(deessHitVal) deessHitVal.textContent = quiet ? '--' : (st.hitPct > 0.01 ? st.hitPct.toFixed(1) + '%' : '未触发');
+}
+function clearDeessInfo(){
+  if(deessPeakVal) deessPeakVal.textContent = '--';
+  if(deessHitVal) deessHitVal.textContent = '--';
+}
+function scanDeessInfo(showMsg){
+  updateDeessRangeText();
+  if(!originalBuffer){
+    clearDeessInfo();
+    if(showMsg) showToast('请先加载音频', true);
+    return null;
+  }
+  const info = deessRangeInfo();
+  if(info.error){
+    clearDeessInfo();
+    if(showMsg) showToast(info.error, true);
+    return null;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){
+    clearDeessInfo();
+    if(showMsg) showToast('范围太短，至少需要 0.02 秒', true);
+    return null;
+  }
+  if(deessSignalStats(originalBuffer, info.s, info.e).silent){
+    if(deessPeakVal) deessPeakVal.textContent = '静音';
+    if(deessHitVal) deessHitVal.textContent = '--';
+    if(showMsg) showToast('当前范围接近静音，无法检测齿音');
+    return null;
+  }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const st = deessProcessRange(chList, sr, a, b, info.opts, false);
+  setDeessInfo(st);
+  const rec = deessRecommendedThreshold(st);
+  if(showMsg){
+    if(!(st.bandPeak > 1e-7)) showToast('当前范围没有检测到明显的高频能量');
+    else if(st.hitPct <= 0.01) showToast('齿音峰值 ' + st.peakDb.toFixed(1) + ' dBFS，当前阈值下未触发（建议阈值 ' + rec + ' dB）');
+    else showToast('齿音峰值 ' + st.peakDb.toFixed(1) + ' dBFS，触发 ' + st.hitPct.toFixed(1) + '% 时间，平均衰减 ' + st.avgGr.toFixed(1) + ' dB');
+  }
+  return {info, stats: st, rec};
+}
+async function applyDeess(autoThreshold){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let opts = readDeessOptions();
+  if(opts.maxGr <= 0){
+    showToast('最大衰减为 0 dB，不会改变音频', true);
+    return;
+  }
+  const info = deessRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > DEESS_MAX_SECONDS){
+    showToast('单次齿音抑制超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需齿音抑制', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  let autoPrefix = '';
+  if(autoThreshold){
+    const st0 = deessProcessRange(chList, sr, a, b, opts, false);
+    if(!(st0.bandPeak > 1e-7)){
+      showToast('当前范围没有检测到明显的高频能量', true);
+      return;
+    }
+    const rec = deessRecommendedThreshold(st0);
+    opts = {...opts, thresh: rec};
+    if(deessThresh) deessThresh.value = String(rec);
+    if(deessThreshVal) deessThreshVal.textContent = deessDbText(rec);
+    localStorage.setItem('deessThreshDb', String(rec));
+    autoPrefix = '已匹配阈值 ' + rec + ' dB，';
+  }
+  const label = '齿音抑制 ' + deessFreqText(opts.freq) + ' · 阈值 ' + Math.round(opts.thresh) + ' dB · 最大 ' + Math.round(opts.maxGr) + ' dB';
+  const metaTail = '齿音抑制 ' + deessFreqText(opts.freq) + ' ' + Math.round(opts.thresh) + 'dB';
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = deessProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    showToast(autoPrefix ? autoPrefix + '当前范围未检测到超过阈值的齿音' : '当前阈值下没有检测到需要抑制的齿音', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  scanDeessInfo(false);
+  let msg = autoPrefix + '已抑制齿音（触发 ' + res.hitPct.toFixed(1) + '%，平均衰减 ' +
+    res.avgGr.toFixed(1) + ' dB，最大 ' + res.maxGr.toFixed(1) + ' dB）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.81：DE-ESS 菜单 */
+if(deessBtn && deessMenu){
+  if(deessMenu.parentElement !== document.body) document.body.appendChild(deessMenu);
+  const positionDeessMenu = ()=>{
+    if(!deessMenu || !deessBtn) return;
+    deessMenu.style.left = '0px';
+    deessMenu.style.top = '0px';
+    deessMenu.style.maxHeight = '';
+    const b = deessBtn.getBoundingClientRect();
+    const m = deessMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      deessMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    deessMenu.style.left = Math.round(left) + 'px';
+    deessMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionDeessMenu = ()=>{
+    if(deessMenu && !deessMenu.classList.contains('hidden')) positionDeessMenu();
+  };
+  window.addEventListener('scroll', repositionDeessMenu, {passive: true});
+  window.addEventListener('resize', repositionDeessMenu);
+  deessBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = deessMenu.classList.contains('hidden');
+    deessMenu.classList.toggle('hidden');
+    if(willOpen){
+      scanDeessInfo(false);
+      positionDeessMenu();
+    }
+  });
+  deessMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.deess;
+    deessMenu.classList.add('hidden');
+    if(action === 'scan') scanDeessInfo(true);
+    else if(action === 'auto') applyDeess(true);
+    else if(action === 'apply') applyDeess(false);
+  });
+  document.addEventListener('click', (e)=>{
+    if(deessMenu && !deessMenu.contains(e.target) && !deessBtn.contains(e.target)){
+      deessMenu.classList.add('hidden');
+    }
+  }, true);
+  if(deessFreq){
+    const saved = parseFloat(localStorage.getItem('deessFreqHz'));
+    if(Number.isFinite(saved)) deessFreq.value = String(Math.min(12000, Math.max(3000, saved)));
+    if(deessFreqVal) deessFreqVal.textContent = deessFreqText(deessFreq.value);
+    deessFreq.addEventListener('input', ()=>{
+      if(deessFreqVal) deessFreqVal.textContent = deessFreqText(deessFreq.value);
+      localStorage.setItem('deessFreqHz', deessFreq.value);
+      clearDeessInfo();
+    });
+  }
+  if(deessThresh){
+    const saved = parseFloat(localStorage.getItem('deessThreshDb'));
+    if(Number.isFinite(saved)) deessThresh.value = String(Math.min(-10, Math.max(-60, saved)));
+    if(deessThreshVal) deessThreshVal.textContent = deessDbText(deessThresh.value);
+    deessThresh.addEventListener('input', ()=>{
+      if(deessThreshVal) deessThreshVal.textContent = deessDbText(deessThresh.value);
+      localStorage.setItem('deessThreshDb', deessThresh.value);
+      if(deessHitVal) deessHitVal.textContent = '--';
+    });
+  }
+  if(deessMaxGr){
+    const saved = parseFloat(localStorage.getItem('deessMaxGrDb'));
+    if(Number.isFinite(saved)) deessMaxGr.value = String(Math.min(18, Math.max(0, saved)));
+    if(deessMaxGrVal) deessMaxGrVal.textContent = deessDbText(deessMaxGr.value);
+    deessMaxGr.addEventListener('input', ()=>{
+      if(deessMaxGrVal) deessMaxGrVal.textContent = deessDbText(deessMaxGr.value);
+      localStorage.setItem('deessMaxGrDb', deessMaxGr.value);
+    });
+  }
+  if(deessSelOnly){
+    deessSelOnly.checked = localStorage.getItem('deessSelOnly') === 'true';
+    deessSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('deessSelOnly', deessSelOnly.checked ? 'true' : 'false');
+      scanDeessInfo(false);
     });
   }
 }

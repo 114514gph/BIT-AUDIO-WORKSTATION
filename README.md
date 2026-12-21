@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.80"><img src="https://img.shields.io/badge/STABLE-1.80-00ff88?style=flat-square" alt="Version STABLE 1.80"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.81"><img src="https://img.shields.io/badge/STABLE-1.81-00ff88?style=flat-square" alt="Version STABLE 1.81"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -150,6 +150,7 @@ python3 -m http.server 8080
 | 高通 / 低通滤波 | 4 阶巴特沃斯 24dB/oct 滤波：高通 20~300Hz 去低频隆隆声，低通 2~20kHz 去高频嘶声，也可一键同时清理；支持仅选区、撤销重做和播放列表同步，截止频率会记住 |
 | 立体声宽度与中侧处理 | WIDTH 可检测左右声道相关度和侧/中能量比，用 0~200% 的宽度滑块调整中侧比例，也可以一键单声道化；支持仅选区、撤销重做和播放列表同步，宽度超过 100% 引起过载时会自动做峰值保护 |
 | 饱和染色 | SATURATE 提供柔和、磁带、复古硬削波三种波形整形，驱动 0~48 dB、混合 0~100%，处理后按输入 RMS 做等响度补偿，峰值超过满刻度时整体保护；可检测动态余量并给出建议驱动，也可以匹配驱动后一键应用，支持仅选区和撤销重做 |
+| 齿音抑制 | DE-ESS 用中心频率可调的带通分离齿音频段，按设定阈值和最大衰减动态压低，s/sh 齿音和高频嘶声不再刺耳，其余频段基本保持原样；可检测齿音峰值与触发比例，也能自动匹配阈值后一键应用，支持仅选区和撤销重做 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -256,7 +257,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.80</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.81</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.81
+- 新增 DE-ESS 齿音抑制菜单，专门处理人声录音里的 s/sh 齿音和高频嘶声：用带通滤波器把齿音频段单独提出来，检测到超过阈值时只压低这一段，其余频段保持原样，不会把整段人声一起压闷
+- 中心频率 3~12 kHz 可调，默认 6.5 kHz；阈值 -60~-10 dB，最大衰减 0~18 dB，默认 9 dB，短促的齿音会被平滑压下去，不会出现忽大忽小的抽动
+- 立体声左右声道共用同一组检测和衰减量，声像保持稳定；处理只做衰减，峰值不会超过原始素材
+- 新增「检测齿音」：显示当前范围的齿音峰值和触发比例，并提示适合的阈值；「自动阈值并应用」会按素材自动设好阈值再直接处理，省去反复试参数
+- 支持仅选区、撤销和重做，播放列表条目的 buffer 会同步更新，时长和已有标记点保持不变；最大衰减为 0、选区为空或范围接近静音时会提示，阈值下没有触发也不会产生无效历史
+- 中心频率、阈值、最大衰减和「仅选区」开关会记住；单次处理上限 10 分钟，超时会提示先裁剪或分段；菜单在桌面和手机上都会自动避让屏幕边缘
+
+</details>
+
+<details>
+<summary><b>STABLE 1.80</b></summary>
 
 ### STABLE 1.80
 - 新增 SATURATE 饱和染色菜单，用来给声音加一点温暖泛音：提供「柔和」「磁带」「复古硬削波」三种曲线，可以按素材选择更圆润或更有颗粒感的声音

@@ -9,8 +9,6 @@
 <!-- 内置 MP3/FLAC 编码库 -->
 <script src="script.js" defer></script>
 <!-- STABLE 1.5 新增：Dither 抖动（替换快捷键功能）；STABLE 1.2 新增：声像调节（PAN）；STABLE 1.1 修复：内联 libflac .mem -->
-
-
 </head>
 <body>
 <div class="app">
@@ -452,6 +450,45 @@
             <span id="satRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="deessBtn" title="齿音抑制：动态压低人声里的 s/sh 齿音与高频嘶声">&#8779; DE-ESS</button>
+        <div class="dropdown-menu hidden" id="deessMenu">
+          <div class="dropdown-item" data-deess="scan">检测齿音</div>
+          <div class="dropdown-item" data-deess="auto">自动阈值并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-deess="apply">应用齿音抑制（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">中心频率</span>
+            <input type="range" id="deessFreq" min="3000" max="12000" step="250" value="6500" aria-label="齿音中心频率 Hz">
+            <span id="deessFreqVal">6.5 kHz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">阈值</span>
+            <input type="range" id="deessThresh" min="-60" max="-10" step="1" value="-32" aria-label="齿音触发阈值 dBFS">
+            <span id="deessThreshVal">-32 dB</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">最大衰减</span>
+            <input type="range" id="deessMaxGr" min="0" max="18" step="1" value="9" aria-label="最大齿音衰减 dB">
+            <span id="deessMaxGrVal">9 dB</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="deessSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">齿音峰值</span>
+            <span id="deessPeakVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">触发比例</span>
+            <span id="deessHitVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="deessRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -881,7 +918,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.80 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.81 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -927,7 +964,6 @@
     <div class="export-hint" id="exportModalHint"></div>
   </div>
 </div>
-
 
 </body>
 </html>
