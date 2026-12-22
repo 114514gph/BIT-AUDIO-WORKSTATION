@@ -489,6 +489,45 @@
             <span id="deessRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="punchBtn" title="瞬态塑形：增强鼓点和拨弦的起音，收紧尾音">&#9889; PUNCH</button>
+        <div class="dropdown-menu hidden" id="punchMenu">
+          <div class="dropdown-item" data-punch="scan">检测瞬态</div>
+          <div class="dropdown-item" data-punch="drum">鼓组增强并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-punch="apply">应用瞬态塑形（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">起音</span>
+            <input type="range" id="punchAttack" min="-12" max="12" step="1" value="4" aria-label="起音增益 dB">
+            <span id="punchAttackVal">+4 dB</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">尾音</span>
+            <input type="range" id="punchSustain" min="-12" max="12" step="1" value="-3" aria-label="尾音增益 dB">
+            <span id="punchSustainVal">-3 dB</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="punchMix" min="0" max="100" step="5" value="100" aria-label="瞬态塑形混合百分比">
+            <span id="punchMixVal">100%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="punchSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">瞬态数</span>
+            <span id="punchHitVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">峰均比</span>
+            <span id="punchCrestVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="punchRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -918,7 +957,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.81 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.82 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

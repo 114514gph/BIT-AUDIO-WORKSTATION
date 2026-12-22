@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.81"><img src="https://img.shields.io/badge/STABLE-1.81-00ff88?style=flat-square" alt="Version STABLE 1.81"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.82"><img src="https://img.shields.io/badge/STABLE-1.82-00ff88?style=flat-square" alt="Version STABLE 1.82"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -151,6 +151,7 @@ python3 -m http.server 8080
 | 立体声宽度与中侧处理 | WIDTH 可检测左右声道相关度和侧/中能量比，用 0~200% 的宽度滑块调整中侧比例，也可以一键单声道化；支持仅选区、撤销重做和播放列表同步，宽度超过 100% 引起过载时会自动做峰值保护 |
 | 饱和染色 | SATURATE 提供柔和、磁带、复古硬削波三种波形整形，驱动 0~48 dB、混合 0~100%，处理后按输入 RMS 做等响度补偿，峰值超过满刻度时整体保护；可检测动态余量并给出建议驱动，也可以匹配驱动后一键应用，支持仅选区和撤销重做 |
 | 齿音抑制 | DE-ESS 用中心频率可调的带通分离齿音频段，按设定阈值和最大衰减动态压低，s/sh 齿音和高频嘶声不再刺耳，其余频段基本保持原样；可检测齿音峰值与触发比例，也能自动匹配阈值后一键应用，支持仅选区和撤销重做 |
+| 瞬态塑形 | PUNCH 用快慢双包络比较电平和衰减速度，起音阶段按「起音」增益抬起鼓点、拨弦的冲击力，尾音阶段按「尾音」增益收紧残响；起音和尾音各 -12~+12 dB，混合 0~100%，可检测瞬态处数、占比和峰均比，也能一键套用鼓组增强，支持仅选区、撤销重做和峰值保护 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -257,7 +258,20 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.81</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.82</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.82
+- 新增 PUNCH 瞬态塑形菜单，专门用来提鼓点和拨弦的起音：用快慢双包络比较电平和衰减速度，起音出现时只抬这一小段，尾音阶段按设定收紧，不用把整段素材一起拉响
+- 「起音」和「尾音」各支持 -12~+12 dB，默认 +4 dB 和 -3 dB，混合 0~100%；起音提上去、尾音压下来之后，鼓点更靠前，房间尾音和糊在一起的残响会收干净
+- 立体声左右声道共用同一组检测和增益，声像保持稳定；处理后有峰值保护，超过满刻度时对本次范围整体缩放；支持仅选区、撤销重做，播放列表条目的 buffer 会同步更新，时长和已有标记保持不变
+- 新增「检测瞬态」：显示瞬态处数、占比和峰均比，没有检测到瞬态时会直接说明；「鼓组增强并应用」会套好 +4 dB 起音、-3 dB 尾音和 100% 混合再直接处理
+- 只有起音增益、而素材没有明显瞬态时不会硬塞历史；起音和尾音都为 0 dB、混合为 0%、选区为空或过短、范围接近静音时都会提示原因
+- 起音、尾音、混合和「仅选区」开关会记住；单次处理上限 10 分钟，超时会提示先裁剪或分段；菜单在桌面和手机上都会自动避让屏幕边缘
+
+</details>
+
+<details>
+<summary><b>STABLE 1.81</b></summary>
 
 ### STABLE 1.81
 - 新增 DE-ESS 齿音抑制菜单，专门处理人声录音里的 s/sh 齿音和高频嘶声：用带通滤波器把齿音频段单独提出来，检测到超过阈值时只压低这一段，其余频段保持原样，不会把整段人声一起压闷

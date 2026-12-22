@@ -483,6 +483,13 @@ header .blink{
 #deessMenu input[type=range]{min-width:0}
 #deessMenu .silence-threshold-row span:last-child,#deessMenu .silence-min-row span:last-child{min-width:58px;color:#ff6b9d;font-size:12px;font-weight:bold}
 #deessMenu .beat-info-row span:last-child{color:#ff6b9d}
+#punchBtn{border-color:#c8ff4d;color:#c8ff4d;background:linear-gradient(rgba(200,255,77,0.16),rgba(200,255,77,0.16)),var(--panel2)}
+#punchBtn:hover{background:linear-gradient(rgba(200,255,77,0.30),rgba(200,255,77,0.30)),var(--panel2)}
+#punchMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:292px;max-width:calc(100vw - 16px);z-index:900;overflow-y:auto}
+#punchMenu .silence-threshold-row,#punchMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#punchMenu input[type=range]{min-width:0}
+#punchMenu .silence-threshold-row span:last-child,#punchMenu .silence-min-row span:last-child{min-width:58px;color:#c8ff4d;font-size:12px;font-weight:bold}
+#punchMenu .beat-info-row span:last-child{color:#c8ff4d}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
@@ -1886,6 +1893,45 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
             <span id="deessRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="punchBtn" title="瞬态塑形：增强鼓点和拨弦的起音，收紧尾音">&#9889; PUNCH</button>
+        <div class="dropdown-menu hidden" id="punchMenu">
+          <div class="dropdown-item" data-punch="scan">检测瞬态</div>
+          <div class="dropdown-item" data-punch="drum">鼓组增强并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-punch="apply">应用瞬态塑形（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">起音</span>
+            <input type="range" id="punchAttack" min="-12" max="12" step="1" value="4" aria-label="起音增益 dB">
+            <span id="punchAttackVal">+4 dB</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">尾音</span>
+            <input type="range" id="punchSustain" min="-12" max="12" step="1" value="-3" aria-label="尾音增益 dB">
+            <span id="punchSustainVal">-3 dB</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="punchMix" min="0" max="100" step="5" value="100" aria-label="瞬态塑形混合百分比">
+            <span id="punchMixVal">100%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="punchSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">瞬态数</span>
+            <span id="punchHitVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">峰均比</span>
+            <span id="punchCrestVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="punchRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -2315,7 +2361,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.81 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.82 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -6210,6 +6256,19 @@ const deessSelOnly = $('deessSelOnly');
 const deessPeakVal = $('deessPeakVal');
 const deessHitVal = $('deessHitVal');
 const deessRangeVal = $('deessRangeVal');
+// STABLE 1.82：瞬态塑形
+const punchBtn = $('punchBtn');
+const punchMenu = $('punchMenu');
+const punchAttack = $('punchAttack');
+const punchAttackVal = $('punchAttackVal');
+const punchSustain = $('punchSustain');
+const punchSustainVal = $('punchSustainVal');
+const punchMix = $('punchMix');
+const punchMixVal = $('punchMixVal');
+const punchSelOnly = $('punchSelOnly');
+const punchHitVal = $('punchHitVal');
+const punchCrestVal = $('punchCrestVal');
+const punchRangeVal = $('punchRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -7422,7 +7481,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -7767,7 +7826,7 @@ if(tuneBtn && tuneMenu){
   window.addEventListener('resize', repositionTuneMenu);
   tuneBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = tuneMenu.classList.contains('hidden');
@@ -8173,7 +8232,7 @@ if(repairBtn && repairMenu){
   window.addEventListener('resize', repositionRepairMenu);
   repairBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = repairMenu.classList.contains('hidden');
@@ -8522,7 +8581,7 @@ if(filterBtn && filterMenu){
   window.addEventListener('resize', repositionFilterMenu);
   filterBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = filterMenu.classList.contains('hidden');
@@ -8784,7 +8843,7 @@ if(widthBtn && widthMenu){
   window.addEventListener('resize', repositionWidthMenu);
   widthBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = widthMenu.classList.contains('hidden');
@@ -9065,7 +9124,7 @@ if(satBtn && satMenu){
   window.addEventListener('resize', repositionSatMenu);
   satBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = satMenu.classList.contains('hidden');
@@ -9418,7 +9477,7 @@ if(deessBtn && deessMenu){
   window.addEventListener('resize', repositionDeessMenu);
   deessBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = deessMenu.classList.contains('hidden');
@@ -9481,6 +9540,363 @@ if(deessBtn && deessMenu){
   }
 }
 
+/* ============ STABLE 1.82：瞬态塑形 ============ */
+const PUNCH_MAX_SECONDS = 600;
+const PUNCH_FAST_ATTACK_S = 0.0005;
+const PUNCH_FAST_RELEASE_S = 0.03;
+const PUNCH_SLOW_ATTACK_S = 0.03;
+const PUNCH_SLOW_RELEASE_S = 0.30;
+const PUNCH_TRIGGER_DB = 1.5;
+const PUNCH_RANGE_DB = 6;
+const PUNCH_HIT_GAP_S = 0.05;
+const PUNCH_ACTIVE_DB = 0.05;
+function punchDbText(v){
+  let n = Math.round(Number(v));
+  if(!Number.isFinite(n)) n = 0;
+  if(n === 0) return '0 dB';
+  return (n > 0 ? '+' : '') + n + ' dB';
+}
+function punchMixText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + '%';
+}
+function readPunchOptions(){
+  const attack = punchAttack ? parseFloat(punchAttack.value) : 4;
+  const sustain = punchSustain ? parseFloat(punchSustain.value) : -3;
+  const mix = punchMix ? parseFloat(punchMix.value) : 100;
+  return {
+    attack: Math.min(12, Math.max(-12, Number.isFinite(attack) ? Math.round(attack) : 4)),
+    sustain: Math.min(12, Math.max(-12, Number.isFinite(sustain) ? Math.round(sustain) : -3)),
+    mix: Math.min(100, Math.max(0, Number.isFinite(mix) ? mix : 100)),
+    selOnly: !!(punchSelOnly && punchSelOnly.checked)
+  };
+}
+function punchRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readPunchOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updatePunchRangeText(){
+  if(!punchRangeVal) return;
+  const info = punchRangeInfo();
+  punchRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+}
+// 双包络瞬态检测：快包络跟住起音，慢包络留住尾音，两者的 dB 差决定起音/尾音权重
+function punchProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const empty = {out, peak: 0, scaled: 1, hits: 0, transientPct: 0, active: false, boostDb: 0, cutDb: 0};
+  if(!nCh || b <= a) return empty;
+  const fastAtt = 1 - Math.exp(-1 / (sr * PUNCH_FAST_ATTACK_S));
+  const fastRel = 1 - Math.exp(-1 / (sr * PUNCH_FAST_RELEASE_S));
+  const slowAtt = 1 - Math.exp(-1 / (sr * PUNCH_SLOW_ATTACK_S));
+  const slowRel = 1 - Math.exp(-1 / (sr * PUNCH_SLOW_RELEASE_S));
+  const hitGap = Math.max(1, Math.round(sr * PUNCH_HIT_GAP_S));
+  const attackDb = Math.max(-12, Math.min(12, Number(opts.attack) || 0));
+  const sustainDb = Math.max(-12, Math.min(12, Number(opts.sustain) || 0));
+  const mix = Math.max(0, Math.min(1, (Number.isFinite(opts.mix) ? opts.mix : 100) / 100));
+  const n = b - a;
+  const warm = Math.min(a, Math.round(sr * 0.30));
+  const start = a - warm;
+  // 用开头 3ms 的峰值预置双包络，避免音频从零起播被误判成一次瞬态
+  const seedEnd = Math.min(b, start + Math.max(1, Math.round(sr * 0.003)));
+  let seed = 0;
+  for(let i = start; i < seedEnd; i++){
+    for(let c = 0; c < nCh; c++){
+      const av = Math.abs(chList[c][i]);
+      if(av > seed) seed = av;
+    }
+  }
+  let envFast = seed, envSlow = seed;
+  let transientSamples = 0, activeSamples = 0;
+  let hits = 0, lastHit = -1e9, inTransient = false;
+  let maxAppliedDb = 0, minAppliedDb = 0, outPeak = 0;
+  for(let i = start; i < b; i++){
+    let det = 0;
+    for(let c = 0; c < nCh; c++){
+      const av = Math.abs(chList[c][i]);
+      if(av > det) det = av;
+    }
+    envFast += (det >= envFast ? fastAtt : fastRel) * (det - envFast);
+    envSlow += (det >= envSlow ? slowAtt : slowRel) * (det - envSlow);
+    if(i < a) continue;
+    let ratioDb = 0;
+    if(envFast > 1e-9 && envSlow > 1e-9) ratioDb = 20 * Math.log10(envFast / envSlow);
+    let t = (ratioDb - PUNCH_TRIGGER_DB) / PUNCH_RANGE_DB;
+    if(t < 0) t = 0; else if(t > 1) t = 1;
+    t = t * t * (3 - 2 * t);
+    if(t >= 0.5){
+      transientSamples++;
+      if(!inTransient){
+        if(i - lastHit >= hitGap){ hits++; lastHit = i; }
+        inTransient = true;
+      }
+    } else if(t < 0.35){
+      inTransient = false;
+    }
+    const gainDb = attackDb * t + sustainDb * (1 - t);
+    const gainLin = Math.pow(10, gainDb / 20);
+    const mixedGain = 1 + mix * (gainLin - 1);
+    const appliedDb = 20 * Math.log10(mixedGain);
+    if(Math.abs(appliedDb) > PUNCH_ACTIVE_DB){
+      activeSamples++;
+      if(appliedDb > maxAppliedDb) maxAppliedDb = appliedDb;
+      if(appliedDb < minAppliedDb) minAppliedDb = appliedDb;
+    }
+    if(out){
+      for(let c = 0; c < nCh; c++){
+        const v = chList[c][i] * mixedGain;
+        out[c][i] = v;
+        const av = Math.abs(v);
+        if(av > outPeak) outPeak = av;
+      }
+    }
+  }
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const dst = out[c];
+      for(let i = a; i < b; i++) dst[i] *= scaled;
+    }
+    outPeak = 0.999;
+  }
+  return {
+    out, peak: out ? outPeak : 0, scaled,
+    hits,
+    transientPct: n > 0 ? transientSamples / n * 100 : 0,
+    active: activeSamples > 0,
+    boostDb: Math.max(0, maxAppliedDb) > 0.0005 ? Math.max(0, maxAppliedDb) : 0,
+    cutDb: Math.max(0, -minAppliedDb) > 0.0005 ? Math.max(0, -minAppliedDb) : 0
+  };
+}
+function setPunchInfo(st, crestDb, silent){
+  if(punchHitVal){
+    if(silent) punchHitVal.textContent = '静音';
+    else if(st && st.hits > 0) punchHitVal.textContent = st.hits + ' 处';
+    else if(st) punchHitVal.textContent = '未检测到';
+    else punchHitVal.textContent = '--';
+  }
+  if(punchCrestVal) punchCrestVal.textContent = (silent || !Number.isFinite(crestDb)) ? '--' : crestDb.toFixed(1) + ' dB';
+}
+function clearPunchInfo(){
+  if(punchHitVal) punchHitVal.textContent = '--';
+  if(punchCrestVal) punchCrestVal.textContent = '--';
+}
+function scanPunchInfo(showMsg){
+  updatePunchRangeText();
+  if(!originalBuffer){
+    clearPunchInfo();
+    if(showMsg) showToast('请先加载音频', true);
+    return null;
+  }
+  const info = punchRangeInfo();
+  if(info.error){
+    clearPunchInfo();
+    if(showMsg) showToast(info.error, true);
+    return null;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){
+    clearPunchInfo();
+    if(showMsg) showToast('范围太短，至少需要 0.02 秒', true);
+    return null;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    setPunchInfo(null, null, true);
+    if(showMsg) showToast('当前范围接近静音，无法检测瞬态');
+    return null;
+  }
+  const crestDb = (sig.peak > 1e-9 && sig.rms > 1e-9) ? 20 * Math.log10(sig.peak / sig.rms) : 0;
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const st = punchProcessRange(chList, sr, a, b, info.opts, false);
+  setPunchInfo(st, crestDb, false);
+  if(showMsg){
+    if(st.hits > 0) showToast('检测到 ' + st.hits + ' 处瞬态，占比 ' + st.transientPct.toFixed(1) + '%，峰均比 ' + crestDb.toFixed(1) + ' dB');
+    else showToast('未检测到明显瞬态，峰均比 ' + crestDb.toFixed(1) + ' dB');
+  }
+  return {info, stats: st, crestDb};
+}
+async function applyPunch(preset){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let autoPrefix = '';
+  if(preset === 'drum'){
+    if(punchAttack){
+      punchAttack.value = '4';
+      if(punchAttackVal) punchAttackVal.textContent = punchDbText(4);
+      localStorage.setItem('punchAttackDb', '4');
+    }
+    if(punchSustain){
+      punchSustain.value = '-3';
+      if(punchSustainVal) punchSustainVal.textContent = punchDbText(-3);
+      localStorage.setItem('punchSustainDb', '-3');
+    }
+    if(punchMix){
+      punchMix.value = '100';
+      if(punchMixVal) punchMixVal.textContent = '100%';
+      localStorage.setItem('punchMixPct', '100');
+    }
+    autoPrefix = '已套用鼓组增强，';
+  }
+  const opts = readPunchOptions();
+  if(opts.attack === 0 && opts.sustain === 0){
+    showToast('起音和尾音都是 0 dB，不会改变音频', true);
+    return;
+  }
+  if(opts.mix <= 0){
+    showToast('混合为 0%，不会改变音频', true);
+    return;
+  }
+  const info = punchRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > PUNCH_MAX_SECONDS){
+    showToast('单次瞬态塑形超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需瞬态塑形', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const mixPart = opts.mix < 100 ? ' · 混合 ' + Math.round(opts.mix) + '%' : '';
+  const label = '瞬态塑形 起音 ' + punchDbText(opts.attack) + ' · 尾音 ' + punchDbText(opts.sustain) + mixPart;
+  const metaTail = '瞬态塑形 起音 ' + punchDbText(opts.attack).replace(' dB', 'dB') + ' 尾音 ' + punchDbText(opts.sustain).replace(' dB', 'dB') + mixPart;
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = punchProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    let msg = '当前设置没有产生明显变化';
+    if(opts.attack !== 0 && opts.sustain === 0 && res.hits === 0) msg = '当前范围没有检测到明显瞬态，起音增益未产生变化';
+    showToast(msg, true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  scanPunchInfo(false);
+  const boostText = res.boostDb > 0 ? '+' + res.boostDb.toFixed(1) : '0.0';
+  const cutText = res.cutDb > 0 ? '-' + res.cutDb.toFixed(1) : '0.0';
+  let msg = autoPrefix + '已应用瞬态塑形（瞬态 ' + res.hits + ' 处，增益 ' + boostText + ' / ' + cutText + ' dB）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.82：PUNCH 菜单 */
+if(punchBtn && punchMenu){
+  if(punchMenu.parentElement !== document.body) document.body.appendChild(punchMenu);
+  const positionPunchMenu = ()=>{
+    if(!punchMenu || !punchBtn) return;
+    punchMenu.style.left = '0px';
+    punchMenu.style.top = '0px';
+    punchMenu.style.maxHeight = '';
+    const b = punchBtn.getBoundingClientRect();
+    const m = punchMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      punchMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    punchMenu.style.left = Math.round(left) + 'px';
+    punchMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionPunchMenu = ()=>{
+    if(punchMenu && !punchMenu.classList.contains('hidden')) positionPunchMenu();
+  };
+  window.addEventListener('scroll', repositionPunchMenu, {passive: true});
+  window.addEventListener('resize', repositionPunchMenu);
+  punchBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = punchMenu.classList.contains('hidden');
+    punchMenu.classList.toggle('hidden');
+    if(willOpen){
+      scanPunchInfo(false);
+      positionPunchMenu();
+    }
+  });
+  punchMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.punch;
+    punchMenu.classList.add('hidden');
+    if(action === 'scan') scanPunchInfo(true);
+    else if(action === 'drum') applyPunch('drum');
+    else if(action === 'apply') applyPunch(false);
+  });
+  document.addEventListener('click', (e)=>{
+    if(punchMenu && !punchMenu.contains(e.target) && !punchBtn.contains(e.target)){
+      punchMenu.classList.add('hidden');
+    }
+  }, true);
+  if(punchAttack){
+    const saved = parseFloat(localStorage.getItem('punchAttackDb'));
+    if(Number.isFinite(saved)) punchAttack.value = String(Math.min(12, Math.max(-12, Math.round(saved))));
+    if(punchAttackVal) punchAttackVal.textContent = punchDbText(punchAttack.value);
+    punchAttack.addEventListener('input', ()=>{
+      if(punchAttackVal) punchAttackVal.textContent = punchDbText(punchAttack.value);
+      localStorage.setItem('punchAttackDb', punchAttack.value);
+      clearPunchInfo();
+    });
+  }
+  if(punchSustain){
+    const saved = parseFloat(localStorage.getItem('punchSustainDb'));
+    if(Number.isFinite(saved)) punchSustain.value = String(Math.min(12, Math.max(-12, Math.round(saved))));
+    if(punchSustainVal) punchSustainVal.textContent = punchDbText(punchSustain.value);
+    punchSustain.addEventListener('input', ()=>{
+      if(punchSustainVal) punchSustainVal.textContent = punchDbText(punchSustain.value);
+      localStorage.setItem('punchSustainDb', punchSustain.value);
+      clearPunchInfo();
+    });
+  }
+  if(punchMix){
+    const saved = parseFloat(localStorage.getItem('punchMixPct'));
+    if(Number.isFinite(saved)) punchMix.value = String(Math.min(100, Math.max(0, saved)));
+    if(punchMixVal) punchMixVal.textContent = punchMixText(punchMix.value);
+    punchMix.addEventListener('input', ()=>{
+      if(punchMixVal) punchMixVal.textContent = punchMixText(punchMix.value);
+      localStorage.setItem('punchMixPct', punchMix.value);
+      clearPunchInfo();
+    });
+  }
+  if(punchSelOnly){
+    punchSelOnly.checked = localStorage.getItem('punchSelOnly') === 'true';
+    punchSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('punchSelOnly', punchSelOnly.checked ? 'true' : 'false');
+      scanPunchInfo(false);
+    });
+  }
+}
 // STABLE 1.23 新增：频谱导出为图片
 const exportSpectrumBtn = $('exportSpectrumBtn');
 if(exportSpectrumBtn){
