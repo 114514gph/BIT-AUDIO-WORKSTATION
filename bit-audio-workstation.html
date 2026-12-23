@@ -490,6 +490,13 @@ header .blink{
 #punchMenu input[type=range]{min-width:0}
 #punchMenu .silence-threshold-row span:last-child,#punchMenu .silence-min-row span:last-child{min-width:58px;color:#c8ff4d;font-size:12px;font-weight:bold}
 #punchMenu .beat-info-row span:last-child{color:#c8ff4d}
+#chorusBtn{border-color:#b388ff;color:#b388ff;background:linear-gradient(rgba(179,136,255,0.16),rgba(179,136,255,0.16)),var(--panel2)}
+#chorusBtn:hover{background:linear-gradient(rgba(179,136,255,0.30),rgba(179,136,255,0.30)),var(--panel2)}
+#chorusMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:292px;max-width:calc(100vw - 16px);z-index:900;overflow-y:auto}
+#chorusMenu .silence-threshold-row,#chorusMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#chorusMenu input[type=range]{min-width:0}
+#chorusMenu .silence-threshold-row span:last-child,#chorusMenu .silence-min-row span:last-child{min-width:58px;color:#b388ff;font-size:12px;font-weight:bold}
+#chorusMenu .beat-info-row span:last-child{color:#b388ff}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
@@ -1932,6 +1939,46 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
             <span id="punchRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="chorusBtn" title="合唱效果：用调制延迟加厚人声与乐器，制造复古立体声">&#8776; CHORUS</button>
+        <div class="dropdown-menu hidden" id="chorusMenu">
+          <div class="dropdown-item" data-chorus="vocal">人声加厚并应用</div>
+          <div class="dropdown-item" data-chorus="eighties">80s 合唱并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-chorus="apply">应用合唱（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">速率</span>
+            <input type="range" id="chorusRate" min="0.1" max="6" step="0.05" value="0.8" aria-label="合唱调制速率 Hz">
+            <span id="chorusRateVal">0.80 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">深度</span>
+            <input type="range" id="chorusDepth" min="0" max="100" step="5" value="45" aria-label="合唱调制深度百分比">
+            <span id="chorusDepthVal">45%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">延迟</span>
+            <input type="range" id="chorusDelay" min="5" max="30" step="1" value="14" aria-label="合唱基础延迟毫秒">
+            <span id="chorusDelayVal">14 ms</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="chorusMix" min="0" max="100" step="5" value="45" aria-label="合唱混合百分比">
+            <span id="chorusMixVal">45%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="chorusSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">调制范围</span>
+            <span id="chorusSweepVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="chorusRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -2361,7 +2408,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.82 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.83 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -6269,6 +6316,20 @@ const punchSelOnly = $('punchSelOnly');
 const punchHitVal = $('punchHitVal');
 const punchCrestVal = $('punchCrestVal');
 const punchRangeVal = $('punchRangeVal');
+// STABLE 1.83：合唱
+const chorusBtn = $('chorusBtn');
+const chorusMenu = $('chorusMenu');
+const chorusRate = $('chorusRate');
+const chorusRateVal = $('chorusRateVal');
+const chorusDepth = $('chorusDepth');
+const chorusDepthVal = $('chorusDepthVal');
+const chorusDelay = $('chorusDelay');
+const chorusDelayVal = $('chorusDelayVal');
+const chorusMix = $('chorusMix');
+const chorusMixVal = $('chorusMixVal');
+const chorusSelOnly = $('chorusSelOnly');
+const chorusSweepVal = $('chorusSweepVal');
+const chorusRangeVal = $('chorusRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -7481,7 +7542,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -7826,7 +7887,7 @@ if(tuneBtn && tuneMenu){
   window.addEventListener('resize', repositionTuneMenu);
   tuneBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = tuneMenu.classList.contains('hidden');
@@ -8232,7 +8293,7 @@ if(repairBtn && repairMenu){
   window.addEventListener('resize', repositionRepairMenu);
   repairBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = repairMenu.classList.contains('hidden');
@@ -8581,7 +8642,7 @@ if(filterBtn && filterMenu){
   window.addEventListener('resize', repositionFilterMenu);
   filterBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = filterMenu.classList.contains('hidden');
@@ -8843,7 +8904,7 @@ if(widthBtn && widthMenu){
   window.addEventListener('resize', repositionWidthMenu);
   widthBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = widthMenu.classList.contains('hidden');
@@ -9124,7 +9185,7 @@ if(satBtn && satMenu){
   window.addEventListener('resize', repositionSatMenu);
   satBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = satMenu.classList.contains('hidden');
@@ -9477,7 +9538,7 @@ if(deessBtn && deessMenu){
   window.addEventListener('resize', repositionDeessMenu);
   deessBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = deessMenu.classList.contains('hidden');
@@ -9834,7 +9895,7 @@ if(punchBtn && punchMenu){
   window.addEventListener('resize', repositionPunchMenu);
   punchBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = punchMenu.classList.contains('hidden');
@@ -9896,6 +9957,315 @@ if(punchBtn && punchMenu){
       scanPunchInfo(false);
     });
   }
+}
+/* ============ STABLE 1.83：合唱 ============ */
+const CHORUS_MAX_SECONDS = 600;
+const CHORUS_MIN_DELAY_MS = 5;
+const CHORUS_MAX_DELAY_MS = 30;
+const CHORUS_MIN_RATE_HZ = 0.1;
+const CHORUS_MAX_RATE_HZ = 6;
+const CHORUS_WET_MAX = 0.65;
+const CHORUS_EDGE_FADE_S = 0.005;
+const CHORUS_PRESETS = {
+  vocal: {rate: 0.55, depth: 35, delay: 18, mix: 35},
+  eighties: {rate: 0.85, depth: 65, delay: 22, mix: 55}
+};
+function chorusRateText(v){
+  const n = Number(v);
+  return (Number.isFinite(n) ? n : 0.8).toFixed(2) + ' Hz';
+}
+function chorusPctText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + '%';
+}
+function chorusDelayText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 14) + ' ms';
+}
+function readChorusOptions(){
+  const rate = chorusRate ? parseFloat(chorusRate.value) : 0.8;
+  const depth = chorusDepth ? parseFloat(chorusDepth.value) : 45;
+  const delay = chorusDelay ? parseFloat(chorusDelay.value) : 14;
+  const mix = chorusMix ? parseFloat(chorusMix.value) : 45;
+  return {
+    rate: Math.min(CHORUS_MAX_RATE_HZ, Math.max(CHORUS_MIN_RATE_HZ, Number.isFinite(rate) ? Math.round(rate * 100) / 100 : 0.8)),
+    depth: Math.min(100, Math.max(0, Number.isFinite(depth) ? Math.round(depth) : 45)),
+    delay: Math.min(CHORUS_MAX_DELAY_MS, Math.max(CHORUS_MIN_DELAY_MS, Number.isFinite(delay) ? Math.round(delay) : 14)),
+    mix: Math.min(100, Math.max(0, Number.isFinite(mix) ? Math.round(mix) : 45)),
+    selOnly: !!(chorusSelOnly && chorusSelOnly.checked)
+  };
+}
+function chorusSweepRange(opts){
+  const base = Math.min(CHORUS_MAX_DELAY_MS, Math.max(CHORUS_MIN_DELAY_MS, Number(opts.delay) || 14));
+  const depth = Math.min(100, Math.max(0, Number(opts.depth) || 0));
+  const swing = base * 0.5 * (depth / 100);
+  return {minMs: base - swing, maxMs: base + swing, swingMs: swing};
+}
+function chorusRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readChorusOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updateChorusRangeText(){
+  const opts = readChorusOptions();
+  const sweep = chorusSweepRange(opts);
+  if(chorusSweepVal) chorusSweepVal.textContent = sweep.minMs.toFixed(1) + '–' + sweep.maxMs.toFixed(1) + ' ms';
+  if(chorusRangeVal){
+    if(!originalBuffer){ chorusRangeVal.textContent = '--'; return; }
+    const info = chorusRangeInfo();
+    chorusRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function setChorusControl(el, span, value, text, key){
+  if(!el) return;
+  el.value = String(value);
+  if(span) span.textContent = text;
+  if(key) localStorage.setItem(key, el.value);
+}
+// 调制延迟合唱：干声保留，湿声用 LFO 改变的短延迟读取，立体声左右相差 90° 相位
+function chorusProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const sweep = chorusSweepRange(opts);
+  const wetMix = Math.max(0, Math.min(100, opts.mix)) / 100 * CHORUS_WET_MAX;
+  const empty = {out, peak: 0, scaled: 1, active: false, wetPeak: 0, wetMix, minMs: sweep.minMs, maxMs: sweep.maxMs};
+  if(!nCh || b <= a || wetMix <= 0) return empty;
+  const baseDelay = Math.min(CHORUS_MAX_DELAY_MS, Math.max(CHORUS_MIN_DELAY_MS, Number(opts.delay) || 14));
+  const rate = Math.min(CHORUS_MAX_RATE_HZ, Math.max(CHORUS_MIN_RATE_HZ, Number(opts.rate) || 0.8));
+  const phaseInc = 2 * Math.PI * rate / sr;
+  const sinInc = Math.sin(phaseInc), cosInc = Math.cos(phaseInc);
+  const sinState = new Float64Array(nCh), cosState = new Float64Array(nCh);
+  for(let c = 0; c < nCh; c++){
+    const p = c * Math.PI / 2;
+    sinState[c] = Math.sin(p);
+    cosState[c] = Math.cos(p);
+  }
+  const n = b - a;
+  const fadeLen = Math.min(Math.round(sr * CHORUS_EDGE_FADE_S), Math.floor(n / 2));
+  const partial = a > 0 || b < len;
+  let wetPeak = 0, outPeak = 0;
+  for(let i = a; i < b; i++){
+    let edge = 1;
+    if(partial && fadeLen > 0){
+      if(i - a < fadeLen) edge = (i - a) / fadeLen;
+      else if(b - 1 - i < fadeLen) edge = (b - 1 - i) / fadeLen;
+    }
+    for(let c = 0; c < nCh; c++){
+      const delaySamples = (baseDelay + sweep.swingMs * sinState[c]) * sr / 1000;
+      const pos = i - delaySamples;
+      let wet = 0;
+      if(pos >= 0){
+        const i0 = Math.floor(pos);
+        if(i0 < len){
+          const i1 = i0 + 1 < len ? i0 + 1 : i0;
+          const frac = pos - i0;
+          const src = chList[c];
+          wet = (src[i0] * (1 - frac) + src[i1] * frac) * edge;
+        }
+      }
+      const aw = Math.abs(wet);
+      if(aw > wetPeak) wetPeak = aw;
+      if(out){
+        const v = chList[c][i] + wet * wetMix;
+        out[c][i] = v;
+        const av = Math.abs(v);
+        if(av > outPeak) outPeak = av;
+      }
+    }
+    for(let c = 0; c < nCh; c++){
+      const s0 = sinState[c], c0 = cosState[c];
+      sinState[c] = s0 * cosInc + c0 * sinInc;
+      cosState[c] = c0 * cosInc - s0 * sinInc;
+    }
+    if((i & 131071) === 0){
+      for(let c = 0; c < nCh; c++){
+        const mag = Math.hypot(sinState[c], cosState[c]);
+        if(mag > 1e-9){
+          sinState[c] /= mag;
+          cosState[c] /= mag;
+        }
+      }
+    }
+  }
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const dst = out[c];
+      for(let i = a; i < b; i++) dst[i] *= scaled;
+    }
+    outPeak = 0.999;
+  }
+  return {out, peak: out ? outPeak : 0, scaled, active: wetPeak > 1e-7, wetPeak, wetMix, minMs: sweep.minMs, maxMs: sweep.maxMs};
+}
+async function applyChorus(preset){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let autoPrefix = '';
+  const p = CHORUS_PRESETS[preset];
+  if(p){
+    setChorusControl(chorusRate, chorusRateVal, p.rate, chorusRateText(p.rate), 'chorusRateHz');
+    setChorusControl(chorusDepth, chorusDepthVal, p.depth, chorusPctText(p.depth), 'chorusDepthPct');
+    setChorusControl(chorusDelay, chorusDelayVal, p.delay, chorusDelayText(p.delay), 'chorusDelayMs');
+    setChorusControl(chorusMix, chorusMixVal, p.mix, chorusPctText(p.mix), 'chorusMixPct');
+    autoPrefix = preset === 'vocal' ? '已套用人声加厚，' : '已套用 80s 合唱，';
+    updateChorusRangeText();
+  }
+  const opts = readChorusOptions();
+  if(opts.mix <= 0){
+    showToast('混合为 0%，不会改变音频', true);
+    return;
+  }
+  const info = chorusRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > CHORUS_MAX_SECONDS){
+    showToast('单次合唱超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需合唱处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const sweep = chorusSweepRange(opts);
+  const mixPart = ' · 混合 ' + Math.round(opts.mix) + '%';
+  const label = '合唱 ' + chorusRateText(opts.rate).replace(' Hz', 'Hz') + ' · 深度 ' + Math.round(opts.depth) + '%' + mixPart;
+  const metaTail = '合唱 ' + opts.rate.toFixed(2) + 'Hz 深度 ' + Math.round(opts.depth) + '%' + mixPart;
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = chorusProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    showToast('当前范围比延迟时间短，没有产生可叠加的湿声', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updateChorusRangeText();
+  let msg = autoPrefix + '已应用合唱（调制 ' + sweep.minMs.toFixed(1) + '–' + sweep.maxMs.toFixed(1) + ' ms，湿声 ' + Math.round(opts.mix) + '%）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.83：CHORUS 菜单 */
+if(chorusBtn && chorusMenu){
+  if(chorusMenu.parentElement !== document.body) document.body.appendChild(chorusMenu);
+  const positionChorusMenu = ()=>{
+    if(!chorusMenu || !chorusBtn) return;
+    chorusMenu.style.left = '0px';
+    chorusMenu.style.top = '0px';
+    chorusMenu.style.maxHeight = '';
+    const b = chorusBtn.getBoundingClientRect();
+    const m = chorusMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      chorusMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    chorusMenu.style.left = Math.round(left) + 'px';
+    chorusMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionChorusMenu = ()=>{
+    if(chorusMenu && !chorusMenu.classList.contains('hidden')) positionChorusMenu();
+  };
+  window.addEventListener('scroll', repositionChorusMenu, {passive: true});
+  window.addEventListener('resize', repositionChorusMenu);
+  chorusBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = chorusMenu.classList.contains('hidden');
+    chorusMenu.classList.toggle('hidden');
+    if(willOpen){
+      updateChorusRangeText();
+      positionChorusMenu();
+    }
+  });
+  chorusMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.chorus;
+    chorusMenu.classList.add('hidden');
+    if(action === 'vocal' || action === 'eighties' || action === 'apply') applyChorus(action === 'apply' ? false : action);
+  });
+  document.addEventListener('click', (e)=>{
+    if(chorusMenu && !chorusMenu.contains(e.target) && !chorusBtn.contains(e.target)){
+      chorusMenu.classList.add('hidden');
+    }
+  }, true);
+  if(chorusRate){
+    const saved = parseFloat(localStorage.getItem('chorusRateHz'));
+    if(Number.isFinite(saved)) chorusRate.value = String(Math.min(CHORUS_MAX_RATE_HZ, Math.max(CHORUS_MIN_RATE_HZ, Math.round(saved * 100) / 100)));
+    if(chorusRateVal) chorusRateVal.textContent = chorusRateText(chorusRate.value);
+    chorusRate.addEventListener('input', ()=>{
+      if(chorusRateVal) chorusRateVal.textContent = chorusRateText(chorusRate.value);
+      localStorage.setItem('chorusRateHz', chorusRate.value);
+      updateChorusRangeText();
+    });
+  }
+  if(chorusDepth){
+    const saved = parseFloat(localStorage.getItem('chorusDepthPct'));
+    if(Number.isFinite(saved)) chorusDepth.value = String(Math.min(100, Math.max(0, Math.round(saved))));
+    if(chorusDepthVal) chorusDepthVal.textContent = chorusPctText(chorusDepth.value);
+    chorusDepth.addEventListener('input', ()=>{
+      if(chorusDepthVal) chorusDepthVal.textContent = chorusPctText(chorusDepth.value);
+      localStorage.setItem('chorusDepthPct', chorusDepth.value);
+      updateChorusRangeText();
+    });
+  }
+  if(chorusDelay){
+    const saved = parseFloat(localStorage.getItem('chorusDelayMs'));
+    if(Number.isFinite(saved)) chorusDelay.value = String(Math.min(CHORUS_MAX_DELAY_MS, Math.max(CHORUS_MIN_DELAY_MS, Math.round(saved))));
+    if(chorusDelayVal) chorusDelayVal.textContent = chorusDelayText(chorusDelay.value);
+    chorusDelay.addEventListener('input', ()=>{
+      if(chorusDelayVal) chorusDelayVal.textContent = chorusDelayText(chorusDelay.value);
+      localStorage.setItem('chorusDelayMs', chorusDelay.value);
+      updateChorusRangeText();
+    });
+  }
+  if(chorusMix){
+    const saved = parseFloat(localStorage.getItem('chorusMixPct'));
+    if(Number.isFinite(saved)) chorusMix.value = String(Math.min(100, Math.max(0, Math.round(saved))));
+    if(chorusMixVal) chorusMixVal.textContent = chorusPctText(chorusMix.value);
+    chorusMix.addEventListener('input', ()=>{
+      if(chorusMixVal) chorusMixVal.textContent = chorusPctText(chorusMix.value);
+      localStorage.setItem('chorusMixPct', chorusMix.value);
+      updateChorusRangeText();
+    });
+  }
+  if(chorusSelOnly){
+    chorusSelOnly.checked = localStorage.getItem('chorusSelOnly') === 'true';
+    chorusSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('chorusSelOnly', chorusSelOnly.checked ? 'true' : 'false');
+      updateChorusRangeText();
+    });
+  }
+  updateChorusRangeText();
 }
 // STABLE 1.23 新增：频谱导出为图片
 const exportSpectrumBtn = $('exportSpectrumBtn');

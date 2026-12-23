@@ -9,6 +9,8 @@
 <!-- 内置 MP3/FLAC 编码库 -->
 <script src="script.js" defer></script>
 <!-- STABLE 1.5 新增：Dither 抖动（替换快捷键功能）；STABLE 1.2 新增：声像调节（PAN）；STABLE 1.1 修复：内联 libflac .mem -->
+
+
 </head>
 <body>
 <div class="app">
@@ -528,6 +530,46 @@
             <span id="punchRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="chorusBtn" title="合唱效果：用调制延迟加厚人声与乐器，制造复古立体声">&#8776; CHORUS</button>
+        <div class="dropdown-menu hidden" id="chorusMenu">
+          <div class="dropdown-item" data-chorus="vocal">人声加厚并应用</div>
+          <div class="dropdown-item" data-chorus="eighties">80s 合唱并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-chorus="apply">应用合唱（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">速率</span>
+            <input type="range" id="chorusRate" min="0.1" max="6" step="0.05" value="0.8" aria-label="合唱调制速率 Hz">
+            <span id="chorusRateVal">0.80 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">深度</span>
+            <input type="range" id="chorusDepth" min="0" max="100" step="5" value="45" aria-label="合唱调制深度百分比">
+            <span id="chorusDepthVal">45%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">延迟</span>
+            <input type="range" id="chorusDelay" min="5" max="30" step="1" value="14" aria-label="合唱基础延迟毫秒">
+            <span id="chorusDelayVal">14 ms</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="chorusMix" min="0" max="100" step="5" value="45" aria-label="合唱混合百分比">
+            <span id="chorusMixVal">45%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="chorusSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">调制范围</span>
+            <span id="chorusSweepVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="chorusRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -957,7 +999,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.82 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.83 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -1003,6 +1045,7 @@
     <div class="export-hint" id="exportModalHint"></div>
   </div>
 </div>
+
 
 </body>
 </html>
