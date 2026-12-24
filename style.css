@@ -490,6 +490,13 @@ header .blink{
 #chorusMenu input[type=range]{min-width:0}
 #chorusMenu .silence-threshold-row span:last-child,#chorusMenu .silence-min-row span:last-child{min-width:58px;color:#b388ff;font-size:12px;font-weight:bold}
 #chorusMenu .beat-info-row span:last-child{color:#b388ff}
+#flangerBtn{border-color:#ffd166;color:#ffd166;background:linear-gradient(rgba(255,209,102,0.16),rgba(255,209,102,0.16)),var(--panel2)}
+#flangerBtn:hover{background:linear-gradient(rgba(255,209,102,0.30),rgba(255,209,102,0.30)),var(--panel2)}
+#flangerMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:292px;max-width:calc(100vw - 16px);z-index:900;overflow-y:auto}
+#flangerMenu .silence-threshold-row,#flangerMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#flangerMenu input[type=range]{min-width:0}
+#flangerMenu .silence-threshold-row span:last-child,#flangerMenu .silence-min-row span:last-child{min-width:58px;color:#ffd166;font-size:12px;font-weight:bold}
+#flangerMenu .beat-info-row span:last-child{color:#ffd166}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}

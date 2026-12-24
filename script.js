@@ -4245,6 +4245,22 @@ const chorusMixVal = $('chorusMixVal');
 const chorusSelOnly = $('chorusSelOnly');
 const chorusSweepVal = $('chorusSweepVal');
 const chorusRangeVal = $('chorusRangeVal');
+// STABLE 1.84：镶边
+const flangerBtn = $('flangerBtn');
+const flangerMenu = $('flangerMenu');
+const flangerRate = $('flangerRate');
+const flangerRateVal = $('flangerRateVal');
+const flangerDepth = $('flangerDepth');
+const flangerDepthVal = $('flangerDepthVal');
+const flangerDelay = $('flangerDelay');
+const flangerDelayVal = $('flangerDelayVal');
+const flangerFeedback = $('flangerFeedback');
+const flangerFeedbackVal = $('flangerFeedbackVal');
+const flangerMix = $('flangerMix');
+const flangerMixVal = $('flangerMixVal');
+const flangerSelOnly = $('flangerSelOnly');
+const flangerSweepVal = $('flangerSweepVal');
+const flangerRangeVal = $('flangerRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -5457,7 +5473,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -5802,7 +5818,7 @@ if(tuneBtn && tuneMenu){
   window.addEventListener('resize', repositionTuneMenu);
   tuneBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = tuneMenu.classList.contains('hidden');
@@ -6208,7 +6224,7 @@ if(repairBtn && repairMenu){
   window.addEventListener('resize', repositionRepairMenu);
   repairBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = repairMenu.classList.contains('hidden');
@@ -6557,7 +6573,7 @@ if(filterBtn && filterMenu){
   window.addEventListener('resize', repositionFilterMenu);
   filterBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = filterMenu.classList.contains('hidden');
@@ -6819,7 +6835,7 @@ if(widthBtn && widthMenu){
   window.addEventListener('resize', repositionWidthMenu);
   widthBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = widthMenu.classList.contains('hidden');
@@ -7100,7 +7116,7 @@ if(satBtn && satMenu){
   window.addEventListener('resize', repositionSatMenu);
   satBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = satMenu.classList.contains('hidden');
@@ -7453,7 +7469,7 @@ if(deessBtn && deessMenu){
   window.addEventListener('resize', repositionDeessMenu);
   deessBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = deessMenu.classList.contains('hidden');
@@ -7810,7 +7826,7 @@ if(punchBtn && punchMenu){
   window.addEventListener('resize', repositionPunchMenu);
   punchBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = punchMenu.classList.contains('hidden');
@@ -8110,7 +8126,7 @@ if(chorusBtn && chorusMenu){
   window.addEventListener('resize', repositionChorusMenu);
   chorusBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = chorusMenu.classList.contains('hidden');
@@ -8181,6 +8197,333 @@ if(chorusBtn && chorusMenu){
     });
   }
   updateChorusRangeText();
+}
+/* ============ STABLE 1.84：镶边 ============ */
+const FLANGER_MAX_SECONDS = 600;
+const FLANGER_MIN_DELAY_MS = 0.5;
+const FLANGER_MAX_DELAY_MS = 8;
+const FLANGER_MIN_RATE_HZ = 0.05;
+const FLANGER_MAX_RATE_HZ = 3;
+const FLANGER_MAX_FEEDBACK_PCT = 80;
+const FLANGER_WET_MAX = 0.65;
+const FLANGER_EDGE_FADE_S = 0.005;
+const FLANGER_PRESETS = {
+  mild: {rate: 0.2, depth: 35, delay: 1.6, feedback: 15, mix: 35},
+  jet: {rate: 0.45, depth: 80, delay: 4.5, feedback: -60, mix: 55}
+};
+function flangerRateText(v){
+  const n = Number(v);
+  return (Number.isFinite(n) ? n : 0.25).toFixed(2) + ' Hz';
+}
+function flangerPctText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + '%';
+}
+function flangerDelayText(v){
+  const n = Number(v);
+  return (Number.isFinite(n) ? n : 2.5).toFixed(1) + ' ms';
+}
+function flangerFeedbackText(v){
+  const n = Math.round(Number(v) || 0);
+  return (n > 0 ? '+' : '') + n + '%';
+}
+function readFlangerOptions(){
+  const rate = flangerRate ? parseFloat(flangerRate.value) : 0.25;
+  const depth = flangerDepth ? parseFloat(flangerDepth.value) : 55;
+  const delay = flangerDelay ? parseFloat(flangerDelay.value) : 2.5;
+  const feedback = flangerFeedback ? parseFloat(flangerFeedback.value) : 25;
+  const mix = flangerMix ? parseFloat(flangerMix.value) : 45;
+  return {
+    rate: Math.min(FLANGER_MAX_RATE_HZ, Math.max(FLANGER_MIN_RATE_HZ, Number.isFinite(rate) ? Math.round(rate * 100) / 100 : 0.25)),
+    depth: Math.min(100, Math.max(0, Number.isFinite(depth) ? Math.round(depth) : 55)),
+    delay: Math.min(FLANGER_MAX_DELAY_MS, Math.max(FLANGER_MIN_DELAY_MS, Number.isFinite(delay) ? Math.round(delay * 10) / 10 : 2.5)),
+    feedback: Math.min(FLANGER_MAX_FEEDBACK_PCT, Math.max(-FLANGER_MAX_FEEDBACK_PCT, Number.isFinite(feedback) ? Math.round(feedback) : 25)),
+    mix: Math.min(100, Math.max(0, Number.isFinite(mix) ? Math.round(mix) : 45)),
+    selOnly: !!(flangerSelOnly && flangerSelOnly.checked)
+  };
+}
+function flangerSweepRange(opts){
+  const base = Math.min(FLANGER_MAX_DELAY_MS, Math.max(FLANGER_MIN_DELAY_MS, Number(opts.delay) || 2.5));
+  const depth = Math.min(100, Math.max(0, Number(opts.depth) || 0));
+  const swing = base * 0.5 * (depth / 100);
+  return {minMs: base - swing, maxMs: base + swing, swingMs: swing};
+}
+function flangerRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readFlangerOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updateFlangerRangeText(){
+  const opts = readFlangerOptions();
+  const sweep = flangerSweepRange(opts);
+  if(flangerSweepVal) flangerSweepVal.textContent = sweep.minMs.toFixed(1) + '–' + sweep.maxMs.toFixed(1) + ' ms';
+  if(flangerRangeVal){
+    if(!originalBuffer){ flangerRangeVal.textContent = '--'; return; }
+    const info = flangerRangeInfo();
+    flangerRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function setFlangerControl(el, span, value, text, key){
+  if(!el) return;
+  el.value = String(value);
+  if(span) span.textContent = text;
+  if(key) localStorage.setItem(key, el.value);
+}
+// 短延迟反馈镶边：干声保留，湿声用 LFO 在毫秒级延迟上扫频，反馈可正可负，立体声左右相差 90°
+function flangerProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const sweep = flangerSweepRange(opts);
+  const wetMix = Math.max(0, Math.min(100, opts.mix)) / 100 * FLANGER_WET_MAX;
+  const feedback = Math.max(-FLANGER_MAX_FEEDBACK_PCT, Math.min(FLANGER_MAX_FEEDBACK_PCT, Number(opts.feedback) || 0)) / 100;
+  const empty = {out, peak: 0, scaled: 1, active: false, wetPeak: 0, wetMix, minMs: sweep.minMs, maxMs: sweep.maxMs, feedback: feedback * 100};
+  if(!nCh || b <= a || wetMix <= 0) return empty;
+  const baseDelay = Math.min(FLANGER_MAX_DELAY_MS, Math.max(FLANGER_MIN_DELAY_MS, Number(opts.delay) || 2.5));
+  const rate = Math.min(FLANGER_MAX_RATE_HZ, Math.max(FLANGER_MIN_RATE_HZ, Number(opts.rate) || 0.25));
+  const phaseInc = 2 * Math.PI * rate / sr;
+  const sinInc = Math.sin(phaseInc), cosInc = Math.cos(phaseInc);
+  const maxDelaySamples = Math.ceil(sweep.maxMs * sr / 1000) + 2;
+  const ringLen = 1 << Math.ceil(Math.log2(maxDelaySamples + 4));
+  const ringMask = ringLen - 1;
+  const preRoll = Math.min(a, maxDelaySamples + 2);
+  const startProc = a - preRoll;
+  const n = b - a;
+  const fadeLen = Math.min(Math.round(sr * FLANGER_EDGE_FADE_S), Math.floor(n / 2));
+  const partial = a > 0 || b < len;
+  let wetPeak = 0, outPeak = 0;
+  for(let c = 0; c < nCh; c++){
+    const src = chList[c];
+    const dst = out ? out[c] : null;
+    const ring = new Float32Array(ringLen);
+    let sinP = Math.sin(c * Math.PI / 2), cosP = Math.cos(c * Math.PI / 2);
+    let writeIdx = startProc & ringMask;
+    for(let i = startProc; i < b; i++){
+      const delaySamples = Math.max(1, (baseDelay + sweep.swingMs * sinP) * sr / 1000);
+      const readPos = i - delaySamples;
+      let delayed = 0;
+      if(readPos >= startProc){
+        const i0 = Math.floor(readPos);
+        const frac = readPos - i0;
+        const v0 = ring[i0 & ringMask];
+        delayed = frac > 0 ? v0 + (ring[(i0 + 1) & ringMask] - v0) * frac : v0;
+      }
+      ring[writeIdx] = src[i] + delayed * feedback;
+      writeIdx = (writeIdx + 1) & ringMask;
+      if(i >= a){
+        let edge = 1;
+        if(partial && fadeLen > 0){
+          if(i - a < fadeLen) edge = (i - a) / fadeLen;
+          else if(b - 1 - i < fadeLen) edge = (b - 1 - i) / fadeLen;
+        }
+        const wetAbs = Math.abs(delayed * edge);
+        if(wetAbs > wetPeak) wetPeak = wetAbs;
+        if(dst){
+          const v = src[i] + delayed * wetMix * edge;
+          dst[i] = v;
+          const av = Math.abs(v);
+          if(av > outPeak) outPeak = av;
+        }
+      }
+      const s0 = sinP, c0 = cosP;
+      sinP = s0 * cosInc + c0 * sinInc;
+      cosP = c0 * cosInc - s0 * sinInc;
+      if((i & 131071) === 0){
+        const mag = Math.hypot(sinP, cosP);
+        if(mag > 1e-9){ sinP /= mag; cosP /= mag; }
+      }
+    }
+  }
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const dst = out[c];
+      for(let i = a; i < b; i++) dst[i] *= scaled;
+    }
+    outPeak = 0.999;
+  }
+  return {out, peak: out ? outPeak : 0, scaled, active: wetPeak > 1e-7, wetPeak, wetMix, minMs: sweep.minMs, maxMs: sweep.maxMs, feedback: feedback * 100};
+}
+async function applyFlanger(preset){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let autoPrefix = '';
+  const p = FLANGER_PRESETS[preset];
+  if(p){
+    setFlangerControl(flangerRate, flangerRateVal, p.rate, flangerRateText(p.rate), 'flangerRateHz');
+    setFlangerControl(flangerDepth, flangerDepthVal, p.depth, flangerPctText(p.depth), 'flangerDepthPct');
+    setFlangerControl(flangerDelay, flangerDelayVal, p.delay, flangerDelayText(p.delay), 'flangerDelayMs');
+    setFlangerControl(flangerFeedback, flangerFeedbackVal, p.feedback, flangerFeedbackText(p.feedback), 'flangerFeedbackPct');
+    setFlangerControl(flangerMix, flangerMixVal, p.mix, flangerPctText(p.mix), 'flangerMixPct');
+    autoPrefix = preset === 'mild' ? '已套用温和镶边，' : '已套用喷气镶边，';
+    updateFlangerRangeText();
+  }
+  const opts = readFlangerOptions();
+  if(opts.mix <= 0){
+    showToast('混合为 0%，不会改变音频', true);
+    return;
+  }
+  const info = flangerRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > FLANGER_MAX_SECONDS){
+    showToast('单次镶边超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需镶边处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const sweep = flangerSweepRange(opts);
+  const fbText = flangerFeedbackText(opts.feedback);
+  const mixPart = ' · 混合 ' + Math.round(opts.mix) + '%';
+  const label = '镶边 ' + opts.rate.toFixed(2) + 'Hz · 深度 ' + Math.round(opts.depth) + '% · 反馈 ' + fbText + mixPart;
+  const metaTail = '镶边 ' + opts.rate.toFixed(2) + 'Hz 深度 ' + Math.round(opts.depth) + '% 反馈 ' + fbText + mixPart;
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = flangerProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    showToast('当前范围没有产生可叠加的湿声', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updateFlangerRangeText();
+  let msg = autoPrefix + '已应用镶边（扫描 ' + sweep.minMs.toFixed(1) + '–' + sweep.maxMs.toFixed(1) + ' ms，反馈 ' + fbText + '，湿声 ' + Math.round(opts.mix) + '%）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.84：FLANGER 菜单 */
+if(flangerBtn && flangerMenu){
+  if(flangerMenu.parentElement !== document.body) document.body.appendChild(flangerMenu);
+  const positionFlangerMenu = ()=>{
+    if(!flangerMenu || !flangerBtn) return;
+    flangerMenu.style.left = '0px';
+    flangerMenu.style.top = '0px';
+    flangerMenu.style.maxHeight = '';
+    const b = flangerBtn.getBoundingClientRect();
+    const m = flangerMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      flangerMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    flangerMenu.style.left = Math.round(left) + 'px';
+    flangerMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionFlangerMenu = ()=>{
+    if(flangerMenu && !flangerMenu.classList.contains('hidden')) positionFlangerMenu();
+  };
+  window.addEventListener('scroll', repositionFlangerMenu, {passive: true});
+  window.addEventListener('resize', repositionFlangerMenu);
+  flangerBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = flangerMenu.classList.contains('hidden');
+    flangerMenu.classList.toggle('hidden');
+    if(willOpen){
+      updateFlangerRangeText();
+      positionFlangerMenu();
+    }
+  });
+  flangerMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.flanger;
+    flangerMenu.classList.add('hidden');
+    if(action === 'mild' || action === 'jet' || action === 'apply') applyFlanger(action === 'apply' ? false : action);
+  });
+  document.addEventListener('click', (e)=>{
+    if(flangerMenu && !flangerMenu.contains(e.target) && !flangerBtn.contains(e.target)){
+      flangerMenu.classList.add('hidden');
+    }
+  }, true);
+  if(flangerRate){
+    const saved = parseFloat(localStorage.getItem('flangerRateHz'));
+    if(Number.isFinite(saved)) flangerRate.value = String(Math.min(FLANGER_MAX_RATE_HZ, Math.max(FLANGER_MIN_RATE_HZ, Math.round(saved * 100) / 100)));
+    if(flangerRateVal) flangerRateVal.textContent = flangerRateText(flangerRate.value);
+    flangerRate.addEventListener('input', ()=>{
+      if(flangerRateVal) flangerRateVal.textContent = flangerRateText(flangerRate.value);
+      localStorage.setItem('flangerRateHz', flangerRate.value);
+      updateFlangerRangeText();
+    });
+  }
+  if(flangerDepth){
+    const saved = parseFloat(localStorage.getItem('flangerDepthPct'));
+    if(Number.isFinite(saved)) flangerDepth.value = String(Math.min(100, Math.max(0, Math.round(saved))));
+    if(flangerDepthVal) flangerDepthVal.textContent = flangerPctText(flangerDepth.value);
+    flangerDepth.addEventListener('input', ()=>{
+      if(flangerDepthVal) flangerDepthVal.textContent = flangerPctText(flangerDepth.value);
+      localStorage.setItem('flangerDepthPct', flangerDepth.value);
+      updateFlangerRangeText();
+    });
+  }
+  if(flangerDelay){
+    const saved = parseFloat(localStorage.getItem('flangerDelayMs'));
+    if(Number.isFinite(saved)) flangerDelay.value = String(Math.min(FLANGER_MAX_DELAY_MS, Math.max(FLANGER_MIN_DELAY_MS, Math.round(saved * 10) / 10)));
+    if(flangerDelayVal) flangerDelayVal.textContent = flangerDelayText(flangerDelay.value);
+    flangerDelay.addEventListener('input', ()=>{
+      if(flangerDelayVal) flangerDelayVal.textContent = flangerDelayText(flangerDelay.value);
+      localStorage.setItem('flangerDelayMs', flangerDelay.value);
+      updateFlangerRangeText();
+    });
+  }
+  if(flangerFeedback){
+    const saved = parseFloat(localStorage.getItem('flangerFeedbackPct'));
+    if(Number.isFinite(saved)) flangerFeedback.value = String(Math.min(FLANGER_MAX_FEEDBACK_PCT, Math.max(-FLANGER_MAX_FEEDBACK_PCT, Math.round(saved))));
+    if(flangerFeedbackVal) flangerFeedbackVal.textContent = flangerFeedbackText(flangerFeedback.value);
+    flangerFeedback.addEventListener('input', ()=>{
+      if(flangerFeedbackVal) flangerFeedbackVal.textContent = flangerFeedbackText(flangerFeedback.value);
+      localStorage.setItem('flangerFeedbackPct', flangerFeedback.value);
+      updateFlangerRangeText();
+    });
+  }
+  if(flangerMix){
+    const saved = parseFloat(localStorage.getItem('flangerMixPct'));
+    if(Number.isFinite(saved)) flangerMix.value = String(Math.min(100, Math.max(0, Math.round(saved))));
+    if(flangerMixVal) flangerMixVal.textContent = flangerPctText(flangerMix.value);
+    flangerMix.addEventListener('input', ()=>{
+      if(flangerMixVal) flangerMixVal.textContent = flangerPctText(flangerMix.value);
+      localStorage.setItem('flangerMixPct', flangerMix.value);
+      updateFlangerRangeText();
+    });
+  }
+  if(flangerSelOnly){
+    flangerSelOnly.checked = localStorage.getItem('flangerSelOnly') === 'true';
+    flangerSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('flangerSelOnly', flangerSelOnly.checked ? 'true' : 'false');
+      updateFlangerRangeText();
+    });
+  }
+  updateFlangerRangeText();
 }
 // STABLE 1.23 新增：频谱导出为图片
 const exportSpectrumBtn = $('exportSpectrumBtn');
