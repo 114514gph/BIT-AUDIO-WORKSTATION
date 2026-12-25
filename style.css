@@ -497,6 +497,14 @@ header .blink{
 #flangerMenu input[type=range]{min-width:0}
 #flangerMenu .silence-threshold-row span:last-child,#flangerMenu .silence-min-row span:last-child{min-width:58px;color:#ffd166;font-size:12px;font-weight:bold}
 #flangerMenu .beat-info-row span:last-child{color:#ffd166}
+#phaserBtn{border-color:#7cf7ff;color:#7cf7ff;background:linear-gradient(rgba(124,247,255,0.16),rgba(124,247,255,0.16)),var(--panel2)}
+#phaserBtn:hover{background:linear-gradient(rgba(124,247,255,0.30),rgba(124,247,255,0.30)),var(--panel2)}
+#phaserMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:292px;max-width:calc(100vw - 16px);z-index:900;overflow-y:auto}
+#phaserMenu .silence-threshold-row,#phaserMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#phaserMenu input[type=range]{min-width:0}
+#phaserMenu .silence-threshold-row span:last-child,#phaserMenu .silence-min-row span:last-child{min-width:58px;color:#7cf7ff;font-size:12px;font-weight:bold}
+#phaserMenu .beat-info-row span:last-child{color:#7cf7ff}
+#phaserMenu .phaser-select{flex:1;min-width:0;background:var(--bg);border:1px solid rgba(124,247,255,0.45);color:#7cf7ff;font-family:var(--mono);font-size:12px;padding:2px 6px;cursor:pointer}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}

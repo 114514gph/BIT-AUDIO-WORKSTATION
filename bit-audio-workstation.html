@@ -504,6 +504,14 @@ header .blink{
 #flangerMenu input[type=range]{min-width:0}
 #flangerMenu .silence-threshold-row span:last-child,#flangerMenu .silence-min-row span:last-child{min-width:58px;color:#ffd166;font-size:12px;font-weight:bold}
 #flangerMenu .beat-info-row span:last-child{color:#ffd166}
+#phaserBtn{border-color:#7cf7ff;color:#7cf7ff;background:linear-gradient(rgba(124,247,255,0.16),rgba(124,247,255,0.16)),var(--panel2)}
+#phaserBtn:hover{background:linear-gradient(rgba(124,247,255,0.30),rgba(124,247,255,0.30)),var(--panel2)}
+#phaserMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;min-width:292px;max-width:calc(100vw - 16px);z-index:900;overflow-y:auto}
+#phaserMenu .silence-threshold-row,#phaserMenu .silence-min-row{padding:8px 10px;gap:6px;font-size:11px}
+#phaserMenu input[type=range]{min-width:0}
+#phaserMenu .silence-threshold-row span:last-child,#phaserMenu .silence-min-row span:last-child{min-width:58px;color:#7cf7ff;font-size:12px;font-weight:bold}
+#phaserMenu .beat-info-row span:last-child{color:#7cf7ff}
+#phaserMenu .phaser-select{flex:1;min-width:0;background:var(--bg);border:1px solid rgba(124,247,255,0.45);color:#7cf7ff;font-family:var(--mono);font-size:12px;padding:2px 6px;cursor:pointer}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
@@ -2031,6 +2039,60 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
             <span id="flangerRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="phaserBtn" title="移相效果：全通滤波扫出移动的陷波，制造旋转、空心和喷气音色">&#9678; PHASER</button>
+        <div class="dropdown-menu hidden" id="phaserMenu">
+          <div class="dropdown-item" data-phaser="classic">经典移相并应用</div>
+          <div class="dropdown-item" data-phaser="jet">喷气移相并应用</div>
+          <div class="dropdown-item" data-phaser="vocal">柔和移相并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-phaser="apply">应用移相（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">速率</span>
+            <input type="range" id="phaserRate" min="0.05" max="4" step="0.05" value="0.4" aria-label="移相调制速率 Hz">
+            <span id="phaserRateVal">0.40 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">深度</span>
+            <input type="range" id="phaserDepth" min="0" max="100" step="5" value="70" aria-label="移相调制深度百分比">
+            <span id="phaserDepthVal">70%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">中心</span>
+            <input type="range" id="phaserCenter" min="200" max="2000" step="50" value="800" aria-label="移相中心频率 Hz">
+            <span id="phaserCenterVal">800 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">反馈</span>
+            <input type="range" id="phaserFeedback" min="-85" max="85" step="5" value="35" aria-label="移相反馈百分比">
+            <span id="phaserFeedbackVal">+35%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">阶数</span>
+            <select id="phaserStages" class="phaser-select" aria-label="移相器阶数">
+              <option value="4">4 阶 · 柔和</option>
+              <option value="6" selected>6 阶 · 经典</option>
+              <option value="8">8 阶 · 密集</option>
+            </select>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="phaserMix" min="0" max="100" step="5" value="50" aria-label="移相混合百分比">
+            <span id="phaserMixVal">50%</span>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="phaserSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">扫描范围</span>
+            <span id="phaserSweepVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="phaserRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -2460,7 +2522,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.84 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.85 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -6398,6 +6460,23 @@ const flangerMixVal = $('flangerMixVal');
 const flangerSelOnly = $('flangerSelOnly');
 const flangerSweepVal = $('flangerSweepVal');
 const flangerRangeVal = $('flangerRangeVal');
+// STABLE 1.85：移相
+const phaserBtn = $('phaserBtn');
+const phaserMenu = $('phaserMenu');
+const phaserRate = $('phaserRate');
+const phaserRateVal = $('phaserRateVal');
+const phaserDepth = $('phaserDepth');
+const phaserDepthVal = $('phaserDepthVal');
+const phaserCenter = $('phaserCenter');
+const phaserCenterVal = $('phaserCenterVal');
+const phaserFeedback = $('phaserFeedback');
+const phaserFeedbackVal = $('phaserFeedbackVal');
+const phaserStages = $('phaserStages');
+const phaserMix = $('phaserMix');
+const phaserMixVal = $('phaserMixVal');
+const phaserSelOnly = $('phaserSelOnly');
+const phaserSweepVal = $('phaserSweepVal');
+const phaserRangeVal = $('phaserRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -7610,7 +7689,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -7955,7 +8034,7 @@ if(tuneBtn && tuneMenu){
   window.addEventListener('resize', repositionTuneMenu);
   tuneBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = tuneMenu.classList.contains('hidden');
@@ -8361,7 +8440,7 @@ if(repairBtn && repairMenu){
   window.addEventListener('resize', repositionRepairMenu);
   repairBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = repairMenu.classList.contains('hidden');
@@ -8710,7 +8789,7 @@ if(filterBtn && filterMenu){
   window.addEventListener('resize', repositionFilterMenu);
   filterBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = filterMenu.classList.contains('hidden');
@@ -8972,7 +9051,7 @@ if(widthBtn && widthMenu){
   window.addEventListener('resize', repositionWidthMenu);
   widthBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = widthMenu.classList.contains('hidden');
@@ -9253,7 +9332,7 @@ if(satBtn && satMenu){
   window.addEventListener('resize', repositionSatMenu);
   satBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = satMenu.classList.contains('hidden');
@@ -9606,7 +9685,7 @@ if(deessBtn && deessMenu){
   window.addEventListener('resize', repositionDeessMenu);
   deessBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = deessMenu.classList.contains('hidden');
@@ -9963,7 +10042,7 @@ if(punchBtn && punchMenu){
   window.addEventListener('resize', repositionPunchMenu);
   punchBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = punchMenu.classList.contains('hidden');
@@ -10263,7 +10342,7 @@ if(chorusBtn && chorusMenu){
   window.addEventListener('resize', repositionChorusMenu);
   chorusBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = chorusMenu.classList.contains('hidden');
@@ -10580,7 +10659,7 @@ if(flangerBtn && flangerMenu){
   window.addEventListener('resize', repositionFlangerMenu);
   flangerBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, phaserMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = flangerMenu.classList.contains('hidden');
@@ -10661,6 +10740,367 @@ if(flangerBtn && flangerMenu){
     });
   }
   updateFlangerRangeText();
+}
+/* ============ STABLE 1.85：移相 ============ */
+const PHASER_MAX_SECONDS = 600;
+const PHASER_MIN_RATE_HZ = 0.05;
+const PHASER_MAX_RATE_HZ = 4;
+const PHASER_MIN_CENTER_HZ = 200;
+const PHASER_MAX_CENTER_HZ = 2000;
+const PHASER_MAX_FEEDBACK_PCT = 85;
+const PHASER_WET_MAX = 0.7;
+const PHASER_EDGE_FADE_S = 0.005;
+const PHASER_PREROLL_S = 0.08;
+const PHASER_MIN_HZ = 40;
+const PHASER_MAX_OCTAVES = 2;
+const PHASER_PRESETS = {
+  classic: {rate: 0.4, depth: 75, center: 800, feedback: 35, stages: 6, mix: 50},
+  jet: {rate: 0.15, depth: 90, center: 1200, feedback: 70, stages: 8, mix: 65},
+  vocal: {rate: 0.25, depth: 50, center: 650, feedback: 15, stages: 4, mix: 40}
+};
+function phaserRateText(v){
+  const n = Number(v);
+  return (Number.isFinite(n) ? n : 0.4).toFixed(2) + ' Hz';
+}
+function phaserPctText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + '%';
+}
+function phaserHzText(v){
+  const n = Number(v);
+  return Math.round(Number.isFinite(n) ? n : 800) + ' Hz';
+}
+function phaserFeedbackText(v){
+  const n = Math.round(Number(v) || 0);
+  return (n > 0 ? '+' : '') + n + '%';
+}
+function phaserStagesText(v){
+  const n = [4, 6, 8].includes(Number(v)) ? Number(v) : 6;
+  return n + ' 阶';
+}
+function readPhaserOptions(){
+  const rate = phaserRate ? parseFloat(phaserRate.value) : 0.4;
+  const depth = phaserDepth ? parseFloat(phaserDepth.value) : 70;
+  const center = phaserCenter ? parseFloat(phaserCenter.value) : 800;
+  const feedback = phaserFeedback ? parseFloat(phaserFeedback.value) : 35;
+  const stagesRaw = phaserStages ? parseInt(phaserStages.value, 10) : 6;
+  const stages = [4, 6, 8].includes(stagesRaw) ? stagesRaw : 6;
+  const mix = phaserMix ? parseFloat(phaserMix.value) : 50;
+  return {
+    rate: Math.min(PHASER_MAX_RATE_HZ, Math.max(PHASER_MIN_RATE_HZ, Number.isFinite(rate) ? Math.round(rate * 100) / 100 : 0.4)),
+    depth: Math.min(100, Math.max(0, Number.isFinite(depth) ? Math.round(depth) : 70)),
+    center: Math.min(PHASER_MAX_CENTER_HZ, Math.max(PHASER_MIN_CENTER_HZ, Number.isFinite(center) ? Math.round(center) : 800)),
+    feedback: Math.min(PHASER_MAX_FEEDBACK_PCT, Math.max(-PHASER_MAX_FEEDBACK_PCT, Number.isFinite(feedback) ? Math.round(feedback) : 35)),
+    stages,
+    mix: Math.min(100, Math.max(0, Number.isFinite(mix) ? Math.round(mix) : 50)),
+    selOnly: !!(phaserSelOnly && phaserSelOnly.checked)
+  };
+}
+function phaserSweepRange(opts, sr){
+  const center = Math.min(PHASER_MAX_CENTER_HZ, Math.max(PHASER_MIN_CENTER_HZ, Number(opts.center) || 800));
+  const depth = Math.min(100, Math.max(0, Number(opts.depth) || 0));
+  const octaves = PHASER_MAX_OCTAVES * depth / 100;
+  const nyqLimit = (Number.isFinite(sr) && sr > 0) ? sr * 0.45 : 16000;
+  const rawMin = center / Math.pow(2, octaves);
+  const rawMax = center * Math.pow(2, octaves);
+  const minHz = Math.min(nyqLimit, Math.max(PHASER_MIN_HZ, rawMin));
+  const maxHz = Math.min(nyqLimit, Math.max(minHz, rawMax));
+  return {center, depth, octaves, minHz, maxHz};
+}
+function phaserSweepText(opts, sr){
+  const sweep = phaserSweepRange(opts, sr);
+  return Math.round(sweep.minHz) + '–' + Math.round(sweep.maxHz) + ' Hz';
+}
+function phaserRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readPhaserOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updatePhaserRangeText(){
+  const opts = readPhaserOptions();
+  const sr = originalBuffer ? originalBuffer.sampleRate : 0;
+  if(phaserSweepVal) phaserSweepVal.textContent = phaserSweepText(opts, sr);
+  if(phaserRangeVal){
+    if(!originalBuffer){ phaserRangeVal.textContent = '--'; return; }
+    const info = phaserRangeInfo();
+    phaserRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function setPhaserControl(el, span, value, text, key){
+  if(!el) return;
+  el.value = String(value);
+  if(span) span.textContent = text;
+  if(key) localStorage.setItem(key, el.value);
+}
+// 移相：干声保留，一组全通滤波器的中心频率被 LFO 扫动，形成移动的陷波；反馈可正可负，立体声左右相差 90°
+function phaserProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const sweep = phaserSweepRange(opts, sr);
+  const wetMix = Math.max(0, Math.min(100, Number(opts.mix) || 0)) / 100 * PHASER_WET_MAX;
+  const feedback = Math.max(-PHASER_MAX_FEEDBACK_PCT, Math.min(PHASER_MAX_FEEDBACK_PCT, Number(opts.feedback) || 0)) / 100;
+  const stageCount = [4, 6, 8].includes(Number(opts.stages)) ? Number(opts.stages) : 6;
+  const empty = {out, peak: 0, scaled: 1, active: false, wetPeak: 0, wetMix, minHz: sweep.minHz, maxHz: sweep.maxHz, feedback: feedback * 100, stages: stageCount};
+  if(!nCh || b <= a || wetMix <= 0) return empty;
+  const rate = Math.min(PHASER_MAX_RATE_HZ, Math.max(PHASER_MIN_RATE_HZ, Number(opts.rate) || 0.4));
+  const phaseInc = 2 * Math.PI * rate / sr;
+  const sinInc = Math.sin(phaseInc), cosInc = Math.cos(phaseInc);
+  const nyqLimit = sr * 0.45;
+  const preRoll = Math.min(a, Math.max(1, Math.round(sr * PHASER_PREROLL_S)));
+  const startProc = a - preRoll;
+  const n = b - a;
+  const fadeLen = Math.min(Math.round(sr * PHASER_EDGE_FADE_S), Math.floor(n / 2));
+  const partial = a > 0 || b < len;
+  let wetPeak = 0, outPeak = 0;
+  for(let c = 0; c < nCh; c++){
+    const src = chList[c];
+    const dst = out ? out[c] : null;
+    const stX = new Float64Array(stageCount);
+    const stY = new Float64Array(stageCount);
+    let lastOut = 0;
+    let sinP = Math.sin(c * Math.PI / 2), cosP = Math.cos(c * Math.PI / 2);
+    for(let i = startProc; i < b; i++){
+      let freq = sweep.center * Math.pow(2, sweep.octaves * sinP);
+      if(!Number.isFinite(freq)) freq = sweep.center;
+      freq = Math.min(sweep.maxHz, Math.max(sweep.minHz, freq));
+      freq = Math.min(nyqLimit, Math.max(PHASER_MIN_HZ, freq));
+      const w = Math.tan(Math.PI * freq / sr);
+      const coef = (1 - w) / (1 + w);
+      let sig = src[i] + feedback * lastOut;
+      for(let s = 0; s < stageCount; s++){
+        const y = coef * sig + stX[s] - coef * stY[s];
+        stX[s] = sig;
+        stY[s] = y;
+        sig = y;
+      }
+      lastOut = sig;
+      if(i >= a){
+        let edge = 1;
+        if(partial && fadeLen > 0){
+          if(i - a < fadeLen) edge = (i - a) / fadeLen;
+          else if(b - 1 - i < fadeLen) edge = (b - 1 - i) / fadeLen;
+        }
+        const wetAbs = Math.abs(sig * edge);
+        if(wetAbs > wetPeak) wetPeak = wetAbs;
+        if(dst){
+          const v = src[i] + sig * wetMix * edge;
+          dst[i] = v;
+          const av = Math.abs(v);
+          if(av > outPeak) outPeak = av;
+        }
+      }
+      const s0 = sinP, c0 = cosP;
+      sinP = s0 * cosInc + c0 * sinInc;
+      cosP = c0 * cosInc - s0 * sinInc;
+      if((i & 131071) === 0){
+        const mag = Math.hypot(sinP, cosP);
+        if(mag > 1e-9){ sinP /= mag; cosP /= mag; }
+      }
+    }
+  }
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const dst = out[c];
+      for(let i = a; i < b; i++) dst[i] *= scaled;
+    }
+    outPeak = 0.999;
+  }
+  return {out, peak: out ? outPeak : 0, scaled, active: wetPeak > 1e-7, wetPeak, wetMix, minHz: sweep.minHz, maxHz: sweep.maxHz, feedback: feedback * 100, stages: stageCount};
+}
+async function applyPhaser(preset){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let autoPrefix = '';
+  const p = PHASER_PRESETS[preset];
+  if(p){
+    setPhaserControl(phaserRate, phaserRateVal, p.rate, phaserRateText(p.rate), 'phaserRateHz');
+    setPhaserControl(phaserDepth, phaserDepthVal, p.depth, phaserPctText(p.depth), 'phaserDepthPct');
+    setPhaserControl(phaserCenter, phaserCenterVal, p.center, phaserHzText(p.center), 'phaserCenterHz');
+    setPhaserControl(phaserFeedback, phaserFeedbackVal, p.feedback, phaserFeedbackText(p.feedback), 'phaserFeedbackPct');
+    setPhaserControl(phaserStages, null, p.stages, '', 'phaserStages');
+    setPhaserControl(phaserMix, phaserMixVal, p.mix, phaserPctText(p.mix), 'phaserMixPct');
+    autoPrefix = preset === 'classic' ? '已套用经典移相，' : (preset === 'jet' ? '已套用喷气移相，' : '已套用柔和移相，');
+    updatePhaserRangeText();
+  }
+  const opts = readPhaserOptions();
+  if(opts.mix <= 0){
+    showToast('混合为 0%，不会改变音频', true);
+    return;
+  }
+  const info = phaserRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > PHASER_MAX_SECONDS){
+    showToast('单次移相超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需移相处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const sweepText = phaserSweepText(opts, sr);
+  const fbText = phaserFeedbackText(opts.feedback);
+  const stageText = phaserStagesText(opts.stages);
+  const mixPart = ' · 混合 ' + Math.round(opts.mix) + '%';
+  const label = '移相 ' + opts.rate.toFixed(2) + 'Hz · 深度 ' + Math.round(opts.depth) + '% · ' + stageText + ' · 反馈 ' + fbText + mixPart;
+  const metaTail = '移相 ' + opts.rate.toFixed(2) + 'Hz 深度 ' + Math.round(opts.depth) + '% ' + stageText + ' 反馈 ' + fbText + mixPart;
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = phaserProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    showToast('当前范围没有产生可叠加的湿声', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updatePhaserRangeText();
+  let msg = autoPrefix + '已应用移相（扫描 ' + sweepText + '，' + stageText + '，反馈 ' + fbText + '，湿声 ' + Math.round(opts.mix) + '%）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.85：PHASER 菜单 */
+if(phaserBtn && phaserMenu){
+  if(phaserMenu.parentElement !== document.body) document.body.appendChild(phaserMenu);
+  const positionPhaserMenu = ()=>{
+    if(!phaserMenu || !phaserBtn) return;
+    phaserMenu.style.left = '0px';
+    phaserMenu.style.top = '0px';
+    phaserMenu.style.maxHeight = '';
+    const b = phaserBtn.getBoundingClientRect();
+    const m = phaserMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = b.bottom + 8;
+    if(top + m.height > window.innerHeight - 8) top = Math.max(8, b.top - m.height - 8);
+    if(top + m.height > window.innerHeight - 8){
+      top = 8;
+      phaserMenu.style.maxHeight = Math.max(160, window.innerHeight - 16) + 'px';
+    }
+    phaserMenu.style.left = Math.round(left) + 'px';
+    phaserMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionPhaserMenu = ()=>{
+    if(phaserMenu && !phaserMenu.classList.contains('hidden')) positionPhaserMenu();
+  };
+  window.addEventListener('scroll', repositionPhaserMenu, {passive: true});
+  window.addEventListener('resize', repositionPhaserMenu);
+  phaserBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = phaserMenu.classList.contains('hidden');
+    phaserMenu.classList.toggle('hidden');
+    if(willOpen){
+      updatePhaserRangeText();
+      positionPhaserMenu();
+    }
+  });
+  phaserMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.phaser;
+    phaserMenu.classList.add('hidden');
+    if(action === 'classic' || action === 'jet' || action === 'vocal' || action === 'apply'){
+      applyPhaser(action === 'apply' ? false : action);
+    }
+  });
+  document.addEventListener('click', (e)=>{
+    if(phaserMenu && !phaserMenu.contains(e.target) && !phaserBtn.contains(e.target)){
+      phaserMenu.classList.add('hidden');
+    }
+  }, true);
+  if(phaserRate){
+    const saved = parseFloat(localStorage.getItem('phaserRateHz'));
+    if(Number.isFinite(saved)) phaserRate.value = String(Math.min(PHASER_MAX_RATE_HZ, Math.max(PHASER_MIN_RATE_HZ, Math.round(saved * 100) / 100)));
+    if(phaserRateVal) phaserRateVal.textContent = phaserRateText(phaserRate.value);
+    phaserRate.addEventListener('input', ()=>{
+      if(phaserRateVal) phaserRateVal.textContent = phaserRateText(phaserRate.value);
+      localStorage.setItem('phaserRateHz', phaserRate.value);
+      updatePhaserRangeText();
+    });
+  }
+  if(phaserDepth){
+    const saved = parseFloat(localStorage.getItem('phaserDepthPct'));
+    if(Number.isFinite(saved)) phaserDepth.value = String(Math.min(100, Math.max(0, Math.round(saved / 5) * 5)));
+    if(phaserDepthVal) phaserDepthVal.textContent = phaserPctText(phaserDepth.value);
+    phaserDepth.addEventListener('input', ()=>{
+      if(phaserDepthVal) phaserDepthVal.textContent = phaserPctText(phaserDepth.value);
+      localStorage.setItem('phaserDepthPct', phaserDepth.value);
+      updatePhaserRangeText();
+    });
+  }
+  if(phaserCenter){
+    const saved = parseFloat(localStorage.getItem('phaserCenterHz'));
+    if(Number.isFinite(saved)) phaserCenter.value = String(Math.min(PHASER_MAX_CENTER_HZ, Math.max(PHASER_MIN_CENTER_HZ, Math.round(saved / 50) * 50)));
+    if(phaserCenterVal) phaserCenterVal.textContent = phaserHzText(phaserCenter.value);
+    phaserCenter.addEventListener('input', ()=>{
+      if(phaserCenterVal) phaserCenterVal.textContent = phaserHzText(phaserCenter.value);
+      localStorage.setItem('phaserCenterHz', phaserCenter.value);
+      updatePhaserRangeText();
+    });
+  }
+  if(phaserFeedback){
+    const saved = parseFloat(localStorage.getItem('phaserFeedbackPct'));
+    if(Number.isFinite(saved)) phaserFeedback.value = String(Math.min(PHASER_MAX_FEEDBACK_PCT, Math.max(-PHASER_MAX_FEEDBACK_PCT, Math.round(saved / 5) * 5)));
+    if(phaserFeedbackVal) phaserFeedbackVal.textContent = phaserFeedbackText(phaserFeedback.value);
+    phaserFeedback.addEventListener('input', ()=>{
+      if(phaserFeedbackVal) phaserFeedbackVal.textContent = phaserFeedbackText(phaserFeedback.value);
+      localStorage.setItem('phaserFeedbackPct', phaserFeedback.value);
+      updatePhaserRangeText();
+    });
+  }
+  if(phaserStages){
+    const savedStages = parseInt(localStorage.getItem('phaserStages'), 10);
+    if([4, 6, 8].includes(savedStages)) phaserStages.value = String(savedStages);
+    phaserStages.addEventListener('change', ()=>{
+      localStorage.setItem('phaserStages', phaserStages.value);
+      updatePhaserRangeText();
+    });
+  }
+  if(phaserMix){
+    const saved = parseFloat(localStorage.getItem('phaserMixPct'));
+    if(Number.isFinite(saved)) phaserMix.value = String(Math.min(100, Math.max(0, Math.round(saved / 5) * 5)));
+    if(phaserMixVal) phaserMixVal.textContent = phaserPctText(phaserMix.value);
+    phaserMix.addEventListener('input', ()=>{
+      if(phaserMixVal) phaserMixVal.textContent = phaserPctText(phaserMix.value);
+      localStorage.setItem('phaserMixPct', phaserMix.value);
+      updatePhaserRangeText();
+    });
+  }
+  if(phaserSelOnly){
+    phaserSelOnly.checked = localStorage.getItem('phaserSelOnly') === 'true';
+    phaserSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('phaserSelOnly', phaserSelOnly.checked ? 'true' : 'false');
+      updatePhaserRangeText();
+    });
+  }
+  updatePhaserRangeText();
 }
 // STABLE 1.23 新增：频谱导出为图片
 const exportSpectrumBtn = $('exportSpectrumBtn');
