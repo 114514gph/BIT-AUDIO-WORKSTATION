@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.85"><img src="https://img.shields.io/badge/STABLE-1.85-00ff88?style=flat-square" alt="Version STABLE 1.85"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.86"><img src="https://img.shields.io/badge/STABLE-1.86-00ff88?style=flat-square" alt="Version STABLE 1.86"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -29,7 +29,7 @@
 - **纯前端处理** — 所有音频运算在浏览器本地完成，文件不上传服务器，隐私安全
 - **复古像素风** — CRT 扫描线效果 + 霓虹配色 + 像素字体，沉浸式复古体验
 - **实时音频链** — AudioWorklet 驱动，所有参数拖动即时生效，零延迟
-- **完整效果链** — bitcrush / noise gate / EQ / compressor / reverb / delay / chorus / flanger / phaser / pan / dither
+- **完整效果链** — bitcrush / noise gate / EQ / compressor / reverb / delay / chorus / flanger / phaser / tremolo / pan / dither
 - **多格式导出** — WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue 标记）/ MP3（可调比特率，可带 ID3v2.3、章节和封面）/ OGG / FLAC，编码库内置
 - **响应式布局** — 电脑端多栏布局，移动端自动适配，手机也能流畅使用
 
@@ -155,6 +155,7 @@ python3 -m http.server 8080
 | 合唱 | CHORUS 用缓慢波动的延迟给声音加一层合唱：速率 0.1~6 Hz、深度 0~100%、延迟 5~30 ms、混合 0~100%，干声保留的同时叠加调制湿声，立体声左右声道有 90° 相位差，人声加厚和 80s 立体声都能用；提供「人声加厚」「80s 合唱」两个预设，支持仅选区、撤销重做、播放列表同步和峰值保护 |
 | 镶边 | FLANGER 用 0.5~8 ms 的短延迟和可正可负的反馈做出周期性扫频的梳状音色：速率 0.05~3 Hz、深度 0~100%、延迟 0.5~8 ms、反馈 -80~+80%、混合 0~100%，立体声左右声道有 90° 相位差；提供「温和镶边」「喷气镶边」两个预设，支持仅选区、撤销重做、播放列表同步和峰值保护 |
 | 移相 | PHASER 用 4/6/8 阶全通滤波器的中心频率被 LFO 扫动，形成移动的陷波：速率 0.05~4 Hz、深度 0~100%、中心 200~2000 Hz、反馈 -85~+85%、混合 0~100%，立体声左右声道有 90° 相位差；提供「经典移相」「喷气移相」「柔和移相」三个预设，支持仅选区、撤销重做、播放列表同步和峰值保护 |
+| 颤音 | TREMOLO 用 0.1~20 Hz 的 LFO 周期性改变音量，深度 0~100%，可选正弦波、三角波、方波；立体声可设置右声道 0°/90°/180° 相位差，做出经典颤音、流动和左右摇摆，单声道保持单声道；提供「经典颤音」「立体声摇摆」「电音切片」三个预设，支持仅选区、撤销重做和播放列表同步 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -261,7 +262,21 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.85</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.86</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.86
+- 新增 TREMOLO 颤音菜单：用 LFO 周期性改变音量，做出经典颤音、立体声摇摆和切片律动，适合电吉他、电钢琴、合成器、鼓组和人声
+- 速率 0.1~20 Hz、深度 0~100% 可调；提供正弦波、三角波、方波三种波形，菜单里会标出当前电平范围（比如 45% 深度对应 55%–100%）
+- 立体声可选右声道相位差 0°、90°、180°：0° 是自然同相，90° 有流动感，180° 左右交替起伏做出摇摆；单声道素材保持单声道，不会凭空产生立体声
+- 内置「经典颤音」「立体声摇摆」「电音切片」三个预设：经典颤音用 4.5 Hz 正弦波做柔和起伏；立体声摇摆用三角波和 180° 相差；电音切片用 8 Hz 方波做出节奏切片
+- 支持仅选区处理，选区首尾加入 5 ms 淡入淡出防止爆音；处理结果进入撤销栈，播放列表条目的 buffer 会同步更新，时长和已有标记保持不变
+- 深度为 0%、选区为空或过短、范围接近静音、素材没有产生可叠加的调制时都会提示原因，不会写入无效历史
+- 速率、深度、波形、立体声相差和「仅选区」开关会记住；单次处理上限 10 分钟，超时会提示先裁剪或分段；菜单在桌面和手机上都会自动避让屏幕边缘
+
+</details>
+
+<details>
+<summary><b>STABLE 1.85</b></summary>
 
 ### STABLE 1.85
 - 新增 PHASER 移相菜单：用 4/6/8 阶全通滤波器的中心频率被 LFO 扫动，与干声叠加后形成移动的陷波，适合电钢琴、合成器、吉他、鼓组和需要旋转感的人声
