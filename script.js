@@ -4290,6 +4290,27 @@ const tremoloStereo = $('tremoloStereo');
 const tremoloSelOnly = $('tremoloSelOnly');
 const tremoloLevelVal = $('tremoloLevelVal');
 const tremoloRangeVal = $('tremoloRangeVal');
+// STABLE 1.87：自动哇音
+const autoWahBtn = $('autoWahBtn');
+const autoWahMenu = $('autoWahMenu');
+const autoWahSens = $('autoWahSens');
+const autoWahSensVal = $('autoWahSensVal');
+const autoWahAttack = $('autoWahAttack');
+const autoWahAttackVal = $('autoWahAttackVal');
+const autoWahRelease = $('autoWahRelease');
+const autoWahReleaseVal = $('autoWahReleaseVal');
+const autoWahLow = $('autoWahLow');
+const autoWahLowVal = $('autoWahLowVal');
+const autoWahHigh = $('autoWahHigh');
+const autoWahHighVal = $('autoWahHighVal');
+const autoWahQ = $('autoWahQ');
+const autoWahQVal = $('autoWahQVal');
+const autoWahMix = $('autoWahMix');
+const autoWahMixVal = $('autoWahMixVal');
+const autoWahDir = $('autoWahDir');
+const autoWahSelOnly = $('autoWahSelOnly');
+const autoWahSweepVal = $('autoWahSweepVal');
+const autoWahRangeVal = $('autoWahRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -5502,7 +5523,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -5847,7 +5868,7 @@ if(tuneBtn && tuneMenu){
   window.addEventListener('resize', repositionTuneMenu);
   tuneBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = tuneMenu.classList.contains('hidden');
@@ -6253,7 +6274,7 @@ if(repairBtn && repairMenu){
   window.addEventListener('resize', repositionRepairMenu);
   repairBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = repairMenu.classList.contains('hidden');
@@ -6602,7 +6623,7 @@ if(filterBtn && filterMenu){
   window.addEventListener('resize', repositionFilterMenu);
   filterBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = filterMenu.classList.contains('hidden');
@@ -6864,7 +6885,7 @@ if(widthBtn && widthMenu){
   window.addEventListener('resize', repositionWidthMenu);
   widthBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = widthMenu.classList.contains('hidden');
@@ -7145,7 +7166,7 @@ if(satBtn && satMenu){
   window.addEventListener('resize', repositionSatMenu);
   satBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = satMenu.classList.contains('hidden');
@@ -7498,7 +7519,7 @@ if(deessBtn && deessMenu){
   window.addEventListener('resize', repositionDeessMenu);
   deessBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = deessMenu.classList.contains('hidden');
@@ -7855,7 +7876,7 @@ if(punchBtn && punchMenu){
   window.addEventListener('resize', repositionPunchMenu);
   punchBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = punchMenu.classList.contains('hidden');
@@ -8155,7 +8176,7 @@ if(chorusBtn && chorusMenu){
   window.addEventListener('resize', repositionChorusMenu);
   chorusBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = chorusMenu.classList.contains('hidden');
@@ -8472,7 +8493,7 @@ if(flangerBtn && flangerMenu){
   window.addEventListener('resize', repositionFlangerMenu);
   flangerBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = flangerMenu.classList.contains('hidden');
@@ -8823,7 +8844,7 @@ if(phaserBtn && phaserMenu){
   window.addEventListener('resize', repositionPhaserMenu);
   phaserBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, tremoloMenu, autoWahMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = phaserMenu.classList.contains('hidden');
@@ -9196,6 +9217,428 @@ if(tremoloBtn && tremoloMenu){
     });
   }
   updateTremoloRangeText();
+}
+/* ============ STABLE 1.87：自动哇音 ============ */
+const AUTOWAH_MAX_SECONDS = 600;
+const AUTOWAH_MIN_SENS = 0;
+const AUTOWAH_MAX_SENS = 100;
+const AUTOWAH_MIN_ATTACK_MS = 1;
+const AUTOWAH_MAX_ATTACK_MS = 50;
+const AUTOWAH_MIN_RELEASE_MS = 20;
+const AUTOWAH_MAX_RELEASE_MS = 800;
+const AUTOWAH_MIN_LOW_HZ = 60;
+const AUTOWAH_MAX_LOW_HZ = 2000;
+const AUTOWAH_MIN_HIGH_HZ = 500;
+const AUTOWAH_MAX_HIGH_HZ = 12000;
+const AUTOWAH_MIN_Q = 0.5;
+const AUTOWAH_MAX_Q = 12;
+const AUTOWAH_EDGE_FADE_S = 0.005;
+const AUTOWAH_CONTROL_BLOCK = 32;
+const AUTOWAH_PRESETS = {
+  funk: {sens: 65, attack: 4, release: 120, low: 250, high: 2800, q: 4.5, mix: 100, dir: 'up'},
+  bass: {sens: 60, attack: 8, release: 180, low: 80, high: 950, q: 5.5, mix: 100, dir: 'up'},
+  talk: {sens: 72, attack: 3, release: 90, low: 400, high: 1900, q: 6.5, mix: 85, dir: 'down'}
+};
+function autoWahPctText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + '%';
+}
+function autoWahMsText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + ' ms';
+}
+function autoWahHzText(v){
+  const n = Number(v);
+  return Math.round(Number.isFinite(n) ? n : 0) + ' Hz';
+}
+function autoWahQText(v){
+  const n = Math.round((Number(v) || 0) * 10) / 10;
+  const s = n.toFixed(1);
+  return s.endsWith('.0') ? s.slice(0, -2) : s;
+}
+function autoWahDirText(v){
+  return v === 'down' ? '向下扫频' : '向上扫频';
+}
+function autoWahValue(el, fallback){
+  const n = el ? parseFloat(el.value) : NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+function readAutoWahOptions(){
+  const sens = autoWahValue(autoWahSens, 65);
+  const attack = autoWahValue(autoWahAttack, 4);
+  const release = autoWahValue(autoWahRelease, 120);
+  const low = autoWahValue(autoWahLow, 250);
+  const high = autoWahValue(autoWahHigh, 2800);
+  const q = autoWahValue(autoWahQ, 4.5);
+  const mix = autoWahValue(autoWahMix, 100);
+  const dirRaw = autoWahDir ? autoWahDir.value : 'up';
+  const dir = dirRaw === 'down' ? 'down' : 'up';
+  return {
+    sens: Math.min(AUTOWAH_MAX_SENS, Math.max(AUTOWAH_MIN_SENS, Math.round(sens))),
+    attack: Math.min(AUTOWAH_MAX_ATTACK_MS, Math.max(AUTOWAH_MIN_ATTACK_MS, Math.round(attack))),
+    release: Math.min(AUTOWAH_MAX_RELEASE_MS, Math.max(AUTOWAH_MIN_RELEASE_MS, Math.round(release / 10) * 10)),
+    low: Math.min(AUTOWAH_MAX_LOW_HZ, Math.max(AUTOWAH_MIN_LOW_HZ, Math.round(low / 10) * 10)),
+    high: Math.min(AUTOWAH_MAX_HIGH_HZ, Math.max(AUTOWAH_MIN_HIGH_HZ, Math.round(high / 50) * 50)),
+    q: Math.min(AUTOWAH_MAX_Q, Math.max(AUTOWAH_MIN_Q, Math.round(q * 2) / 2)),
+    mix: Math.min(100, Math.max(0, Math.round(mix / 5) * 5)),
+    dir,
+    selOnly: !!(autoWahSelOnly && autoWahSelOnly.checked)
+  };
+}
+function autoWahSweepRange(opts, sr){
+  const nyqLimit = (Number.isFinite(sr) && sr > 0) ? sr * 0.45 : 16000;
+  let low = Math.min(AUTOWAH_MAX_LOW_HZ, Math.max(AUTOWAH_MIN_LOW_HZ, Number(opts.low) || 250));
+  let high = Math.min(AUTOWAH_MAX_HIGH_HZ, Math.max(AUTOWAH_MIN_HIGH_HZ, Number(opts.high) || 2800));
+  const lowCap = Math.max(20, nyqLimit / 1.5);
+  low = Math.min(low, lowCap);
+  high = Math.min(high, nyqLimit);
+  if(high <= low * 1.2) high = Math.min(nyqLimit, Math.max(low * 1.2, low + 50));
+  if(high <= low) low = Math.max(20, high / 1.2);
+  return {low, high};
+}
+function autoWahSweepText(opts, sr){
+  const sweep = autoWahSweepRange(opts, sr);
+  return Math.round(sweep.low) + '–' + Math.round(sweep.high) + ' Hz';
+}
+function autoWahRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readAutoWahOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updateAutoWahRangeText(){
+  const opts = readAutoWahOptions();
+  const sr = originalBuffer ? originalBuffer.sampleRate : 0;
+  if(autoWahSweepVal) autoWahSweepVal.textContent = autoWahSweepText(opts, sr);
+  if(autoWahRangeVal){
+    if(!originalBuffer){ autoWahRangeVal.textContent = '--'; return; }
+    const info = autoWahRangeInfo();
+    autoWahRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function setAutoWahControl(el, span, value, text, key){
+  if(!el) return;
+  el.value = String(value);
+  if(span) span.textContent = text;
+  if(key) localStorage.setItem(key, el.value);
+}
+// 自动哇音：输入包络驱动一个带通 TPT SVF 滤波器，包络越大截止频率越高（或反向）；立体声共用包络保持声像稳定
+function autoWahProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const sweep = autoWahSweepRange(opts, sr);
+  const sensNum = Number(opts.sens);
+  const sens = Math.min(AUTOWAH_MAX_SENS, Math.max(AUTOWAH_MIN_SENS, Number.isFinite(sensNum) ? sensNum : 65));
+  const attackNum = Number(opts.attack);
+  const attackMs = Math.min(AUTOWAH_MAX_ATTACK_MS, Math.max(AUTOWAH_MIN_ATTACK_MS, Number.isFinite(attackNum) ? attackNum : 4));
+  const releaseNum = Number(opts.release);
+  const releaseMs = Math.min(AUTOWAH_MAX_RELEASE_MS, Math.max(AUTOWAH_MIN_RELEASE_MS, Number.isFinite(releaseNum) ? releaseNum : 120));
+  const qNum = Number(opts.q);
+  const q = Math.min(AUTOWAH_MAX_Q, Math.max(AUTOWAH_MIN_Q, Number.isFinite(qNum) ? qNum : 4.5));
+  const mixNum = Number(opts.mix);
+  const mix = Math.min(100, Math.max(0, Number.isFinite(mixNum) ? mixNum : 100)) / 100;
+  const dir = opts.dir === 'down' ? 'down' : 'up';
+  const empty = {out, peak: 0, scaled: 1, active: false, wetPeak: 0, mix, sweep, drive: 1, envMax: 0, q, dir, attackMs, releaseMs};
+  if(!nCh || b <= a || mix <= 0) return empty;
+  const drive = Math.pow(10, (sens - 50) / 50);
+  empty.drive = drive;
+  const attCoef = Math.exp(-1 / (sr * attackMs / 1000));
+  const relCoef = Math.exp(-1 / (sr * releaseMs / 1000));
+  const n = b - a;
+  const fadeLen = Math.min(Math.round(sr * AUTOWAH_EDGE_FADE_S), Math.floor(n / 2));
+  const partial = a > 0 || b < len;
+  const states = [];
+  for(let c = 0; c < nCh; c++) states.push({ic1: 0, ic2: 0});
+  const k = 1 / q;
+  const bandGain = 1 / q;
+  const ratio = sweep.high / sweep.low;
+  let env = 0, envMax = 0, wetPeak = 0, outPeak = 0;
+  let a1 = 0, a2 = 0, a3 = 0;
+  for(let i = a; i < b; i++){
+    let rect = 0;
+    for(let c = 0; c < nCh; c++){
+      const av = Math.abs(chList[c][i]);
+      if(av > rect) rect = av;
+    }
+    const x = rect * drive;
+    if(x > env) env = attCoef * env + (1 - attCoef) * x;
+    else env = relCoef * env + (1 - relCoef) * x;
+    if(env > envMax) envMax = env;
+    const off = i - a;
+    if((off % AUTOWAH_CONTROL_BLOCK) === 0){
+      const norm = env >= 1 ? 1 : (env > 0 ? env : 0);
+      let fc;
+      if(dir === 'down') fc = sweep.high / Math.pow(ratio, norm);
+      else fc = sweep.low * Math.pow(ratio, norm);
+      if(!Number.isFinite(fc)) fc = sweep.low;
+      fc = Math.min(sweep.high, Math.max(sweep.low, fc));
+      let g = Math.tan(Math.PI * fc / sr);
+      if(!(g > 1e-5)) g = 1e-5;
+      a1 = 1 / (1 + g * (g + k));
+      a2 = g * a1;
+      a3 = g * a2;
+    }
+    let edge = 1;
+    if(partial && fadeLen > 0){
+      if(off < fadeLen) edge = off / fadeLen;
+      else if(b - 1 - i < fadeLen) edge = (b - 1 - i) / fadeLen;
+    }
+    const mixEdge = mix * edge;
+    for(let c = 0; c < nCh; c++){
+      const src = chList[c];
+      const dst = out ? out[c] : null;
+      const st = states[c];
+      const v0 = src[i];
+      const v3 = v0 - st.ic2;
+      const v1 = a1 * st.ic1 + a2 * v3;
+      const v2 = st.ic2 + a2 * st.ic1 + a3 * v3;
+      st.ic1 = 2 * v1 - st.ic1;
+      st.ic2 = 2 * v2 - st.ic2;
+      if(!Number.isFinite(st.ic1) || !Number.isFinite(st.ic2)){ st.ic1 = 0; st.ic2 = 0; }
+      let wet = v1 * bandGain;
+      if(!Number.isFinite(wet)) wet = 0;
+      const v = v0 + (wet - v0) * mixEdge;
+      const diff = Math.abs(v - v0);
+      if(diff > wetPeak) wetPeak = diff;
+      if(dst){
+        dst[i] = v;
+        const av = Math.abs(v);
+        if(av > outPeak) outPeak = av;
+      }
+    }
+  }
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const src = chList[c];
+      const dst = out[c];
+      for(let i = a; i < b; i++){
+        let v = src[i] + (dst[i] - src[i]) * scaled;
+        if(v > 0.999) v = 0.999;
+        else if(v < -0.999) v = -0.999;
+        dst[i] = v;
+      }
+    }
+    outPeak = 0.999;
+  }
+  return {out, peak: out ? outPeak : 0, scaled, active: wetPeak > 1e-7, wetPeak, mix, sweep, drive, envMax, q, dir, attackMs, releaseMs};
+}
+async function applyAutoWah(preset){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let autoPrefix = '';
+  const p = AUTOWAH_PRESETS[preset];
+  if(p){
+    setAutoWahControl(autoWahSens, autoWahSensVal, p.sens, autoWahPctText(p.sens), 'autoWahSensPct');
+    setAutoWahControl(autoWahAttack, autoWahAttackVal, p.attack, autoWahMsText(p.attack), 'autoWahAttackMs');
+    setAutoWahControl(autoWahRelease, autoWahReleaseVal, p.release, autoWahMsText(p.release), 'autoWahReleaseMs');
+    setAutoWahControl(autoWahLow, autoWahLowVal, p.low, autoWahHzText(p.low), 'autoWahLowHz');
+    setAutoWahControl(autoWahHigh, autoWahHighVal, p.high, autoWahHzText(p.high), 'autoWahHighHz');
+    setAutoWahControl(autoWahQ, autoWahQVal, p.q, autoWahQText(p.q), 'autoWahQ');
+    setAutoWahControl(autoWahMix, autoWahMixVal, p.mix, autoWahPctText(p.mix), 'autoWahMixPct');
+    setAutoWahControl(autoWahDir, null, p.dir, '', 'autoWahDir');
+    autoPrefix = preset === 'funk' ? '已套用经典放克，' : (preset === 'bass' ? '已套用贝斯律动，' : '已套用复古人声，');
+    updateAutoWahRangeText();
+  }
+  const opts = readAutoWahOptions();
+  if(opts.mix <= 0){
+    showToast('混合为 0%，不会改变音频', true);
+    return;
+  }
+  const info = autoWahRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > AUTOWAH_MAX_SECONDS){
+    showToast('单次自动哇音超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需自动哇音处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const sweep = autoWahSweepRange(opts, sr);
+  const sweepText = Math.round(sweep.low) + '–' + Math.round(sweep.high) + ' Hz';
+  const dirText = autoWahDirText(opts.dir);
+  const qText = autoWahQText(opts.q);
+  const compactSweep = sweepText.replace(' Hz', 'Hz');
+  const label = '自动哇音 ' + compactSweep + ' · Q ' + qText + ' · 灵敏度 ' + Math.round(opts.sens) + '% · 混合 ' + Math.round(opts.mix) + '%';
+  const metaTail = '自动哇音 ' + compactSweep + ' Q' + qText + ' 灵敏度 ' + Math.round(opts.sens) + '% 混合 ' + Math.round(opts.mix) + '% ' + dirText;
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = autoWahProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    showToast('当前范围没有产生可叠加的哇音', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updateAutoWahRangeText();
+  let msg = autoPrefix + '已应用自动哇音（扫频 ' + sweepText + '，Q ' + qText + '，灵敏度 ' + Math.round(opts.sens) + '%，混合 ' + Math.round(opts.mix) + '%，' + dirText + '）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.87：AUTO-WAH 菜单 */
+if(autoWahBtn && autoWahMenu){
+  if(autoWahMenu.parentElement !== document.body) document.body.appendChild(autoWahMenu);
+  const positionAutoWahMenu = ()=>{
+    if(!autoWahMenu || !autoWahBtn) return;
+    autoWahMenu.style.left = '0px';
+    autoWahMenu.style.top = '0px';
+    autoWahMenu.style.maxHeight = '';
+    const b = autoWahBtn.getBoundingClientRect();
+    const spaceBelow = Math.max(0, window.innerHeight - b.bottom - 16);
+    const spaceAbove = Math.max(0, b.top - 16);
+    const openBelow = spaceBelow >= spaceAbove;
+    const maxSpace = Math.max(120, Math.max(spaceBelow, spaceAbove));
+    autoWahMenu.style.maxHeight = Math.min(maxSpace, Math.max(160, window.innerHeight - 16)) + 'px';
+    const m = autoWahMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = openBelow ? b.bottom + 8 : b.top - m.height - 8;
+    top = Math.max(8, Math.min(window.innerHeight - m.height - 8, top));
+    autoWahMenu.style.left = Math.round(left) + 'px';
+    autoWahMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionAutoWahMenu = ()=>{
+    if(autoWahMenu && !autoWahMenu.classList.contains('hidden')) positionAutoWahMenu();
+  };
+  window.addEventListener('scroll', repositionAutoWahMenu, {passive: true});
+  window.addEventListener('resize', repositionAutoWahMenu);
+  autoWahBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = autoWahMenu.classList.contains('hidden');
+    autoWahMenu.classList.toggle('hidden');
+    if(willOpen){
+      updateAutoWahRangeText();
+      positionAutoWahMenu();
+    }
+  });
+  autoWahMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.autowah;
+    autoWahMenu.classList.add('hidden');
+    if(action === 'funk' || action === 'bass' || action === 'talk' || action === 'apply'){
+      applyAutoWah(action === 'apply' ? false : action);
+    }
+  });
+  document.addEventListener('click', (e)=>{
+    if(autoWahMenu && !autoWahMenu.contains(e.target) && !autoWahBtn.contains(e.target)){
+      autoWahMenu.classList.add('hidden');
+    }
+  }, true);
+  if(autoWahSens){
+    const saved = parseFloat(localStorage.getItem('autoWahSensPct'));
+    if(Number.isFinite(saved)) autoWahSens.value = String(Math.min(AUTOWAH_MAX_SENS, Math.max(AUTOWAH_MIN_SENS, Math.round(saved))));
+    if(autoWahSensVal) autoWahSensVal.textContent = autoWahPctText(autoWahSens.value);
+    autoWahSens.addEventListener('input', ()=>{
+      if(autoWahSensVal) autoWahSensVal.textContent = autoWahPctText(autoWahSens.value);
+      localStorage.setItem('autoWahSensPct', autoWahSens.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahAttack){
+    const saved = parseFloat(localStorage.getItem('autoWahAttackMs'));
+    if(Number.isFinite(saved)) autoWahAttack.value = String(Math.min(AUTOWAH_MAX_ATTACK_MS, Math.max(AUTOWAH_MIN_ATTACK_MS, Math.round(saved))));
+    if(autoWahAttackVal) autoWahAttackVal.textContent = autoWahMsText(autoWahAttack.value);
+    autoWahAttack.addEventListener('input', ()=>{
+      if(autoWahAttackVal) autoWahAttackVal.textContent = autoWahMsText(autoWahAttack.value);
+      localStorage.setItem('autoWahAttackMs', autoWahAttack.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahRelease){
+    const saved = parseFloat(localStorage.getItem('autoWahReleaseMs'));
+    if(Number.isFinite(saved)) autoWahRelease.value = String(Math.min(AUTOWAH_MAX_RELEASE_MS, Math.max(AUTOWAH_MIN_RELEASE_MS, Math.round(saved / 10) * 10)));
+    if(autoWahReleaseVal) autoWahReleaseVal.textContent = autoWahMsText(autoWahRelease.value);
+    autoWahRelease.addEventListener('input', ()=>{
+      if(autoWahReleaseVal) autoWahReleaseVal.textContent = autoWahMsText(autoWahRelease.value);
+      localStorage.setItem('autoWahReleaseMs', autoWahRelease.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahLow){
+    const saved = parseFloat(localStorage.getItem('autoWahLowHz'));
+    if(Number.isFinite(saved)) autoWahLow.value = String(Math.min(AUTOWAH_MAX_LOW_HZ, Math.max(AUTOWAH_MIN_LOW_HZ, Math.round(saved / 10) * 10)));
+    if(autoWahLowVal) autoWahLowVal.textContent = autoWahHzText(autoWahLow.value);
+    autoWahLow.addEventListener('input', ()=>{
+      if(autoWahLowVal) autoWahLowVal.textContent = autoWahHzText(autoWahLow.value);
+      localStorage.setItem('autoWahLowHz', autoWahLow.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahHigh){
+    const saved = parseFloat(localStorage.getItem('autoWahHighHz'));
+    if(Number.isFinite(saved)) autoWahHigh.value = String(Math.min(AUTOWAH_MAX_HIGH_HZ, Math.max(AUTOWAH_MIN_HIGH_HZ, Math.round(saved / 50) * 50)));
+    if(autoWahHighVal) autoWahHighVal.textContent = autoWahHzText(autoWahHigh.value);
+    autoWahHigh.addEventListener('input', ()=>{
+      if(autoWahHighVal) autoWahHighVal.textContent = autoWahHzText(autoWahHigh.value);
+      localStorage.setItem('autoWahHighHz', autoWahHigh.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahQ){
+    const saved = parseFloat(localStorage.getItem('autoWahQ'));
+    if(Number.isFinite(saved)) autoWahQ.value = String(Math.min(AUTOWAH_MAX_Q, Math.max(AUTOWAH_MIN_Q, Math.round(saved * 2) / 2)));
+    if(autoWahQVal) autoWahQVal.textContent = autoWahQText(autoWahQ.value);
+    autoWahQ.addEventListener('input', ()=>{
+      if(autoWahQVal) autoWahQVal.textContent = autoWahQText(autoWahQ.value);
+      localStorage.setItem('autoWahQ', autoWahQ.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahMix){
+    const saved = parseFloat(localStorage.getItem('autoWahMixPct'));
+    if(Number.isFinite(saved)) autoWahMix.value = String(Math.min(100, Math.max(0, Math.round(saved / 5) * 5)));
+    if(autoWahMixVal) autoWahMixVal.textContent = autoWahPctText(autoWahMix.value);
+    autoWahMix.addEventListener('input', ()=>{
+      if(autoWahMixVal) autoWahMixVal.textContent = autoWahPctText(autoWahMix.value);
+      localStorage.setItem('autoWahMixPct', autoWahMix.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahDir){
+    const savedDir = localStorage.getItem('autoWahDir');
+    if(savedDir === 'up' || savedDir === 'down') autoWahDir.value = savedDir;
+    autoWahDir.addEventListener('change', ()=>{
+      localStorage.setItem('autoWahDir', autoWahDir.value);
+      updateAutoWahRangeText();
+    });
+  }
+  if(autoWahSelOnly){
+    autoWahSelOnly.checked = localStorage.getItem('autoWahSelOnly') === 'true';
+    autoWahSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('autoWahSelOnly', autoWahSelOnly.checked ? 'true' : 'false');
+      updateAutoWahRangeText();
+    });
+  }
+  updateAutoWahRangeText();
 }
 const exportSpectrumBtn = $('exportSpectrumBtn');
 if(exportSpectrumBtn){

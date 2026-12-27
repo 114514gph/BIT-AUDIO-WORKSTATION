@@ -716,6 +716,69 @@
             <span id="tremoloRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="autoWahBtn" title="自动哇音：跟随音量包络扫动带通滤波器，做出放克吉他、贝斯和说话感律动">&#9835; AUTO-WAH</button>
+        <div class="dropdown-menu hidden" id="autoWahMenu">
+          <div class="dropdown-item" data-autowah="funk">经典放克并应用</div>
+          <div class="dropdown-item" data-autowah="bass">贝斯律动并应用</div>
+          <div class="dropdown-item" data-autowah="talk">复古人声并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-autowah="apply">应用自动哇音（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">灵敏度</span>
+            <input type="range" id="autoWahSens" min="0" max="100" step="1" value="65" aria-label="自动哇音灵敏度百分比">
+            <span id="autoWahSensVal">65%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">起音</span>
+            <input type="range" id="autoWahAttack" min="1" max="50" step="1" value="4" aria-label="自动哇音起音毫秒">
+            <span id="autoWahAttackVal">4 ms</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">释放</span>
+            <input type="range" id="autoWahRelease" min="20" max="800" step="10" value="120" aria-label="自动哇音释放毫秒">
+            <span id="autoWahReleaseVal">120 ms</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">低频</span>
+            <input type="range" id="autoWahLow" min="60" max="2000" step="10" value="250" aria-label="自动哇音最低截止频率 Hz">
+            <span id="autoWahLowVal">250 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">高频</span>
+            <input type="range" id="autoWahHigh" min="500" max="12000" step="50" value="2800" aria-label="自动哇音最高截止频率 Hz">
+            <span id="autoWahHighVal">2800 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">共振 Q</span>
+            <input type="range" id="autoWahQ" min="0.5" max="12" step="0.5" value="4.5" aria-label="自动哇音共振 Q">
+            <span id="autoWahQVal">4.5</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="autoWahMix" min="0" max="100" step="5" value="100" aria-label="自动哇音湿声混合百分比">
+            <span id="autoWahMixVal">100%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">方向</span>
+            <select id="autoWahDir" class="autowah-select" aria-label="自动哇音扫频方向">
+              <option value="up" selected>向上扫频 · 哇</option>
+              <option value="down">向下扫频 · 哇呜</option>
+            </select>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="autoWahSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">扫频范围</span>
+            <span id="autoWahSweepVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="autoWahRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -1145,7 +1208,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.86 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.87 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
