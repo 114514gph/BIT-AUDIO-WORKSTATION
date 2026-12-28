@@ -779,6 +779,54 @@
             <span id="autoWahRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="ringModBtn" title="环形调制：用载波频率乘以原声，做出机器人、金属和科幻电音质感">&#9673; RING MOD</button>
+        <div class="dropdown-menu hidden" id="ringModMenu">
+          <div class="dropdown-item" data-ringmod="robot">机器人声并应用</div>
+          <div class="dropdown-item" data-ringmod="metal">金属质感并应用</div>
+          <div class="dropdown-item" data-ringmod="alien">外星电音并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-ringmod="apply">应用环形调制（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">频率</span>
+            <input type="range" id="ringModFreq" min="20" max="2000" step="1" value="180" aria-label="环形调制载波频率 Hz">
+            <span id="ringModFreqVal">180 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">波形</span>
+            <select id="ringModWave" class="ringmod-select" aria-label="环形调制载波波形">
+              <option value="sine" selected>正弦波 · 圆润</option>
+              <option value="square">方波 · 硬朗</option>
+              <option value="triangle">三角波 · 明亮</option>
+              <option value="saw">锯齿波 · 粗糙</option>
+            </select>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="ringModMix" min="0" max="100" step="5" value="70" aria-label="环形调制湿声混合百分比">
+            <span id="ringModMixVal">70%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">立体声</span>
+            <select id="ringModStereo" class="ringmod-select" aria-label="环形调制右声道载波相位差">
+              <option value="0" selected>同相 0° · 单声道感</option>
+              <option value="90">相差 90° · 立体流动</option>
+              <option value="180">相差 180° · 超宽摇摆</option>
+            </select>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="ringModSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">载波</span>
+            <span id="ringModCarrierVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="ringModRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -1208,7 +1256,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.87 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.88 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

@@ -4311,6 +4311,18 @@ const autoWahDir = $('autoWahDir');
 const autoWahSelOnly = $('autoWahSelOnly');
 const autoWahSweepVal = $('autoWahSweepVal');
 const autoWahRangeVal = $('autoWahRangeVal');
+// STABLE 1.88：环形调制
+const ringModBtn = $('ringModBtn');
+const ringModMenu = $('ringModMenu');
+const ringModFreq = $('ringModFreq');
+const ringModFreqVal = $('ringModFreqVal');
+const ringModWave = $('ringModWave');
+const ringModMix = $('ringModMix');
+const ringModMixVal = $('ringModMixVal');
+const ringModStereo = $('ringModStereo');
+const ringModSelOnly = $('ringModSelOnly');
+const ringModCarrierVal = $('ringModCarrierVal');
+const ringModRangeVal = $('ringModRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -5523,7 +5535,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -5868,7 +5880,7 @@ if(tuneBtn && tuneMenu){
   window.addEventListener('resize', repositionTuneMenu);
   tuneBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = tuneMenu.classList.contains('hidden');
@@ -6274,7 +6286,7 @@ if(repairBtn && repairMenu){
   window.addEventListener('resize', repositionRepairMenu);
   repairBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = repairMenu.classList.contains('hidden');
@@ -6623,7 +6635,7 @@ if(filterBtn && filterMenu){
   window.addEventListener('resize', repositionFilterMenu);
   filterBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = filterMenu.classList.contains('hidden');
@@ -6885,7 +6897,7 @@ if(widthBtn && widthMenu){
   window.addEventListener('resize', repositionWidthMenu);
   widthBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = widthMenu.classList.contains('hidden');
@@ -7166,7 +7178,7 @@ if(satBtn && satMenu){
   window.addEventListener('resize', repositionSatMenu);
   satBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = satMenu.classList.contains('hidden');
@@ -7519,7 +7531,7 @@ if(deessBtn && deessMenu){
   window.addEventListener('resize', repositionDeessMenu);
   deessBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = deessMenu.classList.contains('hidden');
@@ -7876,7 +7888,7 @@ if(punchBtn && punchMenu){
   window.addEventListener('resize', repositionPunchMenu);
   punchBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = punchMenu.classList.contains('hidden');
@@ -8176,7 +8188,7 @@ if(chorusBtn && chorusMenu){
   window.addEventListener('resize', repositionChorusMenu);
   chorusBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = chorusMenu.classList.contains('hidden');
@@ -8493,7 +8505,7 @@ if(flangerBtn && flangerMenu){
   window.addEventListener('resize', repositionFlangerMenu);
   flangerBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = flangerMenu.classList.contains('hidden');
@@ -8844,7 +8856,7 @@ if(phaserBtn && phaserMenu){
   window.addEventListener('resize', repositionPhaserMenu);
   phaserBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = phaserMenu.classList.contains('hidden');
@@ -9528,7 +9540,7 @@ if(autoWahBtn && autoWahMenu){
   window.addEventListener('resize', repositionAutoWahMenu);
   autoWahBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, ringModMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = autoWahMenu.classList.contains('hidden');
@@ -9639,6 +9651,338 @@ if(autoWahBtn && autoWahMenu){
     });
   }
   updateAutoWahRangeText();
+}
+/* ============ STABLE 1.88：环形调制 ============ */
+const RINGMOD_MIN_FREQ_HZ = 20;
+const RINGMOD_MAX_FREQ_HZ = 2000;
+const RINGMOD_EDGE_FADE_S = 0.005;
+const RINGMOD_MAX_SECONDS = 600;
+const RINGMOD_WAVEFORMS = ['sine', 'square', 'triangle', 'saw'];
+const RINGMOD_STEREO_DEGREES = [0, 90, 180];
+const RINGMOD_PRESETS = {
+  robot: {freq: 60, wave: 'sine', mix: 60, stereo: 0},
+  metal: {freq: 420, wave: 'sine', mix: 80, stereo: 90},
+  alien: {freq: 220, wave: 'triangle', mix: 100, stereo: 180}
+};
+function ringModPctText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + '%';
+}
+function ringModHzText(v){
+  const n = Number(v);
+  return Math.round(Number.isFinite(n) ? n : 0) + ' Hz';
+}
+function ringModWaveText(v){
+  if(v === 'square') return '方波';
+  if(v === 'triangle') return '三角波';
+  if(v === 'saw') return '锯齿波';
+  return '正弦波';
+}
+function ringModStereoText(v){
+  const n = Number(v);
+  if(n === 90) return '相差 90°';
+  if(n === 180) return '相差 180°';
+  return '同相 0°';
+}
+function ringModValue(el, fallback){
+  const n = el ? parseFloat(el.value) : NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+function ringModClampFreq(v, sr){
+  const n = Number(v);
+  let freq = Number.isFinite(n) ? Math.round(n) : 180;
+  let cap = RINGMOD_MAX_FREQ_HZ;
+  if(Number.isFinite(sr) && sr > 0) cap = Math.min(cap, sr * 0.45);
+  const max = Math.max(RINGMOD_MIN_FREQ_HZ, cap);
+  freq = Math.min(max, Math.max(RINGMOD_MIN_FREQ_HZ, freq));
+  return Math.round(freq);
+}
+function ringModNormalizeOptions(opts){
+  const raw = opts || {};
+  const freqNum = Number(raw.freq);
+  const mixNum = Number(raw.mix);
+  const wave = RINGMOD_WAVEFORMS.includes(raw.wave) ? raw.wave : 'sine';
+  const stereoNum = Number(raw.stereo);
+  const stereo = RINGMOD_STEREO_DEGREES.includes(stereoNum) ? stereoNum : 0;
+  return {
+    freq: Math.min(RINGMOD_MAX_FREQ_HZ, Math.max(RINGMOD_MIN_FREQ_HZ, Number.isFinite(freqNum) ? Math.round(freqNum) : 180)),
+    wave,
+    mix: Math.min(100, Math.max(0, Math.round((Number.isFinite(mixNum) ? mixNum : 70) / 5) * 5)),
+    stereo,
+    selOnly: !!raw.selOnly
+  };
+}
+function readRingModOptions(){
+  return ringModNormalizeOptions({
+    freq: ringModValue(ringModFreq, 180),
+    wave: ringModWave ? ringModWave.value : 'sine',
+    mix: ringModValue(ringModMix, 70),
+    stereo: ringModStereo ? Number(ringModStereo.value) : 0,
+    selOnly: !!(ringModSelOnly && ringModSelOnly.checked)
+  });
+}
+function ringModCarrierText(opts, sr){
+  const o = ringModNormalizeOptions(opts);
+  return ringModClampFreq(o.freq, sr) + ' Hz · ' + ringModWaveText(o.wave);
+}
+function ringModRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readRingModOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updateRingModRangeText(){
+  const opts = readRingModOptions();
+  const sr = originalBuffer ? originalBuffer.sampleRate : 0;
+  if(ringModCarrierVal) ringModCarrierVal.textContent = ringModCarrierText(opts, sr);
+  if(ringModRangeVal){
+    if(!originalBuffer){ ringModRangeVal.textContent = '--'; return; }
+    const info = ringModRangeInfo();
+    ringModRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function setRingModControl(el, span, value, text, key){
+  if(!el) return;
+  el.value = String(value);
+  if(span) span.textContent = text;
+  if(key) localStorage.setItem(key, el.value);
+}
+// 环形调制：逐样本把原声与载波相乘，产生和频与差频；立体声可让右声道载波相差 90°/180°
+function ringModProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const o = ringModNormalizeOptions(opts);
+  const freq = ringModClampFreq(o.freq, sr);
+  const mix = o.mix / 100;
+  const empty = {out, peak: 0, scaled: 1, active: false, wetPeak: 0, mix, freq, wave: o.wave, stereo: o.stereo};
+  if(!Number.isFinite(sr) || sr <= 0) return empty;
+  if(!nCh || b <= a || mix <= 0) return empty;
+  const TAU = Math.PI * 2;
+  const phaseInc = TAU * freq / sr;
+  const rightOffset = o.stereo * Math.PI / 180;
+  const phases = [];
+  for(let c = 0; c < nCh; c++) phases.push(c > 0 ? rightOffset : 0);
+  const n = b - a;
+  const fadeLen = Math.min(Math.round(sr * RINGMOD_EDGE_FADE_S), Math.floor(n / 2));
+  const partial = a > 0 || b < len;
+  let wetPeak = 0, outPeak = 0;
+  for(let i = a; i < b; i++){
+    let edge = 1;
+    if(partial && fadeLen > 0){
+      const off = i - a;
+      if(off < fadeLen) edge = off / fadeLen;
+      else if(b - 1 - i < fadeLen) edge = (b - 1 - i) / fadeLen;
+    }
+    const mixEdge = mix * edge;
+    for(let c = 0; c < nCh; c++){
+      const src = chList[c];
+      const dst = out ? out[c] : null;
+      let ph = phases[c];
+      let carrier;
+      if(o.wave === 'square') carrier = Math.sin(ph) >= 0 ? 1 : -1;
+      else if(o.wave === 'triangle') carrier = (2 / Math.PI) * Math.asin(Math.sin(ph));
+      else if(o.wave === 'saw') carrier = 2 * (ph / TAU) - 1;
+      else carrier = Math.sin(ph);
+      ph += phaseInc;
+      if(ph >= TAU) ph -= TAU;
+      phases[c] = ph;
+      const v0 = src[i];
+      const wet = v0 * carrier;
+      const v = v0 + (wet - v0) * mixEdge;
+      const diff = Math.abs(v - v0);
+      if(diff > wetPeak) wetPeak = diff;
+      if(dst){
+        dst[i] = v;
+        const av = Math.abs(v);
+        if(av > outPeak) outPeak = av;
+      }
+    }
+  }
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const src = chList[c];
+      const dst = out[c];
+      for(let i = a; i < b; i++){
+        let v = src[i] + (dst[i] - src[i]) * scaled;
+        if(v > 0.999) v = 0.999;
+        else if(v < -0.999) v = -0.999;
+        dst[i] = v;
+      }
+    }
+    outPeak = 0.999;
+  }
+  return {out, peak: out ? outPeak : 0, scaled, active: wetPeak > 1e-7, wetPeak, mix, freq, wave: o.wave, stereo: o.stereo};
+}
+async function applyRingMod(preset){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let autoPrefix = '';
+  const p = RINGMOD_PRESETS[preset];
+  if(p){
+    setRingModControl(ringModFreq, ringModFreqVal, p.freq, ringModHzText(p.freq), 'ringModFreqHz');
+    setRingModControl(ringModWave, null, p.wave, '', 'ringModWave');
+    setRingModControl(ringModMix, ringModMixVal, p.mix, ringModPctText(p.mix), 'ringModMixPct');
+    setRingModControl(ringModStereo, null, p.stereo, '', 'ringModStereoDeg');
+    autoPrefix = preset === 'robot' ? '已套用机器人声，' : (preset === 'metal' ? '已套用金属质感，' : '已套用外星电音，');
+    updateRingModRangeText();
+  }
+  const opts = readRingModOptions();
+  if(opts.mix <= 0){
+    showToast('混合为 0%，不会改变音频', true);
+    return;
+  }
+  const info = ringModRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > RINGMOD_MAX_SECONDS){
+    showToast('单次环形调制超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需环形调制处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const carrier = ringModClampFreq(opts.freq, sr);
+  const waveText = ringModWaveText(opts.wave);
+  const stereoText = ringModStereoText(opts.stereo);
+  const carrierText = carrier + ' Hz';
+  const label = '环形调制 ' + carrier + 'Hz · ' + waveText + ' · 混合 ' + Math.round(opts.mix) + '% · ' + stereoText;
+  const metaTail = '环形调制 ' + carrier + 'Hz ' + waveText + ' 混合 ' + Math.round(opts.mix) + '% 立体声' + opts.stereo + '°';
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = ringModProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    showToast('当前范围没有产生可叠加的环形调制', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updateRingModRangeText();
+  let msg = autoPrefix + '已应用环形调制（载波 ' + carrierText + '，' + waveText + '，混合 ' + Math.round(opts.mix) + '%，' + stereoText + '）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.88：RING MOD 菜单 */
+if(ringModBtn && ringModMenu){
+  if(ringModMenu.parentElement !== document.body) document.body.appendChild(ringModMenu);
+  const positionRingModMenu = ()=>{
+    if(!ringModMenu || !ringModBtn) return;
+    ringModMenu.style.left = '0px';
+    ringModMenu.style.top = '0px';
+    ringModMenu.style.maxHeight = '';
+    const b = ringModBtn.getBoundingClientRect();
+    const spaceBelow = Math.max(0, window.innerHeight - b.bottom - 16);
+    const spaceAbove = Math.max(0, b.top - 16);
+    const openBelow = spaceBelow >= spaceAbove;
+    const maxSpace = Math.max(120, Math.max(spaceBelow, spaceAbove));
+    ringModMenu.style.maxHeight = Math.min(maxSpace, Math.max(160, window.innerHeight - 16)) + 'px';
+    const m = ringModMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = openBelow ? b.bottom + 8 : b.top - m.height - 8;
+    top = Math.max(8, Math.min(window.innerHeight - m.height - 8, top));
+    ringModMenu.style.left = Math.round(left) + 'px';
+    ringModMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionRingModMenu = ()=>{
+    if(ringModMenu && !ringModMenu.classList.contains('hidden')) positionRingModMenu();
+  };
+  window.addEventListener('scroll', repositionRingModMenu, {passive: true});
+  window.addEventListener('resize', repositionRingModMenu);
+  ringModBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = ringModMenu.classList.contains('hidden');
+    ringModMenu.classList.toggle('hidden');
+    if(willOpen){
+      updateRingModRangeText();
+      positionRingModMenu();
+    }
+  });
+  ringModMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.ringmod;
+    ringModMenu.classList.add('hidden');
+    if(action === 'robot' || action === 'metal' || action === 'alien' || action === 'apply'){
+      applyRingMod(action === 'apply' ? false : action);
+    }
+  });
+  document.addEventListener('click', (e)=>{
+    if(ringModMenu && !ringModMenu.contains(e.target) && !ringModBtn.contains(e.target)){
+      ringModMenu.classList.add('hidden');
+    }
+  }, true);
+  if(ringModFreq){
+    const saved = parseFloat(localStorage.getItem('ringModFreqHz'));
+    if(Number.isFinite(saved)) ringModFreq.value = String(Math.min(RINGMOD_MAX_FREQ_HZ, Math.max(RINGMOD_MIN_FREQ_HZ, Math.round(saved))));
+    if(ringModFreqVal) ringModFreqVal.textContent = ringModHzText(ringModFreq.value);
+    ringModFreq.addEventListener('input', ()=>{
+      if(ringModFreqVal) ringModFreqVal.textContent = ringModHzText(ringModFreq.value);
+      localStorage.setItem('ringModFreqHz', ringModFreq.value);
+      updateRingModRangeText();
+    });
+  }
+  if(ringModWave){
+    const savedWave = localStorage.getItem('ringModWave');
+    if(RINGMOD_WAVEFORMS.includes(savedWave)) ringModWave.value = savedWave;
+    ringModWave.addEventListener('change', ()=>{
+      localStorage.setItem('ringModWave', ringModWave.value);
+      updateRingModRangeText();
+    });
+  }
+  if(ringModMix){
+    const saved = parseFloat(localStorage.getItem('ringModMixPct'));
+    if(Number.isFinite(saved)) ringModMix.value = String(Math.min(100, Math.max(0, Math.round(saved / 5) * 5)));
+    if(ringModMixVal) ringModMixVal.textContent = ringModPctText(ringModMix.value);
+    ringModMix.addEventListener('input', ()=>{
+      if(ringModMixVal) ringModMixVal.textContent = ringModPctText(ringModMix.value);
+      localStorage.setItem('ringModMixPct', ringModMix.value);
+      updateRingModRangeText();
+    });
+  }
+  if(ringModStereo){
+    const savedStereo = Number(localStorage.getItem('ringModStereoDeg'));
+    if(RINGMOD_STEREO_DEGREES.includes(savedStereo)) ringModStereo.value = String(savedStereo);
+    ringModStereo.addEventListener('change', ()=>{
+      localStorage.setItem('ringModStereoDeg', ringModStereo.value);
+      updateRingModRangeText();
+    });
+  }
+  if(ringModSelOnly){
+    ringModSelOnly.checked = localStorage.getItem('ringModSelOnly') === 'true';
+    ringModSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('ringModSelOnly', ringModSelOnly.checked ? 'true' : 'false');
+      updateRingModRangeText();
+    });
+  }
+  updateRingModRangeText();
 }
 const exportSpectrumBtn = $('exportSpectrumBtn');
 if(exportSpectrumBtn){
@@ -14567,4 +14911,5 @@ function normalizeBuffer(buffer, mode = 'peak', report){
 
 /* STABLE 1.34: 页面加载时恢复工作状态 */
 setTimeout(()=>{ restoreAutosave(); }, 500);
+
 
