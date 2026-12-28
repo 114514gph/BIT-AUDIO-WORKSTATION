@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.88"><img src="https://img.shields.io/badge/STABLE-1.88-00ff88?style=flat-square" alt="Version STABLE 1.88"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.88.1"><img src="https://img.shields.io/badge/STABLE-1.88.1-00ff88?style=flat-square" alt="Version STABLE 1.88.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -264,7 +264,16 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.88</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.88.1 (Bugfix)</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.88.1 (Bugfix)
+- 修复 RING MOD 方波载波在 180° 立体声相差下起始样本不翻转的问题；方波改为直接比较归一化相位，左右声道从第一个样本起严格反相
+- 修复采样率与载波频率成整数比时，方波在 π 相位边界上偶发不翻转的问题；相位回绕改为按整周期取余，低采样率下也不会累积相位偏差
+
+</details>
+
+<details>
+<summary><b>STABLE 1.88</b></summary>
 
 ### STABLE 1.88
 - 新增 RING MOD 环形调制菜单：把原声和 20~2000 Hz 载波逐样本相乘，生成和频与差频，做出机器人声、金属敲击和科幻电音质感，适合人声、合成器、鼓组和音效设计

@@ -9788,12 +9788,13 @@ function ringModProcessRange(chList, sr, a, b, opts, makeOutput){
       const dst = out ? out[c] : null;
       let ph = phases[c];
       let carrier;
-      if(o.wave === 'square') carrier = Math.sin(ph) >= 0 ? 1 : -1;
+      // STABLE 1.88.1 (Bugfix)：方波直接比较归一化相位，避免 sin(π) 的浮点误差让 180° 相差首样本不翻转
+      if(o.wave === 'square') carrier = ph < Math.PI ? 1 : -1;
       else if(o.wave === 'triangle') carrier = (2 / Math.PI) * Math.asin(Math.sin(ph));
       else if(o.wave === 'saw') carrier = 2 * (ph / TAU) - 1;
       else carrier = Math.sin(ph);
       ph += phaseInc;
-      if(ph >= TAU) ph -= TAU;
+      if(ph >= TAU) ph -= TAU * Math.floor(ph / TAU);
       phases[c] = ph;
       const v0 = src[i];
       const wet = v0 * carrier;
