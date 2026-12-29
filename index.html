@@ -827,6 +827,57 @@
             <span id="ringModRangeVal">--</span>
           </div>
         </div>
+        <button class="btn demo-btn" id="vibratoBtn" title="颤音效果：周期性改变音高，做出自然歌唱颤音、吉他揉弦和磁带抖动">&#8764; VIBRATO</button>
+        <div class="dropdown-menu hidden" id="vibratoMenu">
+          <div class="dropdown-item" data-vibrato="vocal">人声颤音并应用</div>
+          <div class="dropdown-item" data-vibrato="guitar">吉他颤音并应用</div>
+          <div class="dropdown-item" data-vibrato="tape">磁带抖动并应用</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-vibrato="apply">应用颤音（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">速率</span>
+            <input type="range" id="vibratoRate" min="0.2" max="12" step="0.1" value="5.5" aria-label="颤音调制速率 Hz">
+            <span id="vibratoRateVal">5.5 Hz</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">深度</span>
+            <input type="range" id="vibratoDepth" min="0" max="200" step="5" value="45" aria-label="颤音深度音分">
+            <span id="vibratoDepthVal">±45 音分</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">波形</span>
+            <select id="vibratoWave" class="vibrato-select" aria-label="颤音波形">
+              <option value="sine" selected>正弦波 · 圆润</option>
+              <option value="triangle">三角波 · 俏皮</option>
+            </select>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">混合</span>
+            <input type="range" id="vibratoMix" min="0" max="100" step="5" value="80" aria-label="颤音湿声混合百分比">
+            <span id="vibratoMixVal">80%</span>
+          </div>
+          <div class="silence-threshold-row">
+            <span class="df-hint">立体声</span>
+            <select id="vibratoStereo" class="vibrato-select" aria-label="颤音右声道相位差">
+              <option value="0" selected>同相 0° · 自然</option>
+              <option value="90">相差 90° · 立体飘动</option>
+              <option value="180">相差 180° · 左右摇摆</option>
+            </select>
+          </div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="vibratoSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">调制</span>
+            <span id="vibratoPitchVal">--</span>
+          </div>
+          <div class="beat-info-row">
+            <span class="df-hint">当前范围</span>
+            <span id="vibratoRangeVal">--</span>
+          </div>
+        </div>
 
       </div>
 
@@ -1256,7 +1307,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.88.1 (Bugfix) <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.89 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

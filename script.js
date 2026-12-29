@@ -343,6 +343,7 @@ Module.readAsync = function(url, onload, onerror) {
 
 ;
 
+
 var Module=typeof Module!=="undefined"?Module:{};(function(root,factory){if(typeof define==="function"&&define.amd){define(["module","require"],factory.bind(null,root))}else if(typeof module==="object"&&module.exports){var env=typeof process!=="undefined"&&process&&process.env?process.env:root;factory(env,module,module.require)}else{root.Flac=factory(root)}})(typeof self!=="undefined"?self:typeof window!=="undefined"?window:this,function(global,expLib,require){null;var Module=Module||{};var _flac_ready=false;Module["onRuntimeInitialized"]=function(){_flac_ready=true;if(!_exported){setTimeout(function(){do_fire_event("ready",[{type:"ready",target:_exported}],true)},0)}else{do_fire_event("ready",[{type:"ready",target:_exported}],true)}};if(global&&global.FLAC_SCRIPT_LOCATION){Module["locateFile"]=function(fileName){var path=global.FLAC_SCRIPT_LOCATION||"";if(path[fileName]){return path[fileName]}path+=path&&!/\/$/.test(path)?"/":"";return path+fileName};var readBinary=function(filePath){if(ENVIRONMENT_IS_NODE){var ret=read_(filePath,true);if(!ret.buffer){ret=new Uint8Array(ret)}assert(ret.buffer);return ret}return new Promise(function(resolve,reject){var xhr=new XMLHttpRequest;xhr.responseType="arraybuffer";xhr.addEventListener("load",function(evt){resolve(xhr.response)});xhr.addEventListener("error",function(err){reject(err)});xhr.open("GET",filePath);xhr.send()})}}if(global&&typeof global.fetch==="function"){var _fetch=global.fetch;global.fetch=function(url){return _fetch.apply(null,arguments).catch(function(err){try{var result=readBinary(url);if(result&&result.catch){result.catch(function(_err){throw err})}return result}catch(_err){throw err}})}}var moduleOverrides={};var key;for(key in Module){if(Module.hasOwnProperty(key)){moduleOverrides[key]=Module[key]}}var arguments_=[];var thisProgram="./this.program";var quit_=function(status,toThrow){throw toThrow};var ENVIRONMENT_IS_WEB=false;var ENVIRONMENT_IS_WORKER=false;var ENVIRONMENT_IS_NODE=false;var ENVIRONMENT_IS_SHELL=false;ENVIRONMENT_IS_WEB=typeof window==="object";ENVIRONMENT_IS_WORKER=typeof importScripts==="function";ENVIRONMENT_IS_NODE=typeof process==="object"&&typeof process.versions==="object"&&typeof process.versions.node==="string";ENVIRONMENT_IS_SHELL=!ENVIRONMENT_IS_WEB&&!ENVIRONMENT_IS_NODE&&!ENVIRONMENT_IS_WORKER;var scriptDirectory="";function locateFile(path){if(Module["locateFile"]){return Module["locateFile"](path,scriptDirectory)}return scriptDirectory+path}var read_,readAsync,readBinary,setWindowTitle;var nodeFS;var nodePath;if(ENVIRONMENT_IS_NODE){if(ENVIRONMENT_IS_WORKER){scriptDirectory=require("path").dirname(scriptDirectory)+"/"}else{scriptDirectory=__dirname+"/"}read_=function shell_read(filename,binary){if(!nodeFS)nodeFS=require("fs");if(!nodePath)nodePath=require("path");filename=nodePath["normalize"](filename);return nodeFS["readFileSync"](filename,binary?null:"utf8")};readBinary=function readBinary(filename){var ret=read_(filename,true);if(!ret.buffer){ret=new Uint8Array(ret)}assert(ret.buffer);return ret};if(process["argv"].length>1){thisProgram=process["argv"][1].replace(/\\/g,"/")}arguments_=process["argv"].slice(2);if(typeof module!=="undefined"){module["exports"]=Module}quit_=function(status){process["exit"](status)};Module["inspect"]=function(){return"[Emscripten Module object]"}}else if(ENVIRONMENT_IS_SHELL){if(typeof read!="undefined"){read_=function shell_read(f){return read(f)}}readBinary=function readBinary(f){var data;if(typeof readbuffer==="function"){return new Uint8Array(readbuffer(f))}data=read(f,"binary");assert(typeof data==="object");return data};if(typeof scriptArgs!="undefined"){arguments_=scriptArgs}else if(typeof arguments!="undefined"){arguments_=arguments}if(typeof quit==="function"){quit_=function(status){quit(status)}}if(typeof print!=="undefined"){if(typeof console==="undefined")console={};console.log=print;console.warn=console.error=typeof printErr!=="undefined"?printErr:print}}else if(ENVIRONMENT_IS_WEB||ENVIRONMENT_IS_WORKER){if(ENVIRONMENT_IS_WORKER){scriptDirectory=self.location.href}else if(document.currentScript){scriptDirectory=document.currentScript.src}if(scriptDirectory.indexOf("blob:")!==0){scriptDirectory=scriptDirectory.substr(0,scriptDirectory.lastIndexOf("/")+1)}else{scriptDirectory=""}{read_=function shell_read(url){var xhr=new XMLHttpRequest;xhr.open("GET",url,false);xhr.send(null);return xhr.responseText};if(ENVIRONMENT_IS_WORKER){readBinary=function readBinary(url){var xhr=new XMLHttpRequest;xhr.open("GET",url,false);xhr.responseType="arraybuffer";xhr.send(null);return new Uint8Array(xhr.response)}}readAsync=function readAsync(url,onload,onerror){if(typeof url==="string"&&url.indexOf("data:")===0){fetch(url).then(function(r){return r.arrayBuffer()}).then(onload).catch(onerror);return}var resolved=locateFile(url);if(typeof resolved==="string"&&resolved.indexOf("data:")===0){fetch(resolved).then(function(r){return r.arrayBuffer()}).then(onload).catch(onerror);return}var xhr=new XMLHttpRequest;xhr.open("GET",resolved,true);xhr.responseType="arraybuffer";xhr.onload=function xhr_onload(){if(xhr.status==200||xhr.status==0&&xhr.response){onload(xhr.response);return}onerror()};xhr.onerror=onerror;xhr.send(null)}}setWindowTitle=function(title){document.title=title}}else{}var out=Module["print"]||console.log.bind(console);var err=Module["printErr"]||console.warn.bind(console);for(key in moduleOverrides){if(moduleOverrides.hasOwnProperty(key)){Module[key]=moduleOverrides[key]}}moduleOverrides=null;if(Module["arguments"])arguments_=Module["arguments"];if(Module["thisProgram"])thisProgram=Module["thisProgram"];if(Module["quit"])quit_=Module["quit"];function convertJsFunctionToWasm(func,sig){return func}var freeTableIndexes=[];var functionsInTableMap;function addFunctionWasm(func,sig){var table=wasmTable;if(!functionsInTableMap){functionsInTableMap=new WeakMap;for(var i=0;i<table.length;i++){var item=table.get(i);if(item){functionsInTableMap.set(item,i)}}}if(functionsInTableMap.has(func)){return functionsInTableMap.get(func)}var ret;if(freeTableIndexes.length){ret=freeTableIndexes.pop()}else{ret=table.length;try{table.grow(1)}catch(err){if(!(err instanceof RangeError)){throw err}throw"Unable to grow wasm table. Set ALLOW_TABLE_GROWTH."}}try{table.set(ret,func)}catch(err){if(!(err instanceof TypeError)){throw err}var wrapped=convertJsFunctionToWasm(func,sig);table.set(ret,wrapped)}functionsInTableMap.set(func,ret);return ret}function addFunction(func,sig){return addFunctionWasm(func,sig)}var GLOBAL_BASE=1024;var wasmBinary;if(Module["wasmBinary"])wasmBinary=Module["wasmBinary"];var noExitRuntime;if(Module["noExitRuntime"])noExitRuntime=Module["noExitRuntime"];var WebAssembly={Memory:function(opts){this.buffer=new ArrayBuffer(opts["initial"]*65536);this.grow=function(amount){var ret=__growWasmMemory(amount);return ret}},Table:function(opts){var ret=new Array(opts["initial"]);ret.grow=function(by){if(ret.length>=22+5){abort("Unable to grow wasm table. Use a higher value for RESERVED_FUNCTION_POINTERS or set ALLOW_TABLE_GROWTH.")}ret.push(null)};ret.set=function(i,func){ret[i]=func};ret.get=function(i){return ret[i]};return ret},Module:function(binary){},Instance:function(module,info){this.exports=(
 // EMSCRIPTEN_START_ASM
 function a(asmLibraryArg,wasmMemory,wasmTable){var scratchBuffer=new ArrayBuffer(8);var b=new Int32Array(scratchBuffer);var c=new Float32Array(scratchBuffer);var d=new Float64Array(scratchBuffer);function e(index){return b[index]}function f(index,value){b[index]=value}function g(){return d[0]}function h(value){d[0]=value}function i(value){c[0]=value}function j(){return c[0]}function k(global,env,buffer){var l=env.memory;var m=wasmTable;var n=new global.Int8Array(buffer);var o=new global.Int16Array(buffer);var p=new global.Int32Array(buffer);var q=new global.Uint8Array(buffer);var r=new global.Uint16Array(buffer);var s=new global.Uint32Array(buffer);var t=new global.Float32Array(buffer);var u=new global.Float64Array(buffer);var v=global.Math.imul;var w=global.Math.fround;var x=global.Math.abs;var y=global.Math.clz32;var z=global.Math.min;var A=global.Math.max;var B=global.Math.floor;var C=global.Math.ceil;var D=global.Math.sqrt;var E=env.abort;var F=global.NaN;var G=global.Infinity;var H=env.fd_write;var I=env.round;var J=env.fd_seek;var K=env.emscripten_resize_heap;var L=env.emscripten_memcpy_big;var M=env.fd_read;var N=env.fd_close;var O=5257216;var P=0;var Q=0;var R=0;
@@ -4323,6 +4324,20 @@ const ringModStereo = $('ringModStereo');
 const ringModSelOnly = $('ringModSelOnly');
 const ringModCarrierVal = $('ringModCarrierVal');
 const ringModRangeVal = $('ringModRangeVal');
+// STABLE 1.89：颤音（音高调制）
+const vibratoBtn = $('vibratoBtn');
+const vibratoMenu = $('vibratoMenu');
+const vibratoRate = $('vibratoRate');
+const vibratoRateVal = $('vibratoRateVal');
+const vibratoDepth = $('vibratoDepth');
+const vibratoDepthVal = $('vibratoDepthVal');
+const vibratoWave = $('vibratoWave');
+const vibratoMix = $('vibratoMix');
+const vibratoMixVal = $('vibratoMixVal');
+const vibratoStereo = $('vibratoStereo');
+const vibratoSelOnly = $('vibratoSelOnly');
+const vibratoPitchVal = $('vibratoPitchVal');
+const vibratoRangeVal = $('vibratoRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -5535,7 +5550,7 @@ if(transientBtn && transientMenu){
   window.addEventListener('resize', repositionTransientMenu);
   transientBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = transientMenu.classList.contains('hidden');
@@ -5880,7 +5895,7 @@ if(tuneBtn && tuneMenu){
   window.addEventListener('resize', repositionTuneMenu);
   tuneBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = tuneMenu.classList.contains('hidden');
@@ -6286,7 +6301,7 @@ if(repairBtn && repairMenu){
   window.addEventListener('resize', repositionRepairMenu);
   repairBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = repairMenu.classList.contains('hidden');
@@ -6635,7 +6650,7 @@ if(filterBtn && filterMenu){
   window.addEventListener('resize', repositionFilterMenu);
   filterBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = filterMenu.classList.contains('hidden');
@@ -6897,7 +6912,7 @@ if(widthBtn && widthMenu){
   window.addEventListener('resize', repositionWidthMenu);
   widthBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = widthMenu.classList.contains('hidden');
@@ -7178,7 +7193,7 @@ if(satBtn && satMenu){
   window.addEventListener('resize', repositionSatMenu);
   satBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = satMenu.classList.contains('hidden');
@@ -7531,7 +7546,7 @@ if(deessBtn && deessMenu){
   window.addEventListener('resize', repositionDeessMenu);
   deessBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = deessMenu.classList.contains('hidden');
@@ -7888,7 +7903,7 @@ if(punchBtn && punchMenu){
   window.addEventListener('resize', repositionPunchMenu);
   punchBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = punchMenu.classList.contains('hidden');
@@ -8188,7 +8203,7 @@ if(chorusBtn && chorusMenu){
   window.addEventListener('resize', repositionChorusMenu);
   chorusBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = chorusMenu.classList.contains('hidden');
@@ -8505,7 +8520,7 @@ if(flangerBtn && flangerMenu){
   window.addEventListener('resize', repositionFlangerMenu);
   flangerBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = flangerMenu.classList.contains('hidden');
@@ -8856,7 +8871,7 @@ if(phaserBtn && phaserMenu){
   window.addEventListener('resize', repositionPhaserMenu);
   phaserBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = phaserMenu.classList.contains('hidden');
@@ -9540,7 +9555,7 @@ if(autoWahBtn && autoWahMenu){
   window.addEventListener('resize', repositionAutoWahMenu);
   autoWahBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, ringModMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, ringModMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = autoWahMenu.classList.contains('hidden');
@@ -9915,7 +9930,7 @@ if(ringModBtn && ringModMenu){
   window.addEventListener('resize', repositionRingModMenu);
   ringModBtn.addEventListener('click', (e)=>{
     e.stopPropagation();
-    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu].forEach(m => {
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, vibratoMenu].forEach(m => {
       if(m) m.classList.add('hidden');
     });
     const willOpen = ringModMenu.classList.contains('hidden');
@@ -9984,6 +9999,357 @@ if(ringModBtn && ringModMenu){
     });
   }
   updateRingModRangeText();
+}
+/* ============ STABLE 1.89：颤音 ============ */
+const VIBRATO_MAX_SECONDS = 600;
+const VIBRATO_MIN_RATE_HZ = 0.2;
+const VIBRATO_MAX_RATE_HZ = 12;
+const VIBRATO_MAX_DEPTH_CENTS = 200;
+const VIBRATO_EDGE_FADE_S = 0.005;
+const VIBRATO_WAVEFORMS = ['sine', 'triangle'];
+const VIBRATO_STEREO_DEGREES = [0, 90, 180];
+const VIBRATO_PRESETS = {
+  vocal: {rate: 5.2, depth: 35, wave: 'sine', mix: 70, stereo: 0},
+  guitar: {rate: 5.8, depth: 60, wave: 'sine', mix: 60, stereo: 90},
+  tape: {rate: 0.8, depth: 100, wave: 'triangle', mix: 90, stereo: 0}
+};
+function vibratoRateText(v){
+  const n = Number(v);
+  return (Number.isFinite(n) ? n : 5.5).toFixed(1) + ' Hz';
+}
+function vibratoDepthText(v){
+  const n = Math.round(Number(v));
+  return '±' + (Number.isFinite(n) ? n : 0) + ' 音分';
+}
+function vibratoPctText(v){
+  const n = Math.round(Number(v));
+  return (Number.isFinite(n) ? n : 0) + '%';
+}
+function vibratoWaveText(v){
+  return v === 'triangle' ? '三角波' : '正弦波';
+}
+function vibratoStereoText(v){
+  const n = Number(v);
+  if(n === 90) return '相差 90°';
+  if(n === 180) return '相差 180°';
+  return '同相 0°';
+}
+function vibratoValue(el, fallback){
+  const n = el ? parseFloat(el.value) : NaN;
+  return Number.isFinite(n) ? n : fallback;
+}
+function vibratoNormalizeOptions(opts){
+  const raw = opts || {};
+  const rateNum = Number(raw.rate);
+  const depthNum = Number(raw.depth);
+  const mixNum = Number(raw.mix);
+  const wave = VIBRATO_WAVEFORMS.includes(raw.wave) ? raw.wave : 'sine';
+  const stereoNum = Number(raw.stereo);
+  const stereo = VIBRATO_STEREO_DEGREES.includes(stereoNum) ? stereoNum : 0;
+  return {
+    rate: Math.min(VIBRATO_MAX_RATE_HZ, Math.max(VIBRATO_MIN_RATE_HZ, Number.isFinite(rateNum) ? Math.round(rateNum * 10) / 10 : 5.5)),
+    depth: Math.min(VIBRATO_MAX_DEPTH_CENTS, Math.max(0, Number.isFinite(depthNum) ? Math.round(depthNum / 5) * 5 : 45)),
+    wave,
+    mix: Math.min(100, Math.max(0, Number.isFinite(mixNum) ? Math.round(mixNum / 5) * 5 : 80)),
+    stereo,
+    selOnly: !!raw.selOnly
+  };
+}
+function readVibratoOptions(){
+  return vibratoNormalizeOptions({
+    rate: vibratoValue(vibratoRate, 5.5),
+    depth: vibratoValue(vibratoDepth, 45),
+    wave: vibratoWave ? vibratoWave.value : 'sine',
+    mix: vibratoValue(vibratoMix, 80),
+    stereo: vibratoStereo ? Number(vibratoStereo.value) : 0,
+    selOnly: !!(vibratoSelOnly && vibratoSelOnly.checked)
+  });
+}
+function vibratoPitchText(opts){
+  const o = vibratoNormalizeOptions(opts);
+  return vibratoRateText(o.rate) + ' · ' + vibratoDepthText(o.depth);
+}
+function vibratoRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readVibratoOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly, opts};
+}
+function updateVibratoRangeText(){
+  const opts = readVibratoOptions();
+  if(vibratoPitchVal) vibratoPitchVal.textContent = vibratoPitchText(opts);
+  if(vibratoRangeVal){
+    if(!originalBuffer){ vibratoRangeVal.textContent = '--'; return; }
+    const info = vibratoRangeInfo();
+    vibratoRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function setVibratoControl(el, span, value, text, key){
+  if(!el) return;
+  el.value = String(value);
+  if(span) span.textContent = text;
+  if(key) localStorage.setItem(key, el.value);
+}
+function vibratoSampleCubic(ch, pos, len){
+  if(pos <= 0) return ch[0];
+  if(pos >= len - 1) return ch[len - 1];
+  const i1 = Math.floor(pos);
+  const t = pos - i1;
+  const i0 = i1 > 0 ? i1 - 1 : 0;
+  const i2 = i1 + 1 < len ? i1 + 1 : len - 1;
+  const i3 = i1 + 2 < len ? i1 + 2 : len - 1;
+  const y0 = ch[i0], y1 = ch[i1], y2 = ch[i2], y3 = ch[i3];
+  const a0 = -0.5 * y0 + 1.5 * y1 - 1.5 * y2 + 0.5 * y3;
+  const a1 = y0 - 2.5 * y1 + 2 * y2 - 0.5 * y3;
+  const a2 = -0.5 * y0 + 0.5 * y2;
+  return ((a0 * t + a1) * t + a2) * t + y1;
+}
+// 颤音：读取指针随 LFO 前后摆动，改变瞬时回放速度从而改变音高；和只改变音量的 TREMOLO 不同
+function vibratoProcessRange(chList, sr, a, b, opts, makeOutput){
+  const nCh = chList.length;
+  const len = nCh ? chList[0].length : 0;
+  a = Math.max(0, Math.min(a, len));
+  b = Math.max(0, Math.min(b, len));
+  const out = makeOutput ? chList.map(src => new Float32Array(src)) : null;
+  const o = vibratoNormalizeOptions(opts);
+  const mix = o.mix / 100;
+  const base = {out, peak: 0, scaled: 1, active: false, wetPeak: 0, mix, rate: o.rate, depth: o.depth, wave: o.wave, stereo: o.stereo};
+  if(!Number.isFinite(sr) || sr <= 0) return base;
+  if(!nCh || b <= a || mix <= 0 || o.depth <= 0) return base;
+  const TAU = Math.PI * 2;
+  const phaseInc = TAU * o.rate / sr;
+  // 音分深度换算成读取指针最大偏移（采样），三角波按斜率补偿使峰值音分一致
+  const pitchSpan = Math.pow(2, o.depth / 1200) - 1;
+  let depthSamples = pitchSpan * sr / (TAU * o.rate);
+  if(o.wave === 'triangle') depthSamples *= Math.PI / 2;
+  const rightOffset = o.stereo * Math.PI / 180;
+  const phases = [];
+  for(let c = 0; c < nCh; c++) phases.push(c > 0 ? rightOffset : 0);
+  const n = b - a;
+  const fadeLen = Math.min(Math.floor(n / 2), Math.max(Math.round(sr * VIBRATO_EDGE_FADE_S), Math.ceil(depthSamples)));
+  let wetPeak = 0, outPeak = 0;
+  for(let i = a; i < b; i++){
+    let edge = 1;
+    if(fadeLen > 0){
+      const off = i - a;
+      if(off < fadeLen) edge = off / fadeLen;
+      else if(b - 1 - i < fadeLen) edge = (b - 1 - i) / fadeLen;
+    }
+    const mixEdge = mix * edge;
+    for(let c = 0; c < nCh; c++){
+      const src = chList[c];
+      const dst = out ? out[c] : null;
+      let ph = phases[c];
+      const lfo = o.wave === 'triangle' ? (2 / Math.PI) * Math.asin(Math.sin(ph)) : Math.sin(ph);
+      const pos = i + depthSamples * lfo;
+      const wet = vibratoSampleCubic(src, pos, len);
+      ph += phaseInc;
+      if(ph >= TAU) ph -= TAU * Math.floor(ph / TAU);
+      phases[c] = ph;
+      const v0 = src[i];
+      const v = v0 + (wet - v0) * mixEdge;
+      const diff = Math.abs(v - v0);
+      if(diff > wetPeak) wetPeak = diff;
+      if(dst){
+        dst[i] = v;
+        const av = Math.abs(v);
+        if(av > outPeak) outPeak = av;
+      }
+    }
+  }
+  let scaled = 1;
+  if(out && outPeak > 0.999){
+    scaled = 0.999 / outPeak;
+    for(let c = 0; c < nCh; c++){
+      const src = chList[c];
+      const dst = out[c];
+      for(let i = a; i < b; i++){
+        let v = src[i] + (dst[i] - src[i]) * scaled;
+        if(v > 0.999) v = 0.999;
+        else if(v < -0.999) v = -0.999;
+        dst[i] = v;
+      }
+    }
+    outPeak = 0.999;
+  }
+  return {out, peak: out ? outPeak : 0, scaled, active: wetPeak > 1e-7, wetPeak, mix, rate: o.rate, depth: o.depth, wave: o.wave, stereo: o.stereo};
+}
+async function applyVibrato(preset){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let autoPrefix = '';
+  const p = VIBRATO_PRESETS[preset];
+  if(p){
+    setVibratoControl(vibratoRate, vibratoRateVal, p.rate, vibratoRateText(p.rate), 'vibratoRateHz');
+    setVibratoControl(vibratoDepth, vibratoDepthVal, p.depth, vibratoDepthText(p.depth), 'vibratoDepthCents');
+    setVibratoControl(vibratoWave, null, p.wave, '', 'vibratoWave');
+    setVibratoControl(vibratoMix, vibratoMixVal, p.mix, vibratoPctText(p.mix), 'vibratoMixPct');
+    setVibratoControl(vibratoStereo, null, p.stereo, '', 'vibratoStereoDeg');
+    autoPrefix = preset === 'vocal' ? '已套用人声颤音，' : (preset === 'guitar' ? '已套用吉他颤音，' : '已套用磁带抖动，');
+    updateVibratoRangeText();
+  }
+  const opts = readVibratoOptions();
+  if(opts.depth <= 0){
+    showToast('深度为 0 音分，不会改变音频', true);
+    return;
+  }
+  const info = vibratoRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > VIBRATO_MAX_SECONDS){
+    showToast('单次颤音超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  const sig = deessSignalStats(originalBuffer, info.s, info.e);
+  if(sig.silent){
+    showToast('当前范围接近静音，无需颤音处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const rateText = vibratoRateText(opts.rate);
+  const depthText = vibratoDepthText(opts.depth);
+  const waveText = vibratoWaveText(opts.wave);
+  const stereoText = vibratoStereoText(opts.stereo);
+  const label = '颤音 ' + rateText + ' · ' + depthText + ' · 混合 ' + Math.round(opts.mix) + '% · ' + stereoText;
+  const metaTail = '颤音 ' + rateText + ' ' + depthText + ' ' + waveText + ' 混合 ' + Math.round(opts.mix) + '% 立体声' + opts.stereo + '°';
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const res = vibratoProcessRange(chList, sr, a, b, opts, true);
+  if(!res.active){
+    showToast('当前范围没有产生可听见的颤音，请增大深度或换一段更响的音频', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updateVibratoRangeText();
+  let msg = autoPrefix + '已应用颤音（' + rateText + '，' + depthText + '，' + waveText + '，混合 ' + Math.round(opts.mix) + '%，' + stereoText + '）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.89：VIBRATO 菜单 */
+if(vibratoBtn && vibratoMenu){
+  if(vibratoMenu.parentElement !== document.body) document.body.appendChild(vibratoMenu);
+  const positionVibratoMenu = ()=>{
+    if(!vibratoMenu || !vibratoBtn) return;
+    vibratoMenu.style.left = '0px';
+    vibratoMenu.style.top = '0px';
+    vibratoMenu.style.maxHeight = '';
+    const b = vibratoBtn.getBoundingClientRect();
+    const spaceBelow = Math.max(0, window.innerHeight - b.bottom - 16);
+    const spaceAbove = Math.max(0, b.top - 16);
+    const openBelow = spaceBelow >= spaceAbove;
+    const maxSpace = Math.max(120, Math.max(spaceBelow, spaceAbove));
+    vibratoMenu.style.maxHeight = Math.min(maxSpace, Math.max(160, window.innerHeight - 16)) + 'px';
+    const m = vibratoMenu.getBoundingClientRect();
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(window.innerWidth - m.width - 8, left));
+    let top = openBelow ? b.bottom + 8 : b.top - m.height - 8;
+    top = Math.max(8, Math.min(window.innerHeight - m.height - 8, top));
+    vibratoMenu.style.left = Math.round(left) + 'px';
+    vibratoMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionVibratoMenu = ()=>{
+    if(vibratoMenu && !vibratoMenu.classList.contains('hidden')) positionVibratoMenu();
+  };
+  window.addEventListener('scroll', repositionVibratoMenu, {passive: true});
+  window.addEventListener('resize', repositionVibratoMenu);
+  vibratoBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = vibratoMenu.classList.contains('hidden');
+    vibratoMenu.classList.toggle('hidden');
+    if(willOpen){
+      updateVibratoRangeText();
+      positionVibratoMenu();
+    }
+  });
+  vibratoMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.vibrato;
+    vibratoMenu.classList.add('hidden');
+    if(action === 'vocal' || action === 'guitar' || action === 'tape' || action === 'apply'){
+      applyVibrato(action === 'apply' ? false : action);
+    }
+  });
+  document.addEventListener('click', (e)=>{
+    if(vibratoMenu && !vibratoMenu.contains(e.target) && !vibratoBtn.contains(e.target)){
+      vibratoMenu.classList.add('hidden');
+    }
+  }, true);
+  if(vibratoRate){
+    const saved = parseFloat(localStorage.getItem('vibratoRateHz'));
+    if(Number.isFinite(saved)) vibratoRate.value = String(Math.min(VIBRATO_MAX_RATE_HZ, Math.max(VIBRATO_MIN_RATE_HZ, Math.round(saved * 10) / 10)));
+    if(vibratoRateVal) vibratoRateVal.textContent = vibratoRateText(vibratoRate.value);
+    vibratoRate.addEventListener('input', ()=>{
+      if(vibratoRateVal) vibratoRateVal.textContent = vibratoRateText(vibratoRate.value);
+      localStorage.setItem('vibratoRateHz', vibratoRate.value);
+      updateVibratoRangeText();
+    });
+  }
+  if(vibratoDepth){
+    const saved = parseFloat(localStorage.getItem('vibratoDepthCents'));
+    if(Number.isFinite(saved)) vibratoDepth.value = String(Math.min(VIBRATO_MAX_DEPTH_CENTS, Math.max(0, Math.round(saved / 5) * 5)));
+    if(vibratoDepthVal) vibratoDepthVal.textContent = vibratoDepthText(vibratoDepth.value);
+    vibratoDepth.addEventListener('input', ()=>{
+      if(vibratoDepthVal) vibratoDepthVal.textContent = vibratoDepthText(vibratoDepth.value);
+      localStorage.setItem('vibratoDepthCents', vibratoDepth.value);
+      updateVibratoRangeText();
+    });
+  }
+  if(vibratoWave){
+    const savedWave = localStorage.getItem('vibratoWave');
+    if(VIBRATO_WAVEFORMS.includes(savedWave)) vibratoWave.value = savedWave;
+    vibratoWave.addEventListener('change', ()=>{
+      localStorage.setItem('vibratoWave', vibratoWave.value);
+      updateVibratoRangeText();
+    });
+  }
+  if(vibratoMix){
+    const saved = parseFloat(localStorage.getItem('vibratoMixPct'));
+    if(Number.isFinite(saved)) vibratoMix.value = String(Math.min(100, Math.max(0, Math.round(saved / 5) * 5)));
+    if(vibratoMixVal) vibratoMixVal.textContent = vibratoPctText(vibratoMix.value);
+    vibratoMix.addEventListener('input', ()=>{
+      if(vibratoMixVal) vibratoMixVal.textContent = vibratoPctText(vibratoMix.value);
+      localStorage.setItem('vibratoMixPct', vibratoMix.value);
+      updateVibratoRangeText();
+    });
+  }
+  if(vibratoStereo){
+    const savedStereo = Number(localStorage.getItem('vibratoStereoDeg'));
+    if(VIBRATO_STEREO_DEGREES.includes(savedStereo)) vibratoStereo.value = String(savedStereo);
+    vibratoStereo.addEventListener('change', ()=>{
+      localStorage.setItem('vibratoStereoDeg', vibratoStereo.value);
+      updateVibratoRangeText();
+    });
+  }
+  if(vibratoSelOnly){
+    vibratoSelOnly.checked = localStorage.getItem('vibratoSelOnly') === 'true';
+    vibratoSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('vibratoSelOnly', vibratoSelOnly.checked ? 'true' : 'false');
+      updateVibratoRangeText();
+    });
+  }
+  updateVibratoRangeText();
 }
 const exportSpectrumBtn = $('exportSpectrumBtn');
 if(exportSpectrumBtn){
@@ -14912,5 +15278,3 @@ function normalizeBuffer(buffer, mode = 'peak', report){
 
 /* STABLE 1.34: 页面加载时恢复工作状态 */
 setTimeout(()=>{ restoreAutosave(); }, 500);
-
-
