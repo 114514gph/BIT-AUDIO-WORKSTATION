@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.90"><img src="https://img.shields.io/badge/STABLE-1.90-00ff88?style=flat-square" alt="Version STABLE 1.90"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.90.1"><img src="https://img.shields.io/badge/STABLE-1.90.1-00ff88?style=flat-square" alt="Version STABLE 1.90.1"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -266,14 +266,23 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.90</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.90.1 (Bugfix)</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.90.1 (Bugfix)
+- 修复 GRAPHIC EQ 菜单打开时，点击 NOISE、SILENCE、CHANNEL、BEAT、MARKER、DC、INFO、PITCH、METRO 按钮不会关闭均衡器菜单的问题；现在这些较早的菜单按钮也会先收起 GRAPHIC EQ，不会出现两个菜单叠在一起的情况
+- 修正版本说明中关于低采样率跳过频段的示例：44.1kHz 下 16kHz 频段可以正常使用，32kHz 等较低采样率下超出安全范围的频段才会自动跳过
+
+</details>
+
+<details>
+<summary><b>STABLE 1.90</b></summary>
 
 ### STABLE 1.90
 - 新增 GRAPHIC EQ 十段图形均衡器菜单：在现有三段实时 EQ 和高低通滤波之外，提供更细的离线音色塑形，适合人声、乐器、采样和整曲混音调整
 - 10 个固定频段：31Hz、62Hz、125Hz、250Hz、500Hz、1kHz、2kHz、4kHz、8kHz、16kHz，每段 -12~+12 dB、步进 0.5 dB；菜单顶部直接显示「应用十段均衡」，并带频段与采样率读数、当前处理范围提示
 - 内置「人声清晰」「低音增强」「V 形流行」「温暖复古」「电话听筒」五个一键预设，分别针对齿音清晰度、低频厚度、流行 V 形曲线、温暖复古听感和电话中频染色；也可以随时用「重置为平坦」恢复零增益
 - 处理采用逐声道级联 peaking biquad（Q=1.4），选区起点前留 0.2 秒预热避免零状态瞬态；选区首尾做 5 ms 干湿交叉淡化，防止边界爆音
-- 采样率不足以支持高频段时，例如 44.1kHz 下的 16kHz，会自动跳过并在菜单里说明可用频段数量；采样率非法或所有非零频段都不可用时会提示原因，不写入无效历史
+- 采样率不足以支持高频段时，例如 32kHz 下的 16kHz，会自动跳过并在菜单里说明可用频段数量；采样率非法或所有非零频段都不可用时会提示原因，不写入无效历史
 - 支持仅选区处理，处理结果进入撤销栈，播放列表条目的 buffer 会同步更新，时长和已有标记保持不变；输出峰值超过 0.999 时对处理区间整体缩放保护
 - 全平坦、接近静音、选区为空或过短、未勾选仅选区但没有选区等情况都会提示，不会写入历史；十段增益和「仅选区」开关会记住，单次处理上限 10 分钟
 - 菜单在桌面和手机端自动选择上下空间，内容超出可视高度时可滚动，不遮挡按钮；十个频段滑块优先展示，五个预设放在下方按需滚动选择

@@ -3242,6 +3242,7 @@ if(noiseBtn){
     e.stopPropagation();
     silenceMenu.classList.add('hidden');
     channelMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     noiseMenu.classList.toggle('hidden');
   });
 }
@@ -3545,6 +3546,7 @@ if(silenceBtn){
     e.stopPropagation();
     noiseMenu.classList.add('hidden');
     channelMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     silenceMenu.classList.toggle('hidden');
   });
 }
@@ -3744,6 +3746,7 @@ if(channelBtn){
     e.stopPropagation();
     noiseMenu.classList.add('hidden');
     silenceMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     channelMenu.classList.toggle('hidden');
   });
 }
@@ -3960,6 +3963,7 @@ if(beatBtn){
     noiseMenu.classList.add('hidden');
     silenceMenu.classList.add('hidden');
     channelMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     beatMenu.classList.toggle('hidden');
   });
 }
@@ -5150,6 +5154,7 @@ if(markerBtn && markerMenu){
     if(silenceMenu) silenceMenu.classList.add('hidden');
     if(channelMenu) channelMenu.classList.add('hidden');
     if(beatMenu) beatMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     markerMenu.classList.toggle('hidden');
   });
 
@@ -10819,6 +10824,7 @@ if(dcBtn && dcMenu){
     if(channelMenu) channelMenu.classList.add('hidden');
     if(beatMenu) beatMenu.classList.add('hidden');
     if(markerMenu) markerMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     dcMenu.classList.toggle('hidden');
   });
 
@@ -10938,6 +10944,7 @@ if(infoBtn && infoMenu){
     if(beatMenu) beatMenu.classList.add('hidden');
     if(markerMenu) markerMenu.classList.add('hidden');
     if(dcMenu) dcMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     updateAudioInfo();
     infoMenu.classList.toggle('hidden');
   });
@@ -10958,6 +10965,7 @@ if(pitchBtn && pitchMenu){
     if(dcMenu) dcMenu.classList.add('hidden');
     if(infoMenu) infoMenu.classList.add('hidden');
     if(metroMenu) metroMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     pitchMenu.classList.toggle('hidden');
   });
   pitchMenu.addEventListener('click', (e)=>{
@@ -11004,6 +11012,7 @@ if(metroBtn && metroMenu){
     if(dcMenu) dcMenu.classList.add('hidden');
     if(infoMenu) infoMenu.classList.add('hidden');
     if(pitchMenu) pitchMenu.classList.add('hidden');
+    if(graphicEqMenu) graphicEqMenu.classList.add('hidden');
     metroMenu.classList.toggle('hidden');
   });
   metroMenu.addEventListener('click', (e)=>{
