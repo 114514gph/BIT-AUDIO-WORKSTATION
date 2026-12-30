@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.89"><img src="https://img.shields.io/badge/STABLE-1.89-00ff88?style=flat-square" alt="Version STABLE 1.89"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.90"><img src="https://img.shields.io/badge/STABLE-1.90-00ff88?style=flat-square" alt="Version STABLE 1.90"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -29,7 +29,7 @@
 - **纯前端处理** — 所有音频运算在浏览器本地完成，文件不上传服务器，隐私安全
 - **复古像素风** — CRT 扫描线效果 + 霓虹配色 + 像素字体，沉浸式复古体验
 - **实时音频链** — AudioWorklet 驱动，所有参数拖动即时生效，零延迟
-- **完整效果链** — bitcrush / noise gate / EQ / compressor / reverb / delay / chorus / flanger / phaser / tremolo / auto-wah / ring-mod / vibrato / pan / dither
+- **完整效果链** — bitcrush / noise gate / EQ / compressor / reverb / delay / chorus / flanger / phaser / tremolo / auto-wah / ring-mod / vibrato / graphic-eq / pan / dither
 - **多格式导出** — WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue 标记）/ MP3（可调比特率，可带 ID3v2.3、章节和封面）/ OGG / FLAC，编码库内置
 - **响应式布局** — 电脑端多栏布局，移动端自动适配，手机也能流畅使用
 
@@ -159,6 +159,7 @@ python3 -m http.server 8080
 | 自动哇音 | AUTO-WAH 用输入包络驱动的带通滤波器，声音越大扫得越高（或反向），做出放克吉他、贝斯和说话感律动：灵敏度 0~100%、起音 1~50 ms、释放 20~800 ms、低频 60~2000 Hz、高频 500~12000 Hz、共振 Q 0.5~12、混合 0~100% 可调；提供「经典放克」「贝斯律动」「复古人声」三个预设，立体声共用包络保持声像稳定，支持仅选区、撤销重做、播放列表同步和峰值保护 |
 | 环形调制 | RING MOD 把原声和 20~2000 Hz 载波逐样本相乘，生成和频与差频，做出机器人声、金属敲击和科幻电音质感：频率 20~2000 Hz、正弦波/方波/三角波/锯齿波四种波形、混合 0~100%、立体声右声道 0°/90°/180° 载波相差可调；提供「机器人声」「金属质感」「外星电音」三个预设，支持仅选区、撤销重做、播放列表同步和峰值保护，单声道素材保持单声道 |
 | 音高颤音 | VIBRATO 用 0.2~12 Hz 的 LFO 让读取指针前后摆动，周期性改变音高，和只改变音量的 TREMOLO 不同：深度 0~200 音分（±音分）、正弦波/三角波、混合 0~100%、立体声右声道 0°/90°/180° 相位差可调；提供「人声颤音」「吉他颤音」「磁带抖动」三个预设，读取指针采用三次插值，支持仅选区、撤销重做、播放列表同步和峰值保护，单声道素材保持单声道 |
+| 十段图形均衡 | GRAPHIC EQ 提供 31Hz、62Hz、125Hz、250Hz、500Hz、1kHz、2kHz、4kHz、8kHz、16kHz 十个固定频段，每段 -12~+12 dB、步进 0.5 dB；内置「人声清晰」「低音增强」「V 形流行」「温暖复古」「电话听筒」五个预设，也能逐段手动调好参数后一键应用。处理采用逐声道级联 peaking biquad（Q=1.4），选区前留 0.2 秒预热，处理边缘做 5 ms 干湿交叉淡化；低采样率下不可用的高频段会自动跳过并提示，输出超过满刻度时整体缩放保护。支持仅选区、撤销重做、播放列表同步，时长和标记保持不变，参数会记住，单次处理上限 10 分钟 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -265,7 +266,22 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.89</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.90</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.90
+- 新增 GRAPHIC EQ 十段图形均衡器菜单：在现有三段实时 EQ 和高低通滤波之外，提供更细的离线音色塑形，适合人声、乐器、采样和整曲混音调整
+- 10 个固定频段：31Hz、62Hz、125Hz、250Hz、500Hz、1kHz、2kHz、4kHz、8kHz、16kHz，每段 -12~+12 dB、步进 0.5 dB；菜单顶部直接显示「应用十段均衡」，并带频段与采样率读数、当前处理范围提示
+- 内置「人声清晰」「低音增强」「V 形流行」「温暖复古」「电话听筒」五个一键预设，分别针对齿音清晰度、低频厚度、流行 V 形曲线、温暖复古听感和电话中频染色；也可以随时用「重置为平坦」恢复零增益
+- 处理采用逐声道级联 peaking biquad（Q=1.4），选区起点前留 0.2 秒预热避免零状态瞬态；选区首尾做 5 ms 干湿交叉淡化，防止边界爆音
+- 采样率不足以支持高频段时，例如 44.1kHz 下的 16kHz，会自动跳过并在菜单里说明可用频段数量；采样率非法或所有非零频段都不可用时会提示原因，不写入无效历史
+- 支持仅选区处理，处理结果进入撤销栈，播放列表条目的 buffer 会同步更新，时长和已有标记保持不变；输出峰值超过 0.999 时对处理区间整体缩放保护
+- 全平坦、接近静音、选区为空或过短、未勾选仅选区但没有选区等情况都会提示，不会写入历史；十段增益和「仅选区」开关会记住，单次处理上限 10 分钟
+- 菜单在桌面和手机端自动选择上下空间，内容超出可视高度时可滚动，不遮挡按钮；十个频段滑块优先展示，五个预设放在下方按需滚动选择
+
+</details>
+
+<details>
+<summary><b>STABLE 1.89</b></summary>
 
 ### STABLE 1.89
 - 新增 VIBRATO 音高颤音菜单：用 LFO 让读取指针前后摆动，周期性改变音高，做出歌唱颤音、吉他揉弦和磁带抖动，和只改变音量的 TREMOLO 是两种不同效果
