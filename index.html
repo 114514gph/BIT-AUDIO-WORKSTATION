@@ -909,6 +909,58 @@
           <div class="dropdown-item" data-geq="telephone">电话听筒并应用</div>
           <div class="dropdown-item" data-geq="flat">重置为平坦</div>
         </div>
+        <button class="btn demo-btn" id="mbcBtn" title="多段压缩：分成低、中、高三个频段独立压缩，控制动态同时保持清晰度">&#8801; MULTIBAND</button>
+        <div class="dropdown-menu hidden" id="mbcMenu">
+          <div class="dropdown-item" data-mbc="apply">应用多段压缩（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="mbc-row">
+            <span class="mbc-label">分频</span>
+            <select id="mbcSplitLow" class="mbc-select" aria-label="低中分频 Hz">
+              <option value="120">120 Hz</option>
+              <option value="160">160 Hz</option>
+              <option value="200" selected>200 Hz</option>
+              <option value="250">250 Hz</option>
+              <option value="320">320 Hz</option>
+            </select>
+            <span class="mbc-arrow">/</span>
+            <select id="mbcSplitHigh" class="mbc-select" aria-label="中高分频 Hz">
+              <option value="1500">1.5 kHz</option>
+              <option value="2000" selected>2 kHz</option>
+              <option value="2500">2.5 kHz</option>
+              <option value="3000">3 kHz</option>
+              <option value="4000">4 kHz</option>
+            </select>
+          </div>
+          <div class="mbc-band-title"><span>LOW · 低频</span><span>阈值 / 比率 / 补偿</span></div>
+          <div class="mbc-row"><span class="mbc-label">阈值</span><input type="range" id="mbcLowThresh" min="-40" max="0" step="1" value="-24" aria-label="低频阈值 dB"><span class="mbc-val" id="mbcLowThreshVal">-24 dB</span></div>
+          <div class="mbc-row"><span class="mbc-label">比率</span><input type="range" id="mbcLowRatio" min="1" max="8" step="0.5" value="2.5" aria-label="低频压缩比率"><span class="mbc-val" id="mbcLowRatioVal">2.5:1</span></div>
+          <div class="mbc-row"><span class="mbc-label">补偿</span><input type="range" id="mbcLowGain" min="-12" max="12" step="0.5" value="0" aria-label="低频补偿增益 dB"><span class="mbc-val" id="mbcLowGainVal">0 dB</span></div>
+          <div class="mbc-band-title"><span>MID · 中频</span><span>阈值 / 比率 / 补偿</span></div>
+          <div class="mbc-row"><span class="mbc-label">阈值</span><input type="range" id="mbcMidThresh" min="-40" max="0" step="1" value="-24" aria-label="中频阈值 dB"><span class="mbc-val" id="mbcMidThreshVal">-24 dB</span></div>
+          <div class="mbc-row"><span class="mbc-label">比率</span><input type="range" id="mbcMidRatio" min="1" max="8" step="0.5" value="2.5" aria-label="中频压缩比率"><span class="mbc-val" id="mbcMidRatioVal">2.5:1</span></div>
+          <div class="mbc-row"><span class="mbc-label">补偿</span><input type="range" id="mbcMidGain" min="-12" max="12" step="0.5" value="0" aria-label="中频补偿增益 dB"><span class="mbc-val" id="mbcMidGainVal">0 dB</span></div>
+          <div class="mbc-band-title"><span>HIGH · 高频</span><span>阈值 / 比率 / 补偿</span></div>
+          <div class="mbc-row"><span class="mbc-label">阈值</span><input type="range" id="mbcHighThresh" min="-40" max="0" step="1" value="-26" aria-label="高频阈值 dB"><span class="mbc-val" id="mbcHighThreshVal">-26 dB</span></div>
+          <div class="mbc-row"><span class="mbc-label">比率</span><input type="range" id="mbcHighRatio" min="1" max="8" step="0.5" value="2" aria-label="高频压缩比率"><span class="mbc-val" id="mbcHighRatioVal">2:1</span></div>
+          <div class="mbc-row"><span class="mbc-label">补偿</span><input type="range" id="mbcHighGain" min="-12" max="12" step="0.5" value="0" aria-label="高频补偿增益 dB"><span class="mbc-val" id="mbcHighGainVal">0 dB</span></div>
+          <div class="mbc-band-title"><span>GLOBAL · 全局</span><span>起音 / 释放 / 混合</span></div>
+          <div class="mbc-row"><span class="mbc-label">起音</span><input type="range" id="mbcAttack" min="1" max="100" step="1" value="10" aria-label="压缩起音毫秒"><span class="mbc-val" id="mbcAttackVal">10 ms</span></div>
+          <div class="mbc-row"><span class="mbc-label">释放</span><input type="range" id="mbcRelease" min="20" max="1000" step="10" value="180" aria-label="压缩释放毫秒"><span class="mbc-val" id="mbcReleaseVal">180 ms</span></div>
+          <div class="mbc-row"><span class="mbc-label">混合</span><input type="range" id="mbcMix" min="0" max="100" step="5" value="100" aria-label="多段压缩湿声混合百分比"><span class="mbc-val" id="mbcMixVal">100%</span></div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="mbcSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row mbc-info-row">
+            <span id="mbcBandVal">分频 200 / 2k Hz</span>
+            <span id="mbcRangeVal">--</span>
+          </div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-mbc="master">母带平衡并应用</div>
+          <div class="dropdown-item" data-mbc="vocal">人声贴合并应用</div>
+          <div class="dropdown-item" data-mbc="drum">鼓组冲击并应用</div>
+          <div class="dropdown-item" data-mbc="reset">恢复默认设置</div>
+        </div>
 
       </div>
 
@@ -1338,7 +1390,7 @@
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.90.1 (Bugfix) <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2026 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.91 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2027 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 

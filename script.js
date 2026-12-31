@@ -4348,6 +4348,29 @@ const graphicEqMenu = $('graphicEqMenu');
 const geqSelOnly = $('geqSelOnly');
 const geqInfoVal = $('geqInfoVal');
 const geqRangeVal = $('geqRangeVal');
+// STABLE 1.91：多段压缩器
+const mbcBtn = $('mbcBtn');
+const mbcMenu = $('mbcMenu');
+const mbcSplitLow = $('mbcSplitLow');
+const mbcSplitHigh = $('mbcSplitHigh');
+const mbcLowThresh = $('mbcLowThresh');
+const mbcLowRatio = $('mbcLowRatio');
+const mbcLowGain = $('mbcLowGain');
+const mbcMidThresh = $('mbcMidThresh');
+const mbcMidRatio = $('mbcMidRatio');
+const mbcMidGain = $('mbcMidGain');
+const mbcHighThresh = $('mbcHighThresh');
+const mbcHighRatio = $('mbcHighRatio');
+const mbcHighGain = $('mbcHighGain');
+const mbcAttack = $('mbcAttack');
+const mbcAttackVal = $('mbcAttackVal');
+const mbcRelease = $('mbcRelease');
+const mbcReleaseVal = $('mbcReleaseVal');
+const mbcMix = $('mbcMix');
+const mbcMixVal = $('mbcMixVal');
+const mbcSelOnly = $('mbcSelOnly');
+const mbcBandVal = $('mbcBandVal');
+const mbcRangeVal = $('mbcRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -10708,6 +10731,542 @@ if(graphicEqBtn && graphicEqMenu){
     });
   }
   updateGeqInfo();
+}
+
+/* ============ STABLE 1.91：多段压缩器 ============ */
+const MBC_MAX_SECONDS = 600;
+const MBC_EDGE_FADE_S = 0.005;
+const MBC_SPLITS_LOW = [120, 160, 200, 250, 320];
+const MBC_SPLITS_HIGH = [1500, 2000, 2500, 3000, 4000];
+const MBC_DEFAULTS = {
+  splitLow: 200, splitHigh: 2000,
+  bands: [
+    {thresh: -24, ratio: 2.5, gain: 0},
+    {thresh: -24, ratio: 2.5, gain: 0},
+    {thresh: -26, ratio: 2, gain: 0}
+  ],
+  attackMs: 10, releaseMs: 180, mix: 100
+};
+const MBC_PRESET_LABELS = {master: '母带平衡', vocal: '人声贴合', drum: '鼓组冲击'};
+const MBC_PRESETS = {
+  master: {
+    splitLow: 200, splitHigh: 2000,
+    bands: [
+      {thresh: -22, ratio: 2.5, gain: 0},
+      {thresh: -24, ratio: 2, gain: 0},
+      {thresh: -26, ratio: 2, gain: 0}
+    ],
+    attackMs: 15, releaseMs: 180, mix: 100
+  },
+  vocal: {
+    splitLow: 200, splitHigh: 2500,
+    bands: [
+      {thresh: -30, ratio: 2.5, gain: -1.5},
+      {thresh: -26, ratio: 3.5, gain: 2},
+      {thresh: -30, ratio: 2, gain: 1}
+    ],
+    attackMs: 8, releaseMs: 120, mix: 100
+  },
+  drum: {
+    splitLow: 160, splitHigh: 2000,
+    bands: [
+      {thresh: -24, ratio: 3, gain: 1.5},
+      {thresh: -20, ratio: 2.5, gain: 0},
+      {thresh: -20, ratio: 2, gain: 1}
+    ],
+    attackMs: 5, releaseMs: 80, mix: 100
+  }
+};
+const MBC_SLIDERS = [
+  {id: 'mbcLowThresh', valId: 'mbcLowThreshVal', key: 'mbcLowThresh', min: -40, max: 0, step: 1, def: -24, fmt: 'db'},
+  {id: 'mbcLowRatio', valId: 'mbcLowRatioVal', key: 'mbcLowRatio', min: 1, max: 8, step: 0.5, def: 2.5, fmt: 'ratio'},
+  {id: 'mbcLowGain', valId: 'mbcLowGainVal', key: 'mbcLowGain', min: -12, max: 12, step: 0.5, def: 0, fmt: 'db'},
+  {id: 'mbcMidThresh', valId: 'mbcMidThreshVal', key: 'mbcMidThresh', min: -40, max: 0, step: 1, def: -24, fmt: 'db'},
+  {id: 'mbcMidRatio', valId: 'mbcMidRatioVal', key: 'mbcMidRatio', min: 1, max: 8, step: 0.5, def: 2.5, fmt: 'ratio'},
+  {id: 'mbcMidGain', valId: 'mbcMidGainVal', key: 'mbcMidGain', min: -12, max: 12, step: 0.5, def: 0, fmt: 'db'},
+  {id: 'mbcHighThresh', valId: 'mbcHighThreshVal', key: 'mbcHighThresh', min: -40, max: 0, step: 1, def: -26, fmt: 'db'},
+  {id: 'mbcHighRatio', valId: 'mbcHighRatioVal', key: 'mbcHighRatio', min: 1, max: 8, step: 0.5, def: 2, fmt: 'ratio'},
+  {id: 'mbcHighGain', valId: 'mbcHighGainVal', key: 'mbcHighGain', min: -12, max: 12, step: 0.5, def: 0, fmt: 'db'},
+  {id: 'mbcAttack', valId: 'mbcAttackVal', key: 'mbcAttackMs', min: 1, max: 100, step: 1, def: 10, fmt: 'ms'},
+  {id: 'mbcRelease', valId: 'mbcReleaseVal', key: 'mbcReleaseMs', min: 20, max: 1000, step: 10, def: 180, fmt: 'ms'},
+  {id: 'mbcMix', valId: 'mbcMixVal', key: 'mbcMix', min: 0, max: 100, step: 5, def: 100, fmt: 'pct'}
+];
+const MBC_PRESET_KEYS = ['mbcLowThresh', 'mbcLowRatio', 'mbcLowGain', 'mbcMidThresh', 'mbcMidRatio', 'mbcMidGain', 'mbcHighThresh', 'mbcHighRatio', 'mbcHighGain', 'mbcAttackMs', 'mbcReleaseMs', 'mbcMix'];
+function mbcNormValue(v, min, max, step, fallback){
+  const n = Number(v);
+  if(!Number.isFinite(n)) return fallback;
+  const clamped = Math.min(max, Math.max(min, n));
+  const r = Math.round((clamped - min) / step) * step + min;
+  return Number(r.toFixed(4));
+}
+function mbcPick(v, list, fallback){
+  const n = Number(v);
+  return list.indexOf(n) >= 0 ? n : fallback;
+}
+function mbcDbText(v){
+  let n = Number(v);
+  if(!Number.isFinite(n)) n = 0;
+  if(Math.abs(n) < 1e-9) n = 0;
+  return (n > 0 ? '+' : '') + (Math.abs(n % 1) < 1e-9 ? String(Math.round(n)) : n.toFixed(1)) + ' dB';
+}
+function mbcRatioText(v){
+  const n = Number(v);
+  return (Math.abs(n - Math.round(n)) < 1e-9 ? String(Math.round(n)) : n.toFixed(1)) + ':1';
+}
+function mbcMsText(v){ return Math.round(Number(v)) + ' ms'; }
+function mbcPctText(v){ return Math.round(Number(v)) + '%'; }
+function mbcFreqText(f){
+  const n = Number(f);
+  if(n >= 1000) return (Math.abs(n / 1000 - Math.round(n / 1000)) < 1e-9 ? String(Math.round(n / 1000)) : (n / 1000).toFixed(1)) + 'k';
+  return String(Math.round(n));
+}
+function mbcFmtValue(v, fmt){
+  if(fmt === 'db') return mbcDbText(v);
+  if(fmt === 'ratio') return mbcRatioText(v);
+  if(fmt === 'ms') return mbcMsText(v);
+  return mbcPctText(v);
+}
+function mbcSliderDef(key){ return MBC_SLIDERS.find(d => d.key === key) || null; }
+function readMbcOptions(){
+  const th = (el, key, min, max, step, fallback) => {
+    const def = mbcSliderDef(key);
+    return mbcNormValue(el ? el.value : fallback, min, max, step, fallback);
+  };
+  return {
+    splitLow: mbcPick(mbcSplitLow && mbcSplitLow.value, MBC_SPLITS_LOW, MBC_DEFAULTS.splitLow),
+    splitHigh: mbcPick(mbcSplitHigh && mbcSplitHigh.value, MBC_SPLITS_HIGH, MBC_DEFAULTS.splitHigh),
+    bands: [
+      {thresh: th(mbcLowThresh, 'mbcLowThresh', -40, 0, 1, -24), ratio: th(mbcLowRatio, 'mbcLowRatio', 1, 8, 0.5, 2.5), gain: th(mbcLowGain, 'mbcLowGain', -12, 12, 0.5, 0)},
+      {thresh: th(mbcMidThresh, 'mbcMidThresh', -40, 0, 1, -24), ratio: th(mbcMidRatio, 'mbcMidRatio', 1, 8, 0.5, 2.5), gain: th(mbcMidGain, 'mbcMidGain', -12, 12, 0.5, 0)},
+      {thresh: th(mbcHighThresh, 'mbcHighThresh', -40, 0, 1, -26), ratio: th(mbcHighRatio, 'mbcHighRatio', 1, 8, 0.5, 2), gain: th(mbcHighGain, 'mbcHighGain', -12, 12, 0.5, 0)}
+    ],
+    attackMs: th(mbcAttack, 'mbcAttackMs', 1, 100, 1, 10),
+    releaseMs: th(mbcRelease, 'mbcReleaseMs', 20, 1000, 10, 180),
+    mix: th(mbcMix, 'mbcMix', 0, 100, 5, 100),
+    selOnly: !!(mbcSelOnly && mbcSelOnly.checked)
+  };
+}
+function mbcNormalizeOptions(opts){
+  const src = opts || {};
+  const srcBands = Array.isArray(src.bands) ? src.bands : [];
+  return {
+    splitLow: mbcPick(src.splitLow, MBC_SPLITS_LOW, MBC_DEFAULTS.splitLow),
+    splitHigh: mbcPick(src.splitHigh, MBC_SPLITS_HIGH, MBC_DEFAULTS.splitHigh),
+    bands: [0, 1, 2].map(i => {
+      const b = srcBands[i] || {};
+      const d = MBC_DEFAULTS.bands[i];
+      return {
+        thresh: mbcNormValue(b.thresh, -40, 0, 1, d.thresh),
+        ratio: mbcNormValue(b.ratio, 1, 8, 0.5, d.ratio),
+        gain: mbcNormValue(b.gain, -12, 12, 0.5, d.gain)
+      };
+    }),
+    attackMs: mbcNormValue(src.attackMs, 1, 100, 1, MBC_DEFAULTS.attackMs),
+    releaseMs: mbcNormValue(src.releaseMs, 20, 1000, 10, MBC_DEFAULTS.releaseMs),
+    mix: mbcNormValue(src.mix, 0, 100, 5, MBC_DEFAULTS.mix),
+    selOnly: !!src.selOnly
+  };
+}
+function mbcEffectiveSplits(opts, sr){
+  const o = mbcNormalizeOptions(opts);
+  let low = Math.min(o.splitLow, sr * 0.12);
+  let high = Math.min(o.splitHigh, sr * 0.42);
+  if(high < low * 2){
+    high = Math.min(sr * 0.45, low * 3);
+    if(high <= low * 1.2) low = Math.max(20, high * 0.3);
+  }
+  return {low, high};
+}
+function mbcRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readMbcOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.02 - 1e-9) return {error: '范围太短，至少需要 0.02 秒'};
+  return {s, e, selOnly: opts.selOnly};
+}
+function updateMbcInfo(){
+  if(mbcBandVal){
+    const opts = readMbcOptions();
+    mbcBandVal.textContent = '分频 ' + mbcFreqText(opts.splitLow) + ' / ' + mbcFreqText(opts.splitHigh) + ' Hz';
+  }
+  if(mbcRangeVal){
+    const info = mbcRangeInfo();
+    mbcRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function mbcSetSlider(def, value, save){
+  if(!def) return;
+  const v = mbcNormValue(value, def.min, def.max, def.step, def.def);
+  const el = $(def.id);
+  const label = $(def.valId);
+  if(el) el.value = String(v);
+  if(label) label.textContent = mbcFmtValue(v, def.fmt);
+  if(save) localStorage.setItem(def.key, String(v));
+}
+function mbcSetSelect(id, key, value, list, fallback, save){
+  const v = mbcPick(value, list, fallback);
+  const el = $(id);
+  if(el) el.value = String(v);
+  if(save) localStorage.setItem(key, String(v));
+  return v;
+}
+function setMbcPreset(key){
+  const p = MBC_PRESETS[key];
+  if(!p) return false;
+  mbcSetSelect('mbcSplitLow', 'mbcSplitLow', p.splitLow, MBC_SPLITS_LOW, MBC_DEFAULTS.splitLow, true);
+  mbcSetSelect('mbcSplitHigh', 'mbcSplitHigh', p.splitHigh, MBC_SPLITS_HIGH, MBC_DEFAULTS.splitHigh, true);
+  const vals = [
+    p.bands[0].thresh, p.bands[0].ratio, p.bands[0].gain,
+    p.bands[1].thresh, p.bands[1].ratio, p.bands[1].gain,
+    p.bands[2].thresh, p.bands[2].ratio, p.bands[2].gain,
+    p.attackMs, p.releaseMs, p.mix
+  ];
+  MBC_PRESET_KEYS.forEach((k, i) => mbcSetSlider(mbcSliderDef(k), vals[i], true));
+  updateMbcInfo();
+  return true;
+}
+function resetMbcControls(){
+  const d = mbcNormalizeOptions({splitLow: MBC_DEFAULTS.splitLow, splitHigh: MBC_DEFAULTS.splitHigh, bands: MBC_DEFAULTS.bands, attackMs: MBC_DEFAULTS.attackMs, releaseMs: MBC_DEFAULTS.releaseMs, mix: MBC_DEFAULTS.mix});
+  mbcSetSelect('mbcSplitLow', 'mbcSplitLow', d.splitLow, MBC_SPLITS_LOW, MBC_DEFAULTS.splitLow, true);
+  mbcSetSelect('mbcSplitHigh', 'mbcSplitHigh', d.splitHigh, MBC_SPLITS_HIGH, MBC_DEFAULTS.splitHigh, true);
+  const vals = [
+    d.bands[0].thresh, d.bands[0].ratio, d.bands[0].gain,
+    d.bands[1].thresh, d.bands[1].ratio, d.bands[1].gain,
+    d.bands[2].thresh, d.bands[2].ratio, d.bands[2].gain,
+    d.attackMs, d.releaseMs, d.mix
+  ];
+  MBC_PRESET_KEYS.forEach((k, i) => mbcSetSlider(mbcSliderDef(k), vals[i], true));
+  updateMbcInfo();
+}
+// Linkwitz-Riley 2 阶分频：Q=0.5 的 biquad，低/高输出幅度和为 1
+function mbcBiquad(type, freq, sr){
+  const f = Math.max(10, Math.min(freq, sr * 0.49));
+  const w = 2 * Math.PI * f / sr;
+  const c = Math.cos(w), s = Math.sin(w);
+  const a0 = 1 + s;
+  const q0 = 1 - c, q1 = 1 + c;
+  let b0, b1, b2;
+  if(type === 'lp'){
+    b0 = q0 / (2 * a0); b1 = q0 / a0; b2 = b0;
+  }else{
+    b0 = q1 / (2 * a0); b1 = -q1 / a0; b2 = b0;
+  }
+  return {b0, b1, b2, a1: -2 * c / a0, a2: (1 - s) / a0, s1: 0, s2: 0};
+}
+function mbcRangeSilent(buffer, s, e){
+  if(!buffer) return true;
+  const sr = buffer.sampleRate;
+  const from = Math.max(0, Math.floor(s * sr));
+  const to = Math.min(buffer.length, Math.ceil(e * sr));
+  if(to <= from) return true;
+  const step = Math.max(1, Math.floor((to - from) / 200000));
+  let sum = 0, cnt = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const d = buffer.getChannelData(c);
+    for(let i = from; i < to; i += step){ sum += d[i] * d[i]; cnt++; }
+  }
+  return Math.sqrt(cnt ? sum / cnt : 0) < 1e-6;
+}
+function mbcProcessRange(chList, sr, a, b, opts){
+  const o = mbcNormalizeOptions(opts);
+  const out = chList.map(src => new Float32Array(src));
+  const splits = mbcEffectiveSplits(o, sr);
+  const hasDynamics = o.bands.some(bd => bd.ratio > 1.0001);
+  const hasGain = o.bands.some(bd => Math.abs(bd.gain) >= 0.01);
+  if(b <= a || o.mix <= 0 || (!hasDynamics && !hasGain)){
+    return {out, splits, peak: 0, scaled: 1, maxGrDb: 0, processed: false};
+  }
+  const warmTarget = Math.max(Math.round(sr * 0.2), Math.round(sr * Math.min(2, Math.max(o.attackMs, o.releaseMs) / 1000)), 256);
+  const start = Math.max(0, a - Math.min(a, warmTarget));
+  const fade = Math.min(Math.round(sr * MBC_EDGE_FADE_S), Math.max(0, Math.floor((b - a) / 4)));
+  const attCoef = Math.exp(-1 / (Math.max(1, o.attackMs) * 0.001 * sr));
+  const relCoef = Math.exp(-1 / (Math.max(1, o.releaseMs) * 0.001 * sr));
+  const nCh = chList.length;
+  const filters = [];
+  for(let c = 0; c < nCh; c++){
+    filters.push({
+      loLp: mbcBiquad('lp', splits.low, sr),
+      loHp: mbcBiquad('hp', splits.low, sr),
+      midLp: mbcBiquad('lp', splits.high, sr),
+      hiHp: mbcBiquad('hp', splits.high, sr)
+    });
+  }
+  const lowBuf = new Float64Array(nCh), midBuf = new Float64Array(nCh), highBuf = new Float64Array(nCh);
+  const bands = o.bands.map(bd => ({
+    threshLin: Math.pow(10, bd.thresh / 20),
+    ratio: bd.ratio,
+    exp: 1 / bd.ratio - 1,
+    makeupLin: Math.pow(10, bd.gain / 20),
+    env: 0,
+    minGr: 1,
+    active: bd.ratio > 1.0001
+  }));
+  const wetMix = o.mix / 100;
+  let peak = 0;
+  for(let i = start; i < b; i++){
+    for(let c = 0; c < nCh; c++){
+      const f = filters[c];
+      const x = chList[c][i];
+      const f1 = f.loLp;
+      const y1 = f1.b0 * x + f1.s1;
+      f1.s1 = f1.b1 * x - f1.a1 * y1 + f1.s2;
+      f1.s2 = f1.b2 * x - f1.a2 * y1;
+      lowBuf[c] = y1;
+      const f2 = f.loHp;
+      const y2 = f2.b0 * x + f2.s1;
+      f2.s1 = f2.b1 * x - f2.a1 * y2 + f2.s2;
+      f2.s2 = f2.b2 * x - f2.a2 * y2;
+      // LR2 高通支路反相后与低通同相相加，幅度保持平直
+      const rest = -y2;
+      const f3 = f.midLp;
+      const y3 = f3.b0 * rest + f3.s1;
+      f3.s1 = f3.b1 * rest - f3.a1 * y3 + f3.s2;
+      f3.s2 = f3.b2 * rest - f3.a2 * y3;
+      midBuf[c] = y3;
+      const f4 = f.hiHp;
+      const y4 = f4.b0 * rest + f4.s1;
+      f4.s1 = f4.b1 * rest - f4.a1 * y4 + f4.s2;
+      f4.s2 = f4.b2 * rest - f4.a2 * y4;
+      highBuf[c] = -y4;
+    }
+    let l0 = 0, l1 = 0, l2 = 0;
+    for(let c = 0; c < nCh; c++){
+      let v = Math.abs(lowBuf[c]); if(v > l0) l0 = v;
+      v = Math.abs(midBuf[c]); if(v > l1) l1 = v;
+      v = Math.abs(highBuf[c]); if(v > l2) l2 = v;
+    }
+    let bd = bands[0];
+    let coef = l0 > bd.env ? attCoef : relCoef;
+    bd.env = coef * bd.env + (1 - coef) * l0;
+    let g0 = bd.makeupLin;
+    if(bd.active && bd.env > bd.threshLin){
+      const gr = Math.pow(bd.env / bd.threshLin, bd.exp);
+      g0 *= gr;
+      if(gr < bd.minGr) bd.minGr = gr;
+    }
+    bd = bands[1];
+    coef = l1 > bd.env ? attCoef : relCoef;
+    bd.env = coef * bd.env + (1 - coef) * l1;
+    let g1 = bd.makeupLin;
+    if(bd.active && bd.env > bd.threshLin){
+      const gr = Math.pow(bd.env / bd.threshLin, bd.exp);
+      g1 *= gr;
+      if(gr < bd.minGr) bd.minGr = gr;
+    }
+    bd = bands[2];
+    coef = l2 > bd.env ? attCoef : relCoef;
+    bd.env = coef * bd.env + (1 - coef) * l2;
+    let g2 = bd.makeupLin;
+    if(bd.active && bd.env > bd.threshLin){
+      const gr = Math.pow(bd.env / bd.threshLin, bd.exp);
+      g2 *= gr;
+      if(gr < bd.minGr) bd.minGr = gr;
+    }
+    if(i < a) continue;
+    for(let c = 0; c < nCh; c++){
+      const dry = chList[c][i];
+      let wet = lowBuf[c] * g0 + midBuf[c] * g1 + highBuf[c] * g2;
+      if(wetMix < 1) wet = dry * (1 - wetMix) + wet * wetMix;
+      let w = 1;
+      if(fade > 0){
+        const pos = i - a;
+        const rem = b - 1 - i;
+        if(a > 0 && pos < fade) w = pos / fade;
+        if(b < chList[c].length && rem < fade){
+          const rw = rem / fade;
+          if(rw < w) w = rw;
+        }
+      }
+      let v = wet;
+      if(w < 0.9999) v = dry * (1 - w) + wet * w;
+      out[c][i] = v;
+      const av = Math.abs(v);
+      if(av > peak) peak = av;
+    }
+  }
+  const minGr = Math.min(bands[0].minGr, bands[1].minGr, bands[2].minGr);
+  const maxGrDb = minGr < 1 ? -20 * Math.log10(minGr) : 0;
+  let scaled = 1;
+  if(peak > 0.999){
+    scaled = 0.999 / peak;
+    for(let c = 0; c < nCh; c++){
+      const d = out[c];
+      for(let i = a; i < b; i++) d[i] *= scaled;
+    }
+    peak = 0.999;
+  }
+  return {out, splits, peak, scaled, maxGrDb};
+}
+async function applyMultiband(presetKey){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let presetLabel = '';
+  if(presetKey && MBC_PRESETS[presetKey]){
+    setMbcPreset(presetKey);
+    presetLabel = MBC_PRESET_LABELS[presetKey] || presetKey;
+  }
+  const opts = readMbcOptions();
+  if(opts.mix <= 0){ showToast('混合为 0%，不会改变音频', true); return; }
+  const hasGain = opts.bands.some(b => Math.abs(b.gain) >= 0.01);
+  const hasDynamics = opts.bands.some(b => b.ratio > 1.0001);
+  if(!hasGain && !hasDynamics){ showToast('当前多段压缩不会改变音频', true); return; }
+  const info = mbcRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > MBC_MAX_SECONDS){
+    showToast('单次多段压缩处理超过 10 分钟太吃内存，请先裁剪或分段处理', true);
+    return;
+  }
+  if(mbcRangeSilent(originalBuffer, info.s, info.e)){
+    showToast('当前范围接近静音，无需压缩处理', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 2){ showToast('范围太短，至少需要 0.02 秒', true); return; }
+  const name = presetLabel || '自定义';
+  const label = '多段压缩 · ' + name;
+  const metaTail = '多段压缩 ' + name;
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const res = mbcProcessRange(chList, sr, a, b, opts);
+  if(!hasGain && res.maxGrDb < 0.01){
+    showToast('信号低于阈值，未产生压缩', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updateMbcInfo();
+  const splitText = mbcFreqText(opts.splitLow) + ' / ' + mbcFreqText(opts.splitHigh) + ' Hz';
+  let msg = '已应用多段压缩（' + name + '，分频 ' + splitText;
+  if(res.maxGrDb >= 0.05) msg += '，最大衰减 ' + res.maxGrDb.toFixed(1) + ' dB';
+  msg += '）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.91：MULTIBAND 菜单 */
+if(mbcBtn && mbcMenu){
+  if(mbcMenu.parentElement !== document.body) document.body.appendChild(mbcMenu);
+  const positionMbcMenu = ()=>{
+    if(!mbcMenu || !mbcBtn) return;
+    mbcMenu.style.left = '0px';
+    mbcMenu.style.top = '0px';
+    mbcMenu.style.maxHeight = '';
+    const b = mbcBtn.getBoundingClientRect();
+    const m = mbcMenu.getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(vw - m.width - 8, left));
+    const belowTop = Math.max(8, b.bottom + 8);
+    const belowSpace = Math.max(0, vh - 8 - belowTop);
+    const aboveBottom = Math.min(vh - 8, b.top - 8);
+    const aboveSpace = Math.max(0, aboveBottom - 8);
+    let top = 8;
+    if(b.bottom + 8 >= 8 && b.bottom + 8 <= vh - 8 && m.height <= belowSpace){
+      top = b.bottom + 8;
+    }else if(b.top - 8 >= 8 && b.top - 8 <= vh - 8 && m.height <= aboveSpace){
+      top = aboveBottom - m.height;
+    }else if(belowSpace >= aboveSpace && belowSpace >= 120){
+      top = belowTop;
+      mbcMenu.style.maxHeight = belowSpace + 'px';
+    }else if(aboveSpace >= 120){
+      top = 8;
+      mbcMenu.style.maxHeight = aboveSpace + 'px';
+    }else{
+      top = 8;
+      mbcMenu.style.maxHeight = Math.max(160, vh - 16) + 'px';
+    }
+    mbcMenu.style.left = Math.round(left) + 'px';
+    mbcMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionMbcMenu = ()=>{
+    if(mbcMenu && !mbcMenu.classList.contains('hidden')) positionMbcMenu();
+  };
+  window.addEventListener('scroll', repositionMbcMenu, {passive: true});
+  window.addEventListener('resize', repositionMbcMenu);
+  mbcBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu, graphicEqMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = mbcMenu.classList.contains('hidden');
+    mbcMenu.classList.toggle('hidden');
+    if(willOpen){
+      mbcMenu.scrollTop = 0;
+      updateMbcInfo();
+      positionMbcMenu();
+    }
+  });
+  mbcMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.mbc;
+    mbcMenu.classList.add('hidden');
+    if(action === 'reset'){
+      resetMbcControls();
+      showToast('已恢复多段压缩默认设置');
+    }else if(action === 'apply'){
+      applyMultiband(false);
+    }else if(action && MBC_PRESETS[action]){
+      applyMultiband(action);
+    }
+  });
+  document.addEventListener('click', (e)=>{
+    if(mbcMenu && !mbcMenu.contains(e.target) && !mbcBtn.contains(e.target)){
+      mbcMenu.classList.add('hidden');
+    }
+  }, true);
+  MBC_SLIDERS.forEach(def => {
+    const raw = localStorage.getItem(def.key);
+    const val = raw === null ? def.def : parseFloat(raw);
+    mbcSetSlider(def, val, false);
+    const el = $(def.id);
+    if(el){
+      el.addEventListener('input', ()=>{
+        const v = mbcNormValue(el.value, def.min, def.max, def.step, def.def);
+        const label = $(def.valId);
+        if(label) label.textContent = mbcFmtValue(v, def.fmt);
+        localStorage.setItem(def.key, String(v));
+        updateMbcInfo();
+      });
+    }
+  });
+  ['mbcSplitLow', 'mbcSplitHigh'].forEach(id => {
+    const el = $(id);
+    if(!el) return;
+    const list = id === 'mbcSplitLow' ? MBC_SPLITS_LOW : MBC_SPLITS_HIGH;
+    const def = id === 'mbcSplitLow' ? MBC_DEFAULTS.splitLow : MBC_DEFAULTS.splitHigh;
+    const saved = mbcPick(localStorage.getItem(id), list, def);
+    el.value = String(saved);
+    el.addEventListener('change', ()=>{
+      const v = mbcPick(el.value, list, def);
+      el.value = String(v);
+      localStorage.setItem(id, String(v));
+      updateMbcInfo();
+    });
+  });
+  if(mbcSelOnly){
+    mbcSelOnly.checked = localStorage.getItem('mbcSelOnly') === 'true';
+    mbcSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('mbcSelOnly', mbcSelOnly.checked ? 'true' : 'false');
+      updateMbcInfo();
+    });
+  }
+  updateMbcInfo();
 }
 
 const exportSpectrumBtn = $('exportSpectrumBtn');
