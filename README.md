@@ -14,7 +14,7 @@
 <!-- 徽章区域 -->
 <p align="center">
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases"><img src="https://img.shields.io/github/v/release/114514gph/BIT-AUDIO-WORKSTATION?style=flat-square&logo=github" alt="Release"></a>
-  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.91"><img src="https://img.shields.io/badge/STABLE-1.91-00ff88?style=flat-square" alt="Version STABLE 1.91"></a>
+  <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/releases/tag/v1.92"><img src="https://img.shields.io/badge/STABLE-1.92-00ff88?style=flat-square" alt="Version STABLE 1.92"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-CC%20BY--NC--SA%204.0-ff0066?style=flat-square" alt="License"></a>
   <a href="https://github.com/114514gph/BIT-AUDIO-WORKSTATION/pulls"><img src="https://img.shields.io/badge/PRs-welcome-brightgreen?style=flat-square" alt="PRs Welcome"></a>
   <a href="https://developer.mozilla.org/en-US/docs/Web/API/Web_Audio_API"><img src="https://img.shields.io/badge/Web%20Audio%20API-00aaff?style=flat-square&logo=webaudio" alt="Web Audio API"></a>
@@ -29,7 +29,7 @@
 - **纯前端处理** — 所有音频运算在浏览器本地完成，文件不上传服务器，隐私安全
 - **复古像素风** — CRT 扫描线效果 + 霓虹配色 + 像素字体，沉浸式复古体验
 - **实时音频链** — AudioWorklet 驱动，所有参数拖动即时生效，零延迟
-- **完整效果链** — bitcrush / noise gate / EQ / compressor / multi-band compressor / reverb / delay / chorus / flanger / phaser / tremolo / auto-wah / ring-mod / vibrato / graphic-eq / pan / dither
+- **完整效果链** — bitcrush / noise gate / EQ / compressor / multi-band compressor / reverb / delay / chorus / flanger / phaser / tremolo / auto-wah / ring-mod / vibrato / graphic-eq / spectral-denoise / pan / dither
 - **多格式导出** — WAV（16/24-bit/32f，可带 LIST/INFO 标签和 cue 标记）/ MP3（可调比特率，可带 ID3v2.3、章节和封面）/ OGG / FLAC，编码库内置
 - **响应式布局** — 电脑端多栏布局，移动端自动适配，手机也能流畅使用
 
@@ -161,6 +161,7 @@ python3 -m http.server 8080
 | 音高颤音 | VIBRATO 用 0.2~12 Hz 的 LFO 让读取指针前后摆动，周期性改变音高，和只改变音量的 TREMOLO 不同：深度 0~200 音分（±音分）、正弦波/三角波、混合 0~100%、立体声右声道 0°/90°/180° 相位差可调；提供「人声颤音」「吉他颤音」「磁带抖动」三个预设，读取指针采用三次插值，支持仅选区、撤销重做、播放列表同步和峰值保护，单声道素材保持单声道 |
 | 十段图形均衡 | GRAPHIC EQ 提供 31Hz、62Hz、125Hz、250Hz、500Hz、1kHz、2kHz、4kHz、8kHz、16kHz 十个固定频段，每段 -12~+12 dB、步进 0.5 dB；内置「人声清晰」「低音增强」「V 形流行」「温暖复古」「电话听筒」五个预设，也能逐段手动调好参数后一键应用。处理采用逐声道级联 peaking biquad（Q=1.4），选区前留 0.2 秒预热，处理边缘做 5 ms 干湿交叉淡化；低采样率下不可用的高频段会自动跳过并提示，输出超过满刻度时整体缩放保护。支持仅选区、撤销重做、播放列表同步，时长和标记保持不变，参数会记住，单次处理上限 10 分钟 |
 | 三段多段压缩 | MULTIBAND 用 Linkwitz-Riley 2 阶分频把音频拆成低、中、高三段独立压缩，分频点可选 120/160/200/250/320 Hz 与 1.5/2/2.5/3/4 kHz；每段可调 -40~0 dB 阈值、1~8:1 压缩比和 -12~+12 dB 补偿增益，共用 1~100 ms 起音、20~1000 ms 释放和 0~100% 混合。内置「母带平衡」「人声贴合」「鼓组冲击」三个预设，也能手动调好参数一键应用；分频校正高通支路相位保持三段相加平直，压缩使用立体声联动包络，选区前预热 0.2 秒、边缘做 5 ms 交叉淡化，输出超过 0.999 时整体缩放保护。支持仅选区、撤销重做、播放列表同步，时长和标记保持不变，参数会记住，单次处理上限 10 分钟 |
+| 频谱降噪 | SPECTRAL 从拖选的纯噪声段（最多取前 4 秒）或自动挑出的最安静 0.5 秒学习各频段噪声轮廓，再用 1024/512 点 STFT、四分之三重叠周期 Hann 窗按频段压低底噪；强度 6~40 dB、灵敏度 0.5~3.0×、平滑 0~100%，内置「轻度底噪」「人声净化」「重度清理」三个预设。左右声道共用同一组增益保持声像稳定，选区边缘做 5 ms 干湿交叉淡化，支持仅选区、撤销重做、播放列表同步和 0.999 峰值保护；纯静音样本、过短范围、采样率不匹配或超过 3 分钟都会提示，参数会自动记住，噪声轮廓与当前音频绑定并随撤销恢复 |
 | 节拍标记 | BEAT 检测完可以直接把节拍网格写成标记：按拍或每 4 拍生成，重复位置自动跳过，最多 200 个；生成的标记能继续用于标记列表、按标记切段和 CUE/SRT 导出 |
 | 静音段落标记 | 按当前静音阈值检测后，把每个非静音段落的起点写成 SEG 01、SEG 02 标记；可以直接用于标记列表、按标记切段、CUE/SRT 导出，长录音切章节不用手点 |
 
@@ -267,7 +268,25 @@ BIT-AUDIO-WORKSTATION/
 ## 版本历史
 
 <details open>
-<summary><b>STABLE 1.91</b> — 最新版本（点击展开）</summary>
+<summary><b>STABLE 1.92</b> — 最新版本（点击展开）</summary>
+
+### STABLE 1.92
+- 新增 SPECTRAL 频谱降噪菜单：先从纯噪声段学习每个频段的噪声轮廓，再按频段压低底噪、嘶声和持续环境声，适合清理录音底噪、口述素材和现场录音
+- 噪声采样提供两种方式：「从选区采样噪声」读取拖选的纯噪声段（最多取前 4 秒），「自动寻找噪声段」扫描整段音频并挑选最安静的 0.5 秒；菜单会显示样本时长与电平，纯静音素材会拒绝采样
+- 强度 6~40 dB、灵敏度 0.5~3.0×、平滑 0~100% 可调：强度决定最多压低多少，灵敏度控制判定噪声的积极程度，平滑让增益在时间与频率之间过渡得更柔和
+- 内置「轻度底噪」「人声净化」「重度清理」三个一键预设；还没有采样时也能直接点预设，会先自动寻找一段噪声再应用，找不到时再提示手动采样
+- 处理采用短时傅里叶变换：32kHz 及以上使用 1024 点窗，较低采样率自动换成 512 点窗，四分之三重叠周期 Hann 窗；左右声道共用同一组频域增益，立体声声像保持稳定
+- 支持仅选区处理：只处理选中片段，选区外样本原样保留，选区边缘做 5 ms 干湿交叉淡化；处理结果进入撤销栈，播放列表条目的 buffer 同步更新，时长和已有标记保持不变
+- 输出峰值超过 0.999 时对处理区间整体缩放保护，并在提示里给出峰值保护数值；接近静音、样本太短、范围太短、采样率不匹配或处理范围超过 3 分钟都会提示原因，不写入无效历史
+- 所有滑块和「仅选区」开关自动保存；噪声轮廓与当前音频绑定，撤销回采样时的版本还能直接使用，切换到其他曲目后会自动失效，避免拿上一首的轮廓误处理
+- 菜单在桌面和手机上自动选择上下空间，窄屏或短屏内容超出高度时内部滚动，不遮挡按钮；与其他效果菜单互斥，点击菜单外或再按一次按钮即可收起
+
+- 下载下方附件 `bit-audio-workstation.html`，双击用浏览器打开即可使用
+
+</details>
+
+<details>
+<summary><b>STABLE 1.91</b></summary>
 
 ### STABLE 1.91
 - 新增 MULTIBAND 三段多段压缩器：把音频拆成低频、中频、高频三段独立压缩，控制整体动态的同时保留各频段的层次和细节

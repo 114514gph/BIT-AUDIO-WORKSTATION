@@ -576,6 +576,21 @@ header .blink{
 #mbcMenu .beat-info-row{padding:3px 10px;font-size:10px}
 #mbcMenu .beat-info-row span:last-child{color:#fb7185;min-width:0;text-align:right}
 #mbcMenu .mbc-info-row span:first-child{color:var(--muted)}
+#spectralBtn{border-color:#22d3ee;color:#22d3ee;background:linear-gradient(rgba(34,211,238,0.16),rgba(34,211,238,0.16)),var(--panel2)}
+#spectralBtn:hover{background:linear-gradient(rgba(34,211,238,0.30),rgba(34,211,238,0.30)),var(--panel2)}
+#spectralMenu{position:fixed;left:0;top:0;right:auto;bottom:auto;margin:0;transform:none;width:332px;min-width:0;max-width:calc(100vw - 16px);box-sizing:border-box;z-index:900;overflow-y:auto}
+#spectralMenu .dropdown-item{padding:5px 12px;font-size:14px}
+#spectralMenu .dropdown-divider{margin:3px 0}
+#spectralMenu .spectral-row{display:flex;align-items:center;gap:6px;padding:1px 10px;font-size:11px;min-height:21px}
+#spectralMenu .spectral-label{width:40px;flex:none;color:var(--muted);font-size:10px}
+#spectralMenu .spectral-row input[type=range]{flex:1;min-width:0;margin:0;accent-color:#22d3ee}
+#spectralMenu .spectral-val{width:56px;flex:none;text-align:right;color:#22d3ee;font-family:var(--mono);font-size:11px;font-weight:bold}
+#spectralMenu .silence-min-row{padding:3px 10px;gap:6px;font-size:11px}
+#spectralMenu .silence-min-row input[type=checkbox]{accent-color:#22d3ee}
+#spectralMenu .beat-info-row{padding:3px 10px;font-size:10px}
+#spectralMenu .beat-info-row span:last-child{color:#22d3ee;min-width:0;text-align:right}
+#spectralMenu .spectral-info-row span:first-child{color:var(--muted)}
+#spectralMenu .spectral-hint{padding:2px 10px 6px;font-size:10px;line-height:1.45;color:var(--muted)}
 .silence-threshold-row,.silence-min-row{display:flex;align-items:center;gap:8px;padding:8px 12px;font-size:10px}
 .silence-threshold-row input[type=range],.silence-min-row input[type=range]{flex:1;width:80px}
 .silence-threshold-row span:last-child,.silence-min-row span:last-child{min-width:50px;text-align:right;color:var(--muted)}
@@ -2449,6 +2464,30 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
           <div class="dropdown-item" data-mbc="drum">鼓组冲击并应用</div>
           <div class="dropdown-item" data-mbc="reset">恢复默认设置</div>
         </div>
+        <button class="btn demo-btn" id="spectralBtn" title="频谱降噪：从噪声段学习底噪轮廓，按频段压低噪声，清理录音底噪与高频嘶声">&#9672; SPECTRAL</button>
+        <div class="dropdown-menu hidden" id="spectralMenu">
+          <div class="dropdown-item" data-spectral="apply">应用频谱降噪（当前设置）</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-spectral="sample">从选区采样噪声</div>
+          <div class="dropdown-item" data-spectral="auto">自动寻找噪声段</div>
+          <div class="spectral-row"><span class="spectral-label">强度</span><input type="range" id="spectralStrength" min="6" max="40" step="1" value="24" aria-label="频谱降噪最大压低分贝"><span class="spectral-val" id="spectralStrengthVal">24 dB</span></div>
+          <div class="spectral-row"><span class="spectral-label">灵敏度</span><input type="range" id="spectralSens" min="0.5" max="3" step="0.1" value="1.5" aria-label="频谱降噪灵敏度"><span class="spectral-val" id="spectralSensVal">1.5×</span></div>
+          <div class="spectral-row"><span class="spectral-label">平滑</span><input type="range" id="spectralSmooth" min="0" max="100" step="5" value="60" aria-label="频谱增益平滑百分比"><span class="spectral-val" id="spectralSmoothVal">60%</span></div>
+          <div class="silence-min-row">
+            <span class="df-hint">范围</span>
+            <label class="transient-scope"><input type="checkbox" id="spectralSelOnly"> 仅选区（当前音频）</label>
+          </div>
+          <div class="beat-info-row spectral-info-row">
+            <span id="spectralProfileVal">尚未采样噪声</span>
+            <span id="spectralRangeVal">--</span>
+          </div>
+          <div class="spectral-hint">先拖选一段纯噪声再点「从选区采样噪声」，或自动寻找最安静的 0.5 秒；采样完成后调整强度并应用。</div>
+          <div class="dropdown-divider"></div>
+          <div class="dropdown-item" data-spectral="light">轻度底噪并应用</div>
+          <div class="dropdown-item" data-spectral="vocal">人声净化并应用</div>
+          <div class="dropdown-item" data-spectral="heavy">重度清理并应用</div>
+          <div class="dropdown-item" data-spectral="reset">恢复默认设置</div>
+        </div>
 
       </div>
 
@@ -2878,7 +2917,7 @@ m[1]=kc;m[2]=Mc;m[3]=Lc;m[4]=Kc;m[5]=_d;m[6]=Zd;m[7]=mc;m[8]=lc;m[9]=Vc;m[10]=Jc
 
   <footer>
     <p>BIT CRUSH <span class="sep">|</span> NOISE GATE <span class="sep">|</span> 3-BAND EQ <span class="sep">|</span> REVERB <span class="sep">|</span> DELAY <span class="sep">|</span> RECORD <span class="sep">|</span> 纯前端无上传</p>
-    <p class="footer-info">STABLE 1.91 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2027 <span class="sep">|</span> 离线应用无需备案</p>
+    <p class="footer-info">STABLE 1.92 <span class="sep">|</span> MengYou&reg; Studio&trade; 2023~2027 <span class="sep">|</span> 离线应用无需备案</p>
   </footer>
 </div>
 
@@ -6925,6 +6964,18 @@ const mbcMixVal = $('mbcMixVal');
 const mbcSelOnly = $('mbcSelOnly');
 const mbcBandVal = $('mbcBandVal');
 const mbcRangeVal = $('mbcRangeVal');
+// STABLE 1.92：频谱降噪
+const spectralBtn = $('spectralBtn');
+const spectralMenu = $('spectralMenu');
+const spectralStrength = $('spectralStrength');
+const spectralStrengthVal = $('spectralStrengthVal');
+const spectralSens = $('spectralSens');
+const spectralSensVal = $('spectralSensVal');
+const spectralSmooth = $('spectralSmooth');
+const spectralSmoothVal = $('spectralSmoothVal');
+const spectralSelOnly = $('spectralSelOnly');
+const spectralProfileVal = $('spectralProfileVal');
+const spectralRangeVal = $('spectralRangeVal');
 
 function updateMarkerCount(){
   if(markerCountVal){
@@ -13823,6 +13874,612 @@ if(mbcBtn && mbcMenu){
   updateMbcInfo();
 }
 
+/* ============ STABLE 1.92：频谱降噪 ============ */
+const SPECTRAL_MAX_SECONDS = 180;
+const SPECTRAL_EDGE_FADE_S = 0.005;
+const SPECTRAL_DEFAULTS = {strength: 24, sensitivity: 1.5, smooth: 60};
+const SPECTRAL_PRESETS = {
+  light: {strength: 12, sensitivity: 1.0, smooth: 75},
+  vocal: {strength: 24, sensitivity: 1.6, smooth: 65},
+  heavy: {strength: 36, sensitivity: 2.2, smooth: 45}
+};
+const SPECTRAL_PRESET_LABELS = {light: '轻度底噪', vocal: '人声净化', heavy: '重度清理'};
+const SPECTRAL_SLIDERS = [
+  {id: 'spectralStrength', valId: 'spectralStrengthVal', key: 'spectralStrength', min: 6, max: 40, step: 1, def: 24, fmt: 'db'},
+  {id: 'spectralSens', valId: 'spectralSensVal', key: 'spectralSens', min: 0.5, max: 3, step: 0.1, def: 1.5, fmt: 'sens'},
+  {id: 'spectralSmooth', valId: 'spectralSmoothVal', key: 'spectralSmooth', min: 0, max: 100, step: 5, def: 60, fmt: 'pct'}
+];
+const SPECTRAL_PRESET_KEYS = ['spectralStrength', 'spectralSens', 'spectralSmooth'];
+const spectralProfiles = new WeakMap();
+const spectralFftPlans = new Map();
+
+function spectralNormValue(v, min, max, step, fallback){
+  if(v === null || v === undefined || v === '') return fallback;
+  const n = Number(v);
+  if(!Number.isFinite(n)) return fallback;
+  const clamped = Math.min(max, Math.max(min, n));
+  return Number((Math.round((clamped - min) / step) * step + min).toFixed(4));
+}
+function spectralSliderDef(key){ return SPECTRAL_SLIDERS.find(d => d.key === key) || null; }
+function spectralDbText(db){
+  const n = Number(db);
+  if(!Number.isFinite(n)) return '-- dB';
+  return n.toFixed(1) + ' dB';
+}
+function spectralFmtValue(v, fmt){
+  if(fmt === 'db') return Math.round(v) + ' dB';
+  if(fmt === 'sens') return Number(v).toFixed(1) + '×';
+  return Math.round(v) + '%';
+}
+function spectralFmtProfile(prof){
+  if(!prof) return '尚未采样噪声';
+  const sec = prof.sampleSeconds >= 10 ? Math.round(prof.sampleSeconds) : prof.sampleSeconds.toFixed(1);
+  return '样本 ' + sec + 's · ' + spectralDbText(prof.rmsDb);
+}
+function readSpectralOptions(){
+  const pick = (el, key) => {
+    const d = spectralSliderDef(key);
+    return spectralNormValue(el ? el.value : d.def, d.min, d.max, d.step, d.def);
+  };
+  return {
+    strength: pick(spectralStrength, 'spectralStrength'),
+    sensitivity: pick(spectralSens, 'spectralSens'),
+    smooth: pick(spectralSmooth, 'spectralSmooth'),
+    selOnly: !!(spectralSelOnly && spectralSelOnly.checked)
+  };
+}
+function spectralNormalizeOptions(opts){
+  const src = opts || {};
+  return {
+    strength: spectralNormValue(src.strength, 6, 40, 1, SPECTRAL_DEFAULTS.strength),
+    sensitivity: spectralNormValue(src.sensitivity, 0.5, 3, 0.1, SPECTRAL_DEFAULTS.sensitivity),
+    smooth: spectralNormValue(src.smooth, 0, 100, 5, SPECTRAL_DEFAULTS.smooth),
+    selOnly: !!src.selOnly
+  };
+}
+function spectralRangeInfo(){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const opts = readSpectralOptions();
+  let s = 0, e = originalBuffer.duration;
+  if(opts.selOnly){
+    if(selStart < 0 || selEnd < 0) return {error: '请先在波形上拖选一段，再勾选「仅选区」'};
+    s = Math.min(selStart, selEnd);
+    e = Math.max(selStart, selEnd);
+  }
+  if(e - s < 0.05 - 1e-9) return {error: '范围太短，至少需要 0.05 秒'};
+  return {s, e, selOnly: opts.selOnly};
+}
+function updateSpectralInfo(){
+  if(spectralProfileVal){
+    const prof = originalBuffer ? spectralProfiles.get(originalBuffer) : null;
+    spectralProfileVal.textContent = spectralFmtProfile(prof);
+  }
+  if(spectralRangeVal){
+    const info = spectralRangeInfo();
+    spectralRangeVal.textContent = info.error ? '--' : fmtTime(info.e - info.s) + (info.selOnly ? ' · 选区' : '');
+  }
+}
+function spectralSetSlider(def, value, save){
+  if(!def) return;
+  const v = spectralNormValue(value, def.min, def.max, def.step, def.def);
+  const el = $(def.id);
+  const label = $(def.valId);
+  if(el) el.value = String(v);
+  if(label) label.textContent = spectralFmtValue(v, def.fmt);
+  if(save) localStorage.setItem(def.key, String(v));
+}
+function setSpectralPreset(key){
+  const p = SPECTRAL_PRESETS[key];
+  if(!p) return false;
+  const vals = [p.strength, p.sensitivity, p.smooth];
+  SPECTRAL_PRESET_KEYS.forEach((k, i) => spectralSetSlider(spectralSliderDef(k), vals[i], true));
+  updateSpectralInfo();
+  return true;
+}
+function resetSpectralControls(){
+  const d = spectralNormalizeOptions(SPECTRAL_DEFAULTS);
+  const vals = [d.strength, d.sensitivity, d.smooth];
+  SPECTRAL_PRESET_KEYS.forEach((k, i) => spectralSetSlider(spectralSliderDef(k), vals[i], true));
+  updateSpectralInfo();
+}
+
+function spectralFrameSize(sr){ return sr >= 32000 ? 1024 : 512; }
+function spectralGetPlan(N){
+  let plan = spectralFftPlans.get(N);
+  if(plan) return plan;
+  const bits = Math.round(Math.log2(N));
+  const rev = new Uint32Array(N);
+  for(let i = 0; i < N; i++){
+    let x = i, r = 0;
+    for(let b = 0; b < bits; b++){ r = (r << 1) | (x & 1); x >>>= 1; }
+    rev[i] = r;
+  }
+  const cos = new Float64Array(N / 2), sin = new Float64Array(N / 2);
+  for(let i = 0; i < N / 2; i++){
+    cos[i] = Math.cos(2 * Math.PI * i / N);
+    sin[i] = Math.sin(2 * Math.PI * i / N);
+  }
+  const win = new Float64Array(N);
+  for(let i = 0; i < N; i++) win[i] = 0.5 - 0.5 * Math.cos(2 * Math.PI * i / N);
+  plan = {N, rev, cos, sin, win};
+  spectralFftPlans.set(N, plan);
+  return plan;
+}
+function spectralFft(re, im, plan, inverse){
+  const N = plan.N, rev = plan.rev, cos = plan.cos, sin = plan.sin;
+  for(let i = 0; i < N; i++){
+    const j = rev[i];
+    if(j > i){
+      let t = re[i]; re[i] = re[j]; re[j] = t;
+      t = im[i]; im[i] = im[j]; im[j] = t;
+    }
+  }
+  for(let size = 2; size <= N; size <<= 1){
+    const half = size >> 1;
+    const step = N / size;
+    for(let i = 0; i < N; i += size){
+      for(let j = 0; j < half; j++){
+        const k = j * step;
+        const wr = cos[k], wi = inverse ? sin[k] : -sin[k];
+        const b = i + j + half, a = i + j;
+        const tr = re[b] * wr - im[b] * wi;
+        const ti = re[b] * wi + im[b] * wr;
+        re[b] = re[a] - tr; im[b] = im[a] - ti;
+        re[a] += tr; im[a] += ti;
+      }
+    }
+  }
+  if(inverse){
+    const inv = 1 / N;
+    for(let i = 0; i < N; i++){ re[i] *= inv; im[i] *= inv; }
+  }
+}
+function spectralComputeProfile(buffer, startSec, endSec, source){
+  const sr = buffer.sampleRate;
+  const N = spectralFrameSize(sr);
+  const hop = N >> 2;
+  const plan = spectralGetPlan(N);
+  const win = plan.win;
+  let ns = Math.max(0, Math.floor(startSec * sr));
+  let ne = Math.min(buffer.length, Math.ceil(endSec * sr));
+  if(ne - ns < 1) return {error: '噪声样本太短'};
+  const maxSample = Math.round(sr * 4);
+  if(ne - ns > maxSample) ne = ns + maxSample;
+  const sampleLen = ne - ns;
+  const ch = buffer.numberOfChannels;
+  const bins = (N >> 1) + 1;
+  const power = new Float64Array(bins);
+  const re = [], im = [], chData = [];
+  for(let c = 0; c < ch; c++){
+    re.push(new Float64Array(N));
+    im.push(new Float64Array(N));
+    chData.push(buffer.getChannelData(c));
+  }
+  let frames = 0;
+  for(let start = 0; start < sampleLen; start += hop){
+    for(let c = 0; c < ch; c++){
+      const r = re[c], m = im[c], data = chData[c];
+      for(let i = 0; i < N; i++){
+        const idx = start + i;
+        const v = idx < sampleLen ? data[ns + idx] : 0;
+        r[i] = v * win[i];
+        m[i] = 0;
+      }
+      spectralFft(r, m, plan, false);
+      for(let k = 0; k < bins; k++) power[k] += (r[k] * r[k] + m[k] * m[k]) / ch;
+    }
+    frames++;
+  }
+  if(!frames) return {error: '噪声样本太短'};
+  for(let k = 0; k < bins; k++) power[k] /= frames;
+  let sum = 0, cnt = 0;
+  for(let c = 0; c < ch; c++){
+    const data = chData[c];
+    for(let i = ns; i < ne; i++){ const v = data[i]; sum += v * v; cnt++; }
+  }
+  const rms = Math.sqrt(cnt ? sum / cnt : 0);
+  return {
+    frameSize: N, hop, noisePow: power,
+    sampleStart: ns / sr, sampleEnd: ne / sr, sampleSeconds: (ne - ns) / sr,
+    rms, rmsDb: 20 * Math.log10(Math.max(rms, 1e-12)), source: source || 'selection'
+  };
+}
+function spectralLearnProfile(startSec, endSec, source){
+  if(!originalBuffer) return {error: '请先加载音频'};
+  const sr = originalBuffer.sampleRate;
+  const minSec = Math.max(0.05, spectralFrameSize(sr) / sr);
+  if(endSec - startSec < minSec - 1e-9){
+    return {error: '噪声样本太短，至少需要 ' + minSec.toFixed(2) + ' 秒'};
+  }
+  const prof = spectralComputeProfile(originalBuffer, startSec, endSec, source);
+  if(prof.error) return prof;
+  if(!(prof.rms > 1e-6)) return {error: '这段音频几乎完全静音，无法提取噪声轮廓'};
+  spectralProfiles.set(originalBuffer, prof);
+  return prof;
+}
+function spectralFindAutoNoise(buffer){
+  const sr = buffer.sampleRate;
+  const totalLen = buffer.length;
+  const dur = totalLen / sr;
+  if(dur < 0.05) return {error: '音频太短，无法自动寻找噪声段'};
+  const winSec = Math.min(0.5, Math.max(0.05, dur));
+  const win = Math.max(1, Math.round(winSec * sr));
+  const step = Math.max(1, Math.round(0.1 * sr));
+  const stride = Math.max(1, Math.floor(sr / 8000));
+  const ch = buffer.numberOfChannels;
+  const chData = [];
+  for(let c = 0; c < ch; c++) chData.push(buffer.getChannelData(c));
+  let best = -1, bestRms = Infinity;
+  const lastStart = Math.max(0, totalLen - win);
+  for(let s = 0; s <= lastStart; s += step){
+    let sum = 0, cnt = 0;
+    for(let c = 0; c < ch; c++){
+      const d = chData[c];
+      for(let i = s; i < s + win; i += stride){ const v = d[i]; sum += v * v; cnt++; }
+    }
+    const rms = Math.sqrt(cnt ? sum / cnt : 0);
+    if(rms > 1e-5 && rms < bestRms){ bestRms = rms; best = s; }
+  }
+  if(best < 0) return {error: '整段接近静音，未找到可用噪声样本'};
+  return {start: best / sr, end: (best + win) / sr, rms: bestRms};
+}
+function spectralDenoiseProcessRange(chList, sr, startSample, endSample, profile, opts){
+  const totalLen = chList[0].length;
+  const o = spectralNormalizeOptions(opts);
+  const res = {
+    out: chList.map(d => new Float32Array(d)),
+    minGain: 1, peak: 0, scaled: 1, frames: 0,
+    processed: false, maxAttenDb: 0
+  };
+  if(endSample <= startSample || o.strength <= 0) return res;
+  const N = profile.frameSize || spectralFrameSize(sr);
+  const hop = profile.hop || (N >> 2);
+  const plan = spectralGetPlan(N);
+  const win = plan.win;
+  const bins = (N >> 1) + 1;
+  const noisePow = profile.noisePow;
+  if(!noisePow || noisePow.length !== bins) return res;
+  const ch = chList.length;
+  const pad = N * 2;
+  const segStart = Math.max(0, startSample - pad);
+  const segEnd = Math.min(totalLen, endSample + pad);
+  const segLen = segEnd - segStart;
+  if(segLen <= 0) return res;
+  const floorGain = Math.pow(10, -o.strength / 20);
+  const sens2 = o.sensitivity * o.sensitivity;
+  const smooth = Math.max(0, Math.min(0.95, o.smooth / 100));
+  const freqMix = smooth * 0.5;
+  const prevGain = new Float64Array(bins); prevGain.fill(1);
+  const curGain = new Float64Array(bins);
+  const gainOut = new Float64Array(bins);
+  const re = [], im = [], acc = [];
+  for(let c = 0; c < ch; c++){
+    re.push(new Float64Array(N));
+    im.push(new Float64Array(N));
+    acc.push(new Float32Array(segLen));
+  }
+  const wsum = new Float32Array(segLen);
+  let minGain = 1;
+  for(let start = 0; start < segLen + N; start += hop){
+    res.frames++;
+    for(let c = 0; c < ch; c++){
+      const r = re[c], m = im[c], src = chList[c];
+      for(let i = 0; i < N; i++){
+        const idx = start + i - N;
+        const v = (idx >= 0 && idx < segLen) ? src[segStart + idx] : 0;
+        r[i] = v * win[i];
+        m[i] = 0;
+      }
+      spectralFft(r, m, plan, false);
+    }
+    for(let k = 0; k < bins; k++){
+      let p = 0;
+      for(let c = 0; c < ch; c++){
+        const r = re[c], m = im[c];
+        p += r[k] * r[k] + m[k] * m[k];
+      }
+      p /= ch;
+      const np = noisePow[k] * sens2;
+      let g;
+      if(np <= 1e-20){
+        g = 1;
+      }else{
+        const snr = p / np;
+        const raw = snr > 1 ? Math.sqrt(1 - 1 / snr) : 0;
+        g = floorGain + (1 - floorGain) * raw;
+      }
+      const sm = smooth * prevGain[k] + (1 - smooth) * g;
+      curGain[k] = sm;
+      prevGain[k] = sm;
+    }
+    for(let k = 0; k < bins; k++){
+      const left = k > 0 ? curGain[k - 1] : curGain[k];
+      const right = k < bins - 1 ? curGain[k + 1] : curGain[k];
+      gainOut[k] = (1 - freqMix) * curGain[k] + (freqMix * 0.5) * (left + right);
+    }
+    for(let k = 0; k < bins; k++){
+      const g = gainOut[k];
+      if(g < minGain) minGain = g;
+      if(k === 0 || k === bins - 1){
+        for(let c = 0; c < ch; c++){ re[c][k] *= g; im[c][k] *= g; }
+      }else{
+        const nk = N - k;
+        for(let c = 0; c < ch; c++){
+          const r = re[c], m = im[c];
+          r[k] *= g; m[k] *= g;
+          r[nk] *= g; m[nk] *= g;
+        }
+      }
+    }
+    for(let c = 0; c < ch; c++){
+      spectralFft(re[c], im[c], plan, true);
+      const ar = acc[c], rr = re[c];
+      for(let i = 0; i < N; i++){
+        const idx = start + i - N;
+        if(idx >= 0 && idx < segLen){
+          ar[idx] += rr[i] * win[i];
+          if(c === 0) wsum[idx] += win[i] * win[i];
+        }
+      }
+    }
+  }
+  const selStart = Math.max(0, startSample - segStart);
+  const selEnd = Math.min(segLen, endSample - segStart);
+  const lenSel = selEnd - selStart;
+  const fade = Math.min(Math.round(sr * SPECTRAL_EDGE_FADE_S), Math.max(0, Math.floor(lenSel / 4)));
+  for(let c = 0; c < ch; c++){
+    const ar = acc[c], out = res.out[c], dry = chList[c];
+    for(let j = selStart; j < selEnd; j++){
+      const w = wsum[j] > 1e-6 ? 1 / wsum[j] : 0;
+      const wet = ar[j] * w;
+      const globalIdx = segStart + j;
+      let mix = 1;
+      if(fade > 0){
+        const pos = j - selStart;
+        const rem = selEnd - 1 - j;
+        if(pos < fade) mix = pos / fade;
+        if(rem < fade){
+          const rw = rem / fade;
+          if(rw < mix) mix = rw;
+        }
+      }
+      const v = mix < 0.9999 ? dry[globalIdx] * (1 - mix) + wet * mix : wet;
+      out[globalIdx] = v;
+      const av = Math.abs(v);
+      if(av > res.peak) res.peak = av;
+    }
+  }
+  if(res.peak > 0.999){
+    const sc = 0.999 / res.peak;
+    for(let c = 0; c < ch; c++){
+      const out = res.out[c];
+      for(let i = startSample; i < endSample; i++) out[i] *= sc;
+    }
+    res.peak = 0.999;
+    res.scaled = sc;
+  }
+  res.minGain = minGain;
+  res.maxAttenDb = minGain < 1 ? -20 * Math.log10(minGain) : 0;
+  res.processed = minGain < 0.9995;
+  return res;
+}
+function spectralRangeQuiet(buffer, s, e){
+  const sr = buffer.sampleRate;
+  const from = Math.max(0, Math.floor(s * sr));
+  const to = Math.min(buffer.length, Math.ceil(e * sr));
+  if(to <= from) return true;
+  const step = Math.max(1, Math.floor((to - from) / 200000));
+  let sum = 0, cnt = 0;
+  for(let c = 0; c < buffer.numberOfChannels; c++){
+    const d = buffer.getChannelData(c);
+    for(let i = from; i < to; i += step){ sum += d[i] * d[i]; cnt++; }
+  }
+  return Math.sqrt(cnt ? sum / cnt : 0) < 1e-6;
+}
+function spectralAutoLearn(silent){
+  if(!originalBuffer){
+    if(!silent) showToast('请先加载音频', true);
+    return null;
+  }
+  const found = spectralFindAutoNoise(originalBuffer);
+  if(found.error){
+    if(!silent) showToast(found.error, true);
+    return null;
+  }
+  const prof = spectralLearnProfile(found.start, found.end, 'auto');
+  if(prof.error){
+    if(!silent) showToast(prof.error, true);
+    return null;
+  }
+  updateSpectralInfo();
+  if(!silent){
+    showToast('已自动采样噪声 ' + fmtTimePrecise(found.start) + ' → ' + fmtTimePrecise(found.end) + '（' + spectralDbText(prof.rmsDb) + '）');
+  }
+  return prof;
+}
+function spectralSampleSelection(){
+  if(!originalBuffer){ showToast('请先加载音频', true); return null; }
+  if(selStart < 0 || selEnd < 0){
+    showToast('请先在波形上拖选一段纯噪声，再点「从选区采样噪声」', true);
+    return null;
+  }
+  const s = Math.min(selStart, selEnd), e = Math.max(selStart, selEnd);
+  const prof = spectralLearnProfile(s, e, 'selection');
+  if(prof.error){ showToast(prof.error, true); return null; }
+  updateSpectralInfo();
+  showToast('已采样噪声 ' + fmtTimePrecise(prof.sampleStart) + ' → ' + fmtTimePrecise(prof.sampleEnd) + '（' + spectralDbText(prof.rmsDb) + '）');
+  return prof;
+}
+async function applySpectralDenoise(presetKey){
+  if(!originalBuffer){ showToast('请先加载音频', true); return; }
+  let presetLabel = '';
+  if(presetKey && SPECTRAL_PRESETS[presetKey]){
+    setSpectralPreset(presetKey);
+    presetLabel = SPECTRAL_PRESET_LABELS[presetKey] || presetKey;
+  }
+  const opts = readSpectralOptions();
+  let profile = spectralProfiles.get(originalBuffer);
+  if(!profile){
+    if(presetKey){
+      profile = spectralAutoLearn(true);
+      if(!profile){
+        showToast('已套用' + (presetLabel || '预设') + '参数，但未找到可用噪声样本，请手动拖选纯噪声段后采样', true);
+        return;
+      }
+    }else{
+      showToast('请先采样噪声：拖选一段纯噪声后点「从选区采样噪声」，或点「自动寻找噪声段」', true);
+      return;
+    }
+  }
+  const info = spectralRangeInfo();
+  if(info.error){ showToast(info.error, true); return; }
+  if(info.e - info.s > SPECTRAL_MAX_SECONDS){
+    showToast('单次频谱降噪超过 3 分钟计算量较大，请先裁剪或分段处理', true);
+    return;
+  }
+  if(spectralRangeQuiet(originalBuffer, info.s, info.e)){
+    showToast('当前范围接近静音，无需降噪', true);
+    return;
+  }
+  const sr = originalBuffer.sampleRate;
+  const a = Math.max(0, Math.floor(info.s * sr));
+  const b = Math.min(originalBuffer.length, Math.ceil(info.e * sr));
+  if(b - a < 256){ showToast('范围太短，无法频谱降噪', true); return; }
+  if(profile.frameSize !== spectralFrameSize(sr) || profile.noisePow.length !== (profile.frameSize >> 1) + 1){
+    showToast('噪声样本与当前采样率不匹配，请重新采样', true);
+    return;
+  }
+  const name = presetLabel || '自定义';
+  const label = '频谱降噪 · ' + name;
+  const metaTail = '频谱降噪 ' + name;
+  stop();
+  showToast('正在处理：' + label + '…');
+  await new Promise(r => setTimeout(r, 30));
+  const chList = [];
+  for(let c = 0; c < originalBuffer.numberOfChannels; c++) chList.push(originalBuffer.getChannelData(c));
+  const res = spectralDenoiseProcessRange(chList, sr, a, b, profile, opts);
+  if(!res.processed){
+    showToast('未检测到需要压低的噪声，未修改音频', true);
+    return;
+  }
+  pushEditHistory(label);
+  originalBuffer = floatChannelsToBuffer(res.out, sr);
+  spectralProfiles.set(originalBuffer, profile);
+  resetBeatInfo();
+  await afterCrop();
+  fileMetaEl.textContent =
+    originalBuffer.numberOfChannels + 'ch · ' + sr + 'Hz · ' +
+    fmtTime(originalBuffer.duration) + ' · ' + metaTail;
+  updateSpectralInfo();
+  let msg = '已应用频谱降噪（' + name + '，最大压低 ' + res.maxAttenDb.toFixed(1) + ' dB';
+  if(opts.smooth > 0) msg += '，平滑 ' + opts.smooth + '%';
+  msg += '）';
+  if(res.scaled < 1) msg += '（峰值保护 ' + (20 * Math.log10(res.scaled)).toFixed(1) + ' dB）';
+  showToast(msg);
+}
+
+/* STABLE 1.92：SPECTRAL 菜单 */
+if(spectralBtn && spectralMenu){
+  if(spectralMenu.parentElement !== document.body) document.body.appendChild(spectralMenu);
+  const positionSpectralMenu = ()=>{
+    if(!spectralMenu || !spectralBtn) return;
+    spectralMenu.style.left = '0px';
+    spectralMenu.style.top = '0px';
+    spectralMenu.style.maxHeight = '';
+    const b = spectralBtn.getBoundingClientRect();
+    const m = spectralMenu.getBoundingClientRect();
+    const vw = window.innerWidth, vh = window.innerHeight;
+    let left = b.left + b.width / 2 - m.width / 2;
+    left = Math.max(8, Math.min(vw - m.width - 8, left));
+    const belowTop = Math.max(8, b.bottom + 8);
+    const belowSpace = Math.max(0, vh - 8 - belowTop);
+    const aboveBottom = Math.min(vh - 8, b.top - 8);
+    const aboveSpace = Math.max(0, aboveBottom - 8);
+    let top = 8;
+    if(b.bottom + 8 >= 8 && b.bottom + 8 <= vh - 8 && m.height <= belowSpace){
+      top = b.bottom + 8;
+    }else if(b.top - 8 >= 8 && b.top - 8 <= vh - 8 && m.height <= aboveSpace){
+      top = aboveBottom - m.height;
+    }else if(belowSpace >= aboveSpace && belowSpace >= 120){
+      top = belowTop;
+      spectralMenu.style.maxHeight = belowSpace + 'px';
+    }else if(aboveSpace >= 120){
+      top = 8;
+      spectralMenu.style.maxHeight = aboveSpace + 'px';
+    }else{
+      top = 8;
+      spectralMenu.style.maxHeight = Math.max(160, vh - 16) + 'px';
+    }
+    spectralMenu.style.left = Math.round(left) + 'px';
+    spectralMenu.style.top = Math.round(top) + 'px';
+  };
+  const repositionSpectralMenu = ()=>{
+    if(spectralMenu && !spectralMenu.classList.contains('hidden')) positionSpectralMenu();
+  };
+  window.addEventListener('scroll', repositionSpectralMenu, {passive: true});
+  window.addEventListener('resize', repositionSpectralMenu);
+  spectralBtn.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    [noiseMenu, silenceMenu, channelMenu, beatMenu, markerMenu, dcMenu, infoMenu, pitchMenu, metroMenu, transientMenu, tuneMenu, repairMenu, filterMenu, widthMenu, satMenu, deessMenu, punchMenu, chorusMenu, flangerMenu, phaserMenu, tremoloMenu, autoWahMenu, ringModMenu, vibratoMenu, graphicEqMenu, mbcMenu].forEach(m => {
+      if(m) m.classList.add('hidden');
+    });
+    const willOpen = spectralMenu.classList.contains('hidden');
+    spectralMenu.classList.toggle('hidden');
+    if(willOpen){
+      spectralMenu.scrollTop = 0;
+      updateSpectralInfo();
+      positionSpectralMenu();
+    }
+  });
+  spectralMenu.addEventListener('click', (e)=>{
+    e.stopPropagation();
+    const item = e.target.closest('.dropdown-item');
+    if(!item) return;
+    const action = item.dataset.spectral;
+    spectralMenu.classList.add('hidden');
+    if(action === 'reset'){
+      resetSpectralControls();
+      showToast('已恢复频谱降噪默认设置');
+    }else if(action === 'sample'){
+      spectralSampleSelection();
+    }else if(action === 'auto'){
+      spectralAutoLearn(false);
+    }else if(action === 'apply'){
+      applySpectralDenoise(false);
+    }else if(action && SPECTRAL_PRESETS[action]){
+      applySpectralDenoise(action);
+    }
+  });
+  document.addEventListener('click', (e)=>{
+    if(spectralMenu && !spectralMenu.contains(e.target) && !spectralBtn.contains(e.target)){
+      spectralMenu.classList.add('hidden');
+    }
+  }, true);
+  SPECTRAL_SLIDERS.forEach(def => {
+    const raw = localStorage.getItem(def.key);
+    const val = raw === null ? def.def : parseFloat(raw);
+    spectralSetSlider(def, val, false);
+    const el = $(def.id);
+    if(el){
+      el.addEventListener('input', ()=>{
+        const v = spectralNormValue(el.value, def.min, def.max, def.step, def.def);
+        const label = $(def.valId);
+        if(label) label.textContent = spectralFmtValue(v, def.fmt);
+        localStorage.setItem(def.key, String(v));
+        updateSpectralInfo();
+      });
+    }
+  });
+  if(spectralSelOnly){
+    spectralSelOnly.checked = localStorage.getItem('spectralSelOnly') === 'true';
+    spectralSelOnly.addEventListener('change', ()=>{
+      localStorage.setItem('spectralSelOnly', spectralSelOnly.checked ? 'true' : 'false');
+      updateSpectralInfo();
+    });
+  }
+  updateSpectralInfo();
+}
+
 const exportSpectrumBtn = $('exportSpectrumBtn');
 if(exportSpectrumBtn){
   exportSpectrumBtn.addEventListener('click', ()=>{
@@ -15185,6 +15842,7 @@ function clearSelection(){
   cropBar.classList.add('hidden');
   refreshTuneInfo();
   refreshRepairInfo();
+  if(typeof updateSpectralInfo === 'function') updateSpectralInfo();
 }
 
 /* STABLE 1.56：选区时间输入与精确循环 */
@@ -15292,6 +15950,7 @@ function updateSelectionUI(){
   cropBar.classList.remove('hidden');
   refreshTuneInfo();
   refreshRepairInfo();
+  if(typeof updateSpectralInfo === 'function') updateSpectralInfo();
 }
 
 /* ============ STABLE 1.52：选区边界精调 ============ */
